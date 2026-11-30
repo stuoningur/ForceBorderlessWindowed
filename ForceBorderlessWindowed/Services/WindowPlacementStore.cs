@@ -127,7 +127,7 @@ internal sealed partial class WindowPlacementStore : IWindowPlacementStore
         {
             if (File.Exists(_filePath))
             {
-                using var stream = File.OpenRead(_filePath);
+                using var stream = ElevatedWriteGuard.OpenForRead(_filePath);
                 var loaded = JsonSerializer.Deserialize(stream, SettingsJsonContext.Default.DictionaryStringSavedWindowPlacement);
                 if (loaded is not null)
                 {

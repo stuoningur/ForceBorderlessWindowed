@@ -43,10 +43,10 @@ public partial class PlacementEditorViewModel : ObservableObject
     private bool _customValuesInitialized;
 
     /// <summary>The custom values as saved; null if there were none. See <see cref="IsSavedCustomUnchanged"/>.</summary>
-    private readonly WindowPlacement? _savedCustom;
+    private WindowPlacement? _savedCustom;
 
     /// <summary>The saved display choice, used until the display list is known (and to keep "not connected" ones).</summary>
-    private readonly (DisplayTarget Target, string? Id, string? Name) _savedDisplay;
+    private (DisplayTarget Target, string? Id, string? Name) _savedDisplay;
 
     private IReadOnlyList<DisplayInfo> _displays = [];
 
@@ -701,6 +701,21 @@ public partial class PlacementEditorViewModel : ObservableObject
         nameof(SelectedDisplay) => !_rebuildingOptions,
         _ => false,
     };
+
+    /// <summary>
+    /// What is shown now has been saved (the window stays open after Save): it is the new "as saved". Otherwise the
+    /// old custom values would still pass as "unchanged" (a warning instead of an error) and the display's old name
+    /// would be kept.
+    /// </summary>
+    public void MarkSaved()
+    {
+        var saved = ToSettings();
+        _savedCustom = saved is { Mode: PlacementMode.Custom } ? saved.Custom : null;
+        _savedDisplay = saved is null
+            ? (DisplayTarget.Primary, null, null)
+            : (saved.Display, saved.DisplayId, saved.DisplayName);
+        OnPropertyChanged(nameof(FitWarning));
+    }
 
     public PlacementSettings? ToSettings()
     {

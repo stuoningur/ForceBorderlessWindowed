@@ -320,6 +320,10 @@
   <data name="Tray_OpenSettingsFolder" xml:space="preserve">
     <value>Open settings _folder</value>
   </data>
+  <data name="Settings_OpenSettingsFolder" xml:space="preserve">
+    <value>Open settings folder</value>
+    <comment>Button in the settings window's error bar. No access key: Alt+F belongs to a field on the Games tab.</comment>
+  </data>
   <data name="Tray_Settings" xml:space="preserve">
     <value>_Settings…</value>
   </data>
@@ -657,7 +661,7 @@
     <value>Enter the name of the program file, e.g. game.exe.</value>
   </data>
   <data name="Games_Error_DuplicateExe_Field" xml:space="preserve">
-    <value>“{0}” has the same program file and filters. Change “Only this exe file” or the window title on one of them.</value>
+    <value>“{0}” has the same program file and filters. Change “Only this exe file”, the window title or the window class on one of them.</value>
   </data>
   <data name="Games_Error_ExeNotFileName_Field" xml:space="preserve">
     <value>Enter only the name of the program file, e.g. game.exe, without a folder.</value>

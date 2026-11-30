@@ -38,6 +38,7 @@ internal sealed class WindowManipulator : IWindowManipulator
         | SET_WINDOW_POS_FLAGS.SWP_ASYNCWINDOWPOS;
 
     private const int ErrorAccessDenied = 5;
+    private const int ErrorInvalidWindowHandle = 1400;
     private const uint WmNull = 0x0000;
     private const uint ProbeTimeoutMs = 250;
 
@@ -189,9 +190,9 @@ internal sealed class WindowManipulator : IWindowManipulator
         // Hung: changing the styles would wait for the game until it responds again. Try again later.
         // Only after the "nothing to do" check above, which only reads (sends the game no messages): a borderless
         // game that is busy loading stays "borderless" instead of turning into "not responding" for a while.
-        if (PInvoke.IsHungAppWindow(hwnd) || !AnswersQuickly(hwnd))
+        if (ProbeResponse(hwnd) is { } unresponsive)
         {
-            return WindowChangeResult.NotResponding;
+            return unresponsive;
         }
 
         // A maximized window ignores size changes. SHOWNOACTIVATE un-maximizes without stealing focus
@@ -254,9 +255,9 @@ internal sealed class WindowManipulator : IWindowManipulator
             return WindowChangeResult.Skipped;
         }
 
-        if (PInvoke.IsHungAppWindow(hwnd) || !AnswersQuickly(hwnd))
+        if (ProbeResponse(hwnd) is { } unresponsive)
         {
-            return WindowChangeResult.NotResponding;
+            return unresponsive;
         }
 
         // Only the frame and edge bits come from the snapshot: those are the ones MakeBorderless removed.
@@ -322,11 +323,32 @@ internal sealed class WindowManipulator : IWindowManipulator
     /// would block the style changes, and with them the single watcher thread. A bounded probe first: a game that
     /// doesn't answer within the time is treated like a hung one and tried again later.
     /// </summary>
-    private static unsafe bool AnswersQuickly(HWND hwnd)
+    /// <returns>
+    /// Null when the game answers. Otherwise the result to return: NotResponding for a hung or slow game,
+    /// AccessDenied when the probe itself is refused (an elevated game, UIPI), Skipped when the window is gone.
+    /// Only a refused probe is not "not responding": retrying it would never help.
+    /// </returns>
+    private static unsafe WindowChangeResult? ProbeResponse(HWND hwnd)
     {
+        if (PInvoke.IsHungAppWindow(hwnd))
+        {
+            return WindowChangeResult.NotResponding;
+        }
+
         nuint ignored;
-        return PInvoke.SendMessageTimeout(hwnd, WmNull, 0, 0,
-            SEND_MESSAGE_TIMEOUT_FLAGS.SMTO_ABORTIFHUNG | SEND_MESSAGE_TIMEOUT_FLAGS.SMTO_BLOCK, ProbeTimeoutMs, &ignored) != 0;
+        Marshal.SetLastPInvokeError(0);
+        if (PInvoke.SendMessageTimeout(hwnd, WmNull, 0, 0,
+                SEND_MESSAGE_TIMEOUT_FLAGS.SMTO_ABORTIFHUNG | SEND_MESSAGE_TIMEOUT_FLAGS.SMTO_BLOCK, ProbeTimeoutMs, &ignored) != 0)
+        {
+            return null;
+        }
+
+        return Marshal.GetLastPInvokeError() switch
+        {
+            ErrorAccessDenied => WindowChangeResult.AccessDenied,
+            ErrorInvalidWindowHandle => WindowChangeResult.Skipped,
+            _ => WindowChangeResult.NotResponding,   // timeout (error 1460 or 0) or an aborted hung window
+        };
     }
 
     /// <summary>Whether the window is (mostly) on the monitor whose top-left corner is at the given point.</summary>

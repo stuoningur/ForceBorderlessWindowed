@@ -99,13 +99,14 @@ public partial class App : Application, IAppShell
     {
         base.OnStartup(e);
 
-        // Here and not in the constructor: InitializeComponent (called after the constructor)
-        // would overwrite it with ThemeMode="System" from App.xaml
-        ApplyThemeCore(_initialTheme);
-        Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
-
         try
         {
+            // Here and not in the constructor: InitializeComponent (called after the constructor)
+            // would overwrite it with ThemeMode="System" from App.xaml. Inside the try: a failure here is
+            // reported like any other startup failure instead of ending in the unhandled-exception path.
+            ApplyThemeCore(_initialTheme);
+            Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+
             LogStarting(AppInfo.DisplayVersion, Environment.OSVersion.Version, Environment.IsPrivilegedProcess,
                 StartedAtSignIn, CultureInfo.CurrentUICulture.Name);
             if (ReplacedVersion is { } replaced)
@@ -114,6 +115,13 @@ public partial class App : Application, IAppShell
             }
 
             await _host.StartAsync();
+
+            // Exit was requested (or Windows is signing out) while the services started: nothing more to set up,
+            // a tray icon and hotkeys created now would outlive the shutdown that is already running
+            if (IsShuttingDown)
+            {
+                return;
+            }
 
             // Created now on purpose: it starts checking for the elevated task (schtasks.exe) in the background,
             // so opening the settings window doesn't have to wait for that
@@ -255,6 +263,7 @@ public partial class App : Application, IAppShell
 
     private AppTheme _currentTheme;
     private ResourceDictionary? _appColors;
+    private string? _shownVariant;
 
     /// <summary>
     /// Our own few theme colors (Resources/AppColors.*.xaml) next to Fluent's: swaps in the file for the theme
@@ -270,6 +279,14 @@ public partial class App : Application, IAppShell
                 _ => IsWindowsInLightMode() ? "Light" : "Dark",
             };
 
+        // Windows sends a preference change for many unrelated settings, and the settings window applies the theme on
+        // every close: the colors and the tray menu are only rebuilt (and listeners told) when the shown theme differs
+        if (_appColors is not null && variant == _shownVariant)
+        {
+            return;
+        }
+
+        _shownVariant = variant;
         var colors = new ResourceDictionary
         {
             Source = new Uri($"pack://application:,,,/Resources/AppColors.{variant}.xaml", UriKind.Absolute),
@@ -390,10 +407,26 @@ public partial class App : Application, IAppShell
     {
         LogExiting(e.ApplicationExitCode, RestartRequested);
         Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
-        _trayIcon?.Dispose();
-        // Synchronous on purpose, see explanation
-        _host.StopAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
-        _host.Dispose();
+        try
+        {
+            _trayIcon?.Dispose();
+            // Synchronous on purpose, see explanation
+            _host.StopAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
+        }
+        finally
+        {
+            // A failing stop must not leave the log file open, the hotkeys registered or the mouse confined
+            // (the restarted instance would find them taken)
+            try
+            {
+                _host.Dispose();
+            }
+            finally
+            {
+                ForegroundEffects.UndoRecorded();
+            }
+        }
+
         base.OnExit(e);
     }
 

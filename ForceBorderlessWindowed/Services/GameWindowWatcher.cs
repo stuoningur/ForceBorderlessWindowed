@@ -24,10 +24,14 @@ internal sealed partial class GameWindowWatcher(
     ISettingsService settings,
     WindowTracker tracker,
     IForegroundEffects foregroundEffects,
-    ILogger<GameWindowWatcher> logger) : IHostedService, IGameStatusProvider, IOneOffWindows, IGameWindowCommands
+    ILogger<GameWindowWatcher> logger,
+    TimeSpan? pollInterval = null) : IHostedService, IGameStatusProvider, IOneOffWindows, IGameWindowCommands
 {
     /// <summary>Safety net only: the window events normally trigger a check much earlier.</summary>
-    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan DefaultPollInterval = TimeSpan.FromSeconds(5);
+
+    /// <summary>Shorter in tests, which wait for the poll to find a window.</summary>
+    private TimeSpan PollInterval => pollInterval ?? DefaultPollInterval;
 
     /// <summary>
     /// Wait for this much quiet after the last relevant event before checking. Games often resize

@@ -21,15 +21,21 @@ internal sealed class ProcessDiscoveryService : IProcessDiscoveryService
 
         foreach (var hwnd in GetTopLevelWindows())
         {
+            // Our own windows first, before anything asks one for its title: that is a synchronous message to the
+            // window's thread, and this runs on a background thread while our UI thread may be waiting for it
+            var processId = GetProcessId(hwnd);
+            if (processId == 0 || processId == Environment.ProcessId)
+            {
+                continue;
+            }
+
             if (!IsMainWindowCandidate(hwnd, requireTitle: true))
             {
                 continue;
             }
 
-            var processId = GetProcessId(hwnd);
-
             // One entry per process: the first window (top of the z-order) wins
-            if (processId == 0 || processId == Environment.ProcessId || !seenProcessIds.Add(processId))
+            if (!seenProcessIds.Add(processId))
             {
                 continue;
             }

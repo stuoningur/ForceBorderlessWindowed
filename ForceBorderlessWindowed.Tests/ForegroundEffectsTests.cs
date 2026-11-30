@@ -58,6 +58,20 @@ public class ForegroundEffectsTests
     }
 
     [Fact]
+    public void MouseLock_IsReleased_WhenWindowsClampedTheClipToTheScreen()
+    {
+        _shell.WindowRects[Game] = new RECT(-50, 0, 3000, 1500);   // reaches past the virtual screen
+
+        Foreground(lockCursor: true);
+        Assert.False(Same(_shell.WindowRects[Game], _shell.Clip));   // clamped by Windows
+
+        NoGame();
+
+        Assert.True(Same(FakeScreen.Screen, _shell.Clip));
+        Assert.False(_effects.IsActive);
+    }
+
+    [Fact]
     public void MouseLock_FollowsTheWindow_WhenItMoves()
     {
         Foreground(lockCursor: true);

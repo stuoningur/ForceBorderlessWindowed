@@ -106,6 +106,7 @@ internal sealed partial class HotkeyActions(
                 // Same as the tray toggle: tray checkmark, tooltip and settings window follow through SettingsChanged
                 if (TrySave(settings.Current with { IsPaused = !settings.Current.IsPaused }))
                 {
+                    PlaySuccess();   // like every other hotkey that worked: the sound says it, the overlay may be off
                     overlay.Show(settings.Current.IsPaused ? Strings.Overlay_Paused : Strings.Overlay_Resumed,
                         settings.Current.IsPaused ? OverlayKind.Info : OverlayKind.Success);
                 }

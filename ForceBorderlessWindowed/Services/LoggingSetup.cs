@@ -82,7 +82,7 @@ internal static class LoggingSetup
             return;   // no log file, as with an unsafe folder
         }
 
-        // Never disposed on purpose: it lives as long as the app, AutoFlush already wrote everything
+        // Serilog disposes the sink with the logger
         config.WriteTo.Sink(new WriterSink(writer));
         FileLogActive = true;
     }
@@ -155,7 +155,7 @@ internal static class LoggingSetup
     }
 
     /// <summary>Writes formatted events to one open file, up to the size limit. Locked: several threads log at once.</summary>
-    private sealed class WriterSink(StreamWriter writer) : ILogEventSink
+    private sealed class WriterSink(StreamWriter writer) : ILogEventSink, IDisposable
     {
         private readonly MessageTemplateTextFormatter _formatter = new(OutputTemplate, CultureInfo.InvariantCulture);
         private readonly Lock _lock = new();
@@ -180,6 +180,19 @@ internal static class LoggingSetup
                 }
 
                 _formatter.Format(logEvent, writer);
+            }
+        }
+
+        /// <summary>
+        /// Closes the file when the logger is disposed with the host. An elevated restart starts the new instance
+        /// while this one is still ending; a file left open (shared for reading only) would make its log fail to open.
+        /// </summary>
+        public void Dispose()
+        {
+            lock (_lock)
+            {
+                _full = true;   // later events are dropped instead of written to a closed file
+                writer.Dispose();
             }
         }
     }

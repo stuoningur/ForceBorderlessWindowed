@@ -364,6 +364,11 @@ public partial class SettingsViewModel : ObservableObject
             LogSaving(newSettings.Language, newSettings.DefaultPlacement.Mode, newSettings.Games.Count);
             _settings.Save(newSettings);
             Hotkeys.MarkSaved(newSettings.Hotkeys);
+            General.DefaultPlacement.MarkSaved();
+            foreach (var profile in Games.Profiles)
+            {
+                profile.Placement.MarkSaved();
+            }
 
             // Unlike the language, the theme can switch at runtime, so it's applied right away. Only when it
             // changed: applying swaps the color resources, which can rebuild parts of the window (and reset the

@@ -48,7 +48,10 @@ internal sealed class FakeScreen : IShellApi
             return false;
         }
 
-        Clip = rect ?? Screen;
+        // Like Windows: a rectangle reaching past the virtual screen is clamped to it
+        Clip = rect is { } r
+            ? new RECT(Math.Max(r.left, Screen.left), Math.Max(r.top, Screen.top), Math.Min(r.right, Screen.right), Math.Min(r.bottom, Screen.bottom))
+            : Screen;
         return true;
     }
 

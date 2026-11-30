@@ -220,7 +220,9 @@ internal sealed class ForegroundEffects : IForegroundEffects
             // Only ours if it actually took effect; otherwise ReleaseCursor would later remove someone else's
             if (_api.ClipCursor(target))
             {
-                _clip = target;
+                // Windows clamps the rectangle to the virtual screen (a window partly off-screen): what is active
+                // then differs from target, and ReleaseCursor compares against what we keep. Read it back.
+                _clip = _api.TryGetClipCursor(out var actual) ? actual : target;
             }
         }
     }

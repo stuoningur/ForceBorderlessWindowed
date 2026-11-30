@@ -194,8 +194,28 @@ public partial class TrayIconViewModel : ObservableObject
     /// As administrator the first line says so: Windows cuts tooltips off after 127 characters, and a cut
     /// should hit the end of the status, not the marker.
     /// </summary>
-    public string ToolTipText =>
-        $"{(Environment.IsPrivilegedProcess ? Strings.AppName_Elevated : Strings.AppName)}\n{StatusSummary}";
+    public string ToolTipText => FitToolTip(
+        $"{(Environment.IsPrivilegedProcess ? Strings.AppName_Elevated : Strings.AppName)}\n{StatusSummary}");
+
+    /// <summary>The longest text Windows shows for a notification area icon (szTip is 128 characters with the terminator).</summary>
+    internal const int MaxToolTipLength = 127;
+
+    /// <summary>
+    /// Whole lines only: Windows would cut in the middle of a word, and a half sentence is worse than a missing
+    /// line. The first line (the app name) stays, and the status lines that go first are the first ones: the last
+    /// are the ones that need attention (waiting, problems). The menu and the settings window say the rest.
+    /// </summary>
+    internal static string FitToolTip(string text)
+    {
+        var lines = text.Split('\n').ToList();
+        while (lines.Count > 2 && string.Join('\n', lines).Length > MaxToolTipLength)
+        {
+            lines.RemoveAt(1);
+        }
+
+        text = string.Join('\n', lines);
+        return text.Length > MaxToolTipLength ? text[..(MaxToolTipLength - 1)] + "…" : text;
+    }
 
     private string StatusSummary
     {

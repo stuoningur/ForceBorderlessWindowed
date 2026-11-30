@@ -82,7 +82,15 @@ internal static partial class ElevatedWriteGuard
             using var folderHandle = OpenFolderNoLinks(folder);
             var handle = NtOpen(folderHandle, Path.GetFileName(fullPath), fullPath,
                 FileGenericWrite | FileReadAttributes, FileShareRead, FileOpenIf, FileNonDirectoryFile, followLinks: false);
-            stream = new FileStream(handle, FileAccess.Write);
+            try
+            {
+                stream = new FileStream(handle, FileAccess.Write);
+            }
+            catch
+            {
+                handle.Dispose();   // the stream never took ownership
+                throw;
+            }
         }
         else
         {
@@ -107,6 +115,50 @@ internal static partial class ElevatedWriteGuard
                 stream.SetLength(0);
             }
 
+            return stream;
+        }
+        catch
+        {
+            stream.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Opens an existing file for reading. As administrator, no junction or link is followed anywhere on the way and a
+    /// hard link is refused, before anything is read: a plain open would follow a link in a user-writable folder first
+    /// (to a network share or a device) and only a check afterwards would notice. Nothing is created.
+    /// </summary>
+    /// <exception cref="FileNotFoundException">The file doesn't exist.</exception>
+    /// <exception cref="DirectoryNotFoundException">A folder on the way doesn't exist.</exception>
+    /// <exception cref="IOException">Not safe (as administrator), or can't be opened.</exception>
+    public static FileStream OpenForRead(string path)
+    {
+        var fullPath = Path.GetFullPath(path);
+        if (!Environment.IsPrivilegedProcess)
+        {
+            return new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        }
+
+        var folder = Path.GetDirectoryName(fullPath) ?? throw new IOException($"Not read: {fullPath} has no folder.");
+        using var folderHandle = OpenFolderNoLinks(folder, create: false);
+        var handle = NtOpen(folderHandle, Path.GetFileName(fullPath), fullPath,
+            FileGenericRead, FileShareRead, FileOpen, FileNonDirectoryFile, followLinks: false);
+
+        FileStream stream;
+        try
+        {
+            stream = new FileStream(handle, FileAccess.Read);
+        }
+        catch
+        {
+            handle.Dispose();
+            throw;
+        }
+
+        try
+        {
+            VerifyHandle(stream.SafeFileHandle, fullPath);
             return stream;
         }
         catch
@@ -185,7 +237,7 @@ internal static partial class ElevatedWriteGuard
     /// Opens <paramref name="folder"/> (a full path), creating missing folders: the drive or share root normally,
     /// then each folder below it relative to the one above, never through a junction or link.
     /// </summary>
-    private static SafeFileHandle OpenFolderNoLinks(string folder)
+    private static SafeFileHandle OpenFolderNoLinks(string folder, bool create = true)
     {
         var root = Path.GetPathRoot(folder);
         if (string.IsNullOrEmpty(root) || !Path.IsPathFullyQualified(folder))
@@ -201,7 +253,7 @@ internal static partial class ElevatedWriteGuard
             foreach (var name in folder[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
             {
                 path = Path.Join(path, name);
-                var next = NtOpen(current, name, path, FileTraverse | FileListDirectory, FileShareAll, FileOpenIf, FileDirectoryFile, followLinks: false);
+                var next = NtOpen(current, name, path, FileTraverse | FileListDirectory, FileShareAll, create ? FileOpenIf : FileOpen, FileDirectoryFile, followLinks: false);
                 current.Dispose();
                 current = next;
             }
@@ -228,6 +280,7 @@ internal static partial class ElevatedWriteGuard
     private const uint FileTraverse = 0x0020;
     private const uint FileReadAttributes = 0x0080;
     private const uint FileGenericWrite = 0x00120116;   // FILE_GENERIC_WRITE, includes SYNCHRONIZE
+    private const uint FileGenericRead = 0x00120089;    // FILE_GENERIC_READ, includes SYNCHRONIZE
     private const uint Synchronize = 0x00100000;
 
     private const uint FileShareRead = 0x1;
@@ -244,6 +297,8 @@ internal static partial class ElevatedWriteGuard
     private const uint ObjDontReparse = 0x1000;   // fail instead of following a junction, link or mount point
 
     private const int StatusReparsePointEncountered = unchecked((int)0xC000050B);
+    private const int StatusObjectNameNotFound = unchecked((int)0xC0000034);
+    private const int StatusObjectPathNotFound = unchecked((int)0xC000003A);
 
     /// <param name="root">The folder <paramref name="name"/> is in; null if <paramref name="name"/> is a full NT path.</param>
     /// <param name="displayPath">The normal path, for error messages.</param>
@@ -281,9 +336,15 @@ internal static partial class ElevatedWriteGuard
                 }
 
                 handle.Dispose();
-                throw result == StatusReparsePointEncountered
-                    ? new IOException($"Not used: {displayPath} is a junction or link, which isn't safe while running as administrator.")
-                    : new IOException($"{displayPath} can't be opened (Win32 error {RtlNtStatusToDosError(result)}, NTSTATUS 0x{result:X8}).");
+
+                // The same exceptions a normal open throws: callers treat "missing" (fresh install) differently from "broken"
+                throw result switch
+                {
+                    StatusReparsePointEncountered => new IOException($"Not used: {displayPath} is a junction or link, which isn't safe while running as administrator."),
+                    StatusObjectNameNotFound => new FileNotFoundException($"{displayPath} doesn't exist.", displayPath),
+                    StatusObjectPathNotFound => new DirectoryNotFoundException($"A folder of {displayPath} doesn't exist."),
+                    _ => new IOException($"{displayPath} can't be opened (Win32 error {RtlNtStatusToDosError(result)}, NTSTATUS 0x{result:X8})."),
+                };
             }
         }
         finally

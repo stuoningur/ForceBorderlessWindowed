@@ -318,6 +318,9 @@
   <data name="Tray_OpenSettingsFolder" xml:space="preserve">
     <value>Einstellungs_ordner öffnen</value>
   </data>
+  <data name="Settings_OpenSettingsFolder" xml:space="preserve">
+    <value>Einstellungsordner öffnen</value>
+  </data>
   <data name="Tray_Settings" xml:space="preserve">
     <value>_Einstellungen…</value>
   </data>
@@ -653,7 +656,7 @@
     <value>Gib den Namen der Programmdatei ein, z. B. game.exe.</value>
   </data>
   <data name="Games_Error_DuplicateExe_Field" xml:space="preserve">
-    <value>„{0}“ hat dieselbe Programmdatei und dieselben Filter. Ändere bei einem der beiden „Nur diese Programmdatei“ oder den Fenstertitel.</value>
+    <value>„{0}“ hat dieselbe Programmdatei und dieselben Filter. Ändere bei einem der beiden „Nur diese Programmdatei“, den Fenstertitel oder die Fensterklasse.</value>
   </data>
   <data name="Games_Error_ExeNotFileName_Field" xml:space="preserve">
     <value>Gib nur den Namen der Programmdatei ein, z. B. game.exe, ohne Ordner.</value>
@@ -1022,7 +1025,7 @@
     <value>{0}: Fenster vorerst zurückgesetzt</value>
   </data>
   <data name="Overlay_ReleasedUndone" xml:space="preserve">
-    <value>{0}: wieder rahmenlos</value>
+    <value>{0}: wieder randlos</value>
   </data>
   <data name="Overlay_NotAChangedGame" xml:space="preserve">
     <value>{0} ist kein Spielfenster, das geändert wurde</value>
@@ -1040,7 +1043,7 @@
     <value>Prüft sofort jedes Spielfenster, auch wenn ein Spiel sein Fenster ständig zurücksetzt und die App kurz wartet.</value>
   </data>
   <data name="Hotkeys_ToggleForegroundGame" xml:space="preserve">
-    <value>Spielfenster zurücksetzen oder wieder rahmenlos machen</value>
+    <value>Spielfenster zurücksetzen oder wieder randlos machen</value>
   </data>
   <data name="Hotkeys_ToggleForegroundGame_Description" xml:space="preserve">
     <value>Für das Spiel im Vordergrund, bis du es erneut drückst. Es wird nichts gespeichert.</value>

@@ -24,6 +24,14 @@ public partial class HotkeyEditorViewModel : ObservableObject
 
     public string Header { get; }
 
+    /// <summary>
+    /// What a screen reader says for the row's ✕ and ↺ buttons: the same words on every row would be indistinguishable
+    /// in a list of buttons, so the hotkey they belong to follows. Language neutral: "Turn off: Save hotkey".
+    /// </summary>
+    public string ClearAccessibleName => $"{Strings.Hotkeys_Clear}: {Header}";
+
+    public string ResetAccessibleName => $"{Strings.Hotkeys_Reset}: {Header}";
+
     public string Description { get; }
 
     /// <summary>

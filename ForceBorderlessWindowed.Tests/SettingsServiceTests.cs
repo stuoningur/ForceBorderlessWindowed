@@ -40,6 +40,14 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public void NoFile_StoresThePositionAsTheEditorSavesIt_SoNothingLooksChanged()
+    {
+        var placement = Load().Current.DefaultPlacement;
+
+        Assert.Equal(HorizontalAnchor.Center, placement.Horizontal);
+    }
+
+    [Fact]
     public void MissingKeys_GiveTheDefaults_NotNullOrFalse()
     {
         var settings = Load("""{ "games": [ { "executableName": "game.exe" } ] }""").Current;
@@ -51,6 +59,16 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.True(settings.Hotkeys.ShowMessages);
         Assert.True(settings.Hotkeys.PlaySounds);
         Assert.False(settings.DefaultPlacement.KeepAspectRatio);
+    }
+
+    [Fact]
+    public void NullEnumValues_AreRepairedWithDefaults_NotTreatedAsAnUnreadableFile()
+    {
+        var service = Load("""{ "theme": null, "games": [ { "executableName": "game.exe" } ], "defaultPlacement": { "mode": null } }""");
+
+        Assert.Null(service.LoadProblem);
+        Assert.Single(service.Current.Games);
+        Assert.Equal(PlacementMode.Automatic, service.Current.DefaultPlacement.Mode);
     }
 
     [Fact]

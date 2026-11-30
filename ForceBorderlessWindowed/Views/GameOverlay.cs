@@ -195,7 +195,7 @@ internal sealed class GameOverlay(ISettingsService settings) : IGameOverlay
             FontWeight = FontWeights.SemiBold,
             Margin = new Thickness(0, 2, 0, 0),
             MaxWidth = 720,
-            TextTrimming = TextTrimming.CharacterEllipsis,
+            TextWrapping = TextWrapping.Wrap,   // a long message (German, a long game name) wraps instead of being cut
         };
         text.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
         var lines = new StackPanel { VerticalAlignment = VerticalAlignment.Center };

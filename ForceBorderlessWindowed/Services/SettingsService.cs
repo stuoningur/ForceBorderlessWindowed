@@ -114,14 +114,14 @@ internal sealed partial class SettingsService : ISettingsService
         {
             try
             {
-                using var stream = File.OpenRead(_filePath);
+                using var stream = ElevatedWriteGuard.OpenForRead(_filePath);
                 return Repair(JsonSerializer.Deserialize(stream, SettingsJsonContext.Default.AppSettings) ?? new AppSettings());
             }
             catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
             {
                 // Opened directly instead of File.Exists: that says false for a file Windows denies access to, and the
                 // defaults would then replace the real settings with the next save. Only really missing = fresh install.
-                return new AppSettings();
+                return Repair(new AppSettings());
             }
             catch (Exception ex) when ((ex is IOException or UnauthorizedAccessException) && attempt < ReadAttempts)
             {
@@ -137,7 +137,7 @@ internal sealed partial class SettingsService : ISettingsService
                 var backup = BackUpUnreadableFile(out var gone);
                 _backupMissing = backup is null && !gone;
                 LoadProblem = new SettingsLoadProblem(backup);
-                return new AppSettings();
+                return Repair(new AppSettings());
             }
         }
     }
@@ -167,11 +167,7 @@ internal sealed partial class SettingsService : ISettingsService
         {
             // As administrator, read only from a handle that is checked to really be settings.json: a junction,
             // link or hard link there would otherwise copy a protected file into a backup the user can read
-            using var source = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            if (Environment.IsPrivilegedProcess)
-            {
-                ElevatedWriteGuard.VerifyHandle(source.SafeFileHandle, Path.GetFullPath(_filePath));
-            }
+            using var source = ElevatedWriteGuard.OpenForRead(_filePath);
 
             // A new name each time: a copy from an earlier failure is never overwritten
             var fileName = $"settings.broken-{DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}.json";

@@ -56,7 +56,7 @@
                               Message="{Binding LoadProblemMessage}"
                               IsOpen="{Binding HasLoadProblem}">
                 <controls:InfoBar.ActionContent>
-                    <Button Content="{x:Static res:Strings.Tray_OpenSettingsFolder}"
+                    <Button Content="{x:Static res:Strings.Settings_OpenSettingsFolder}"
                             Command="{Binding OpenSettingsFolderCommand}" />
                 </controls:InfoBar.ActionContent>
             </controls:InfoBar>
@@ -707,14 +707,14 @@
                                             Command="{Binding ClearCommand}"
                                             Visibility="{Binding IsGlobal, Converter={StaticResource BoolToVisibility}}"
                                             ToolTip="{x:Static res:Strings.Hotkeys_Clear}"
-                                            AutomationProperties.Name="{x:Static res:Strings.Hotkeys_Clear}">
+                                            AutomationProperties.Name="{Binding ClearAccessibleName}">
                                         <controls:FontIcon Style="{StaticResource IconTextStyle}" FontSize="14" Text="&#xE711;" />
                                     </Button>
                                     <Button Grid.Column="2" Margin="8,0,0,0" MinWidth="0" Padding="9,6"
                                             Command="{Binding ResetCommand}"
                                             Visibility="{Binding IsWindowShortcut, Converter={StaticResource BoolToVisibility}}"
                                             ToolTip="{x:Static res:Strings.Hotkeys_Reset}"
-                                            AutomationProperties.Name="{x:Static res:Strings.Hotkeys_Reset}">
+                                            AutomationProperties.Name="{Binding ResetAccessibleName}">
                                         <controls:FontIcon Style="{StaticResource IconTextStyle}" FontSize="14" Text="&#xE777;" />
                                     </Button>
                                 </Grid>

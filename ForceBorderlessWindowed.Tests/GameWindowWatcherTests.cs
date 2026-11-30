@@ -44,7 +44,8 @@ public sealed class GameWindowWatcherTests : IAsyncDisposable
         _settings = new FakeSettingsService(new AppSettings { Games = [_game] });
         var tracker = new WindowTracker(_desktop, _desktop, _desktop, _desktop, new FakeChangedWindowsStore(), new FakeTime(),
             NullLogger<WindowTracker>.Instance);
-        _watcher = new GameWindowWatcher(_settings, tracker, _effects, NullLogger<GameWindowWatcher>.Instance);
+        _watcher = new GameWindowWatcher(_settings, tracker, _effects, NullLogger<GameWindowWatcher>.Instance,
+            pollInterval: TimeSpan.FromMilliseconds(100));
     }
 
     public async ValueTask DisposeAsync()

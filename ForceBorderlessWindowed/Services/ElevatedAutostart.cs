@@ -405,20 +405,9 @@ internal static class ElevatedAutostart
     /// app folder is writable by the user, and an admin process copying a protected file into Program Files would
     /// make it readable for every user. FileShare.Read: nobody can change or replace it while it's copied.
     /// </summary>
-    private static FileStream OpenSource(string sourceFolder, string relativePath)
-    {
-        var stream = new FileStream(Path.Combine(AppFolder, relativePath), FileMode.Open, FileAccess.Read, FileShare.Read);
-        try
-        {
-            ElevatedWriteGuard.VerifyHandle(stream.SafeFileHandle, Path.Combine(sourceFolder, relativePath));
-            return stream;
-        }
-        catch
-        {
-            stream.Dispose();
-            throw;
-        }
-    }
+    private static FileStream OpenSource(string sourceFolder, string relativePath) =>
+        // sourceFolder is the app folder's real location: no link is followed on the way and nothing is read before the check
+        ElevatedWriteGuard.OpenForRead(Path.Combine(sourceFolder, relativePath));
 
     /// <summary>
     /// The app's files besides the exe, relative to its folder: the main dll with its runtimeconfig and
@@ -628,6 +617,20 @@ internal static class ElevatedAutostart
 
     private static bool RunSchtasks(string arguments) => RunSchtasksForOutput(arguments) is not null;
 
+    private static Encoding OemEncoding()
+    {
+        try
+        {
+            // The legacy code pages (437, 850...) are not built in; this makes them available
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+            return Encoding.GetEncoding(System.Globalization.CultureInfo.InstalledUICulture.TextInfo.OEMCodePage);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
+        {
+            return Encoding.UTF8;
+        }
+    }
+
     /// <summary>Runs schtasks.exe and returns its output, or null if it failed or didn't finish in time.</summary>
     private static string? RunSchtasksForOutput(string arguments)
     {
@@ -637,6 +640,9 @@ internal static class ElevatedAutostart
             CreateNoWindow = true,
             // Only stdout: a redirected stream that is never read could fill up and block schtasks
             RedirectStandardOutput = true,
+            // schtasks writes in the console's OEM code page, not UTF-8: a user name with an umlaut would otherwise
+            // come back garbled, and the task list would not match the name searched for
+            StandardOutputEncoding = OemEncoding(),
         };
 
         try

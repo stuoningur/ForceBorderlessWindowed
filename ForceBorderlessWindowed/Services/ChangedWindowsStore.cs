@@ -88,7 +88,7 @@ internal sealed partial class ChangedWindowsStore : IChangedWindowsStore
     {
         try
         {
-            using var stream = File.OpenRead(_filePath);
+            using var stream = ElevatedWriteGuard.OpenForRead(_filePath);
             var records = JsonSerializer.Deserialize(stream, SettingsJsonContext.Default.ListChangedWindowRecord) ?? [];
 
             // Hand-edited or broken entries are simply dropped

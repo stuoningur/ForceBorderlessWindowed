@@ -131,7 +131,25 @@ internal static class Program
                 LoggingSetup.TryWriteCrashFile(ex);
             }
 
+            TryStartPlain();
+        }
+        catch (Win32Exception ex)
+        {
+            // The new instance couldn't be started at all (file locked by a virus scanner, path gone): nothing can
+            // be shown any more, so the crash file is the only trace
+            LoggingSetup.TryWriteCrashFile(ex);
+        }
+    }
+
+    private static void TryStartPlain()
+    {
+        try
+        {
             Process.Start(Environment.ProcessPath!)?.Dispose();
+        }
+        catch (Win32Exception ex)
+        {
+            LoggingSetup.TryWriteCrashFile(ex);
         }
     }
 }

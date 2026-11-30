@@ -32,8 +32,16 @@ internal sealed class LenientEnumConverter<T>(JsonConverter names) : JsonConvert
     /// </summary>
     private static readonly T Unknown = (T)Enum.ToObject(typeof(T), -1);
 
+    /// <summary>A "theme": null would otherwise be rejected for a non-nullable enum and fail the whole file.</summary>
+    public override bool HandleNull => true;
+
     public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
+        if (reader.TokenType is JsonTokenType.Null)
+        {
+            return Unknown;
+        }
+
         if (reader.TokenType is JsonTokenType.StartObject or JsonTokenType.StartArray)
         {
             reader.Skip();   // a converter must leave the reader at the end of its value

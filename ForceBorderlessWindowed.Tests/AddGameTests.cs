@@ -155,7 +155,7 @@ public class AddGameTests
         var a = games.Profiles.Single(p => p.Title == "A");
         var b = games.Profiles.Single(p => p.Title == "B");
         Assert.Null(a.MatchConflictText);
-        Assert.Contains("\"A\"", b.MatchConflictText!.Replace('“', '"').Replace('”', '"'));
+        Assert.Contains("\"A\"", b.MatchConflictText!.Replace('“', '"').Replace('”', '"').Replace('„', '"'));   // English and German quotes
 
         // Turned off, A no longer takes it: no conflict for B
         a.Enabled = false;

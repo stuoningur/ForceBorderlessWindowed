@@ -226,9 +226,9 @@
                         <Setter Property="MinWidth" Value="0" />
                     </Style>
                 </WrapPanel.Resources>
-                <RadioButton Content="{x:Static res:Strings.Placement_Anchor_Left}" IsChecked="{Binding IsAnchorLeft}" />
-                <RadioButton Content="{x:Static res:Strings.Placement_Anchor_Center}" IsChecked="{Binding IsAnchorCenterX}" />
-                <RadioButton Content="{x:Static res:Strings.Placement_Anchor_Right}" IsChecked="{Binding IsAnchorRight}" />
+                <RadioButton Content="{x:Static res:Strings.Placement_Anchor_Left}" IsChecked="{Binding IsAnchorLeft}" AutomationProperties.HelpText="{Binding Text, ElementName=HorizontalLabel}" />
+                <RadioButton Content="{x:Static res:Strings.Placement_Anchor_Center}" IsChecked="{Binding IsAnchorCenterX}" AutomationProperties.HelpText="{Binding Text, ElementName=HorizontalLabel}" />
+                <RadioButton Content="{x:Static res:Strings.Placement_Anchor_Right}" IsChecked="{Binding IsAnchorRight}" AutomationProperties.HelpText="{Binding Text, ElementName=HorizontalLabel}" />
                 <RadioButton Content="{x:Static res:Strings.Placement_Anchor_Offset}" IsChecked="{Binding IsAnchorOffset}"
                              ToolTip="{x:Static res:Strings.Placement_Anchor_Offset_Tooltip}"
                              AutomationProperties.HelpText="{x:Static res:Strings.Placement_Anchor_Offset_Tooltip}"
@@ -256,9 +256,9 @@
                         <Setter Property="MinWidth" Value="0" />
                     </Style>
                 </WrapPanel.Resources>
-                <RadioButton Content="{x:Static res:Strings.Placement_Anchor_Top}" IsChecked="{Binding IsAnchorTop}" />
-                <RadioButton Content="{x:Static res:Strings.Placement_Anchor_Center}" IsChecked="{Binding IsAnchorCenterY}" />
-                <RadioButton Content="{x:Static res:Strings.Placement_Anchor_Bottom}" IsChecked="{Binding IsAnchorBottom}" />
+                <RadioButton Content="{x:Static res:Strings.Placement_Anchor_Top}" IsChecked="{Binding IsAnchorTop}" AutomationProperties.HelpText="{Binding Text, ElementName=VerticalLabel}" />
+                <RadioButton Content="{x:Static res:Strings.Placement_Anchor_Center}" IsChecked="{Binding IsAnchorCenterY}" AutomationProperties.HelpText="{Binding Text, ElementName=VerticalLabel}" />
+                <RadioButton Content="{x:Static res:Strings.Placement_Anchor_Bottom}" IsChecked="{Binding IsAnchorBottom}" AutomationProperties.HelpText="{Binding Text, ElementName=VerticalLabel}" />
             </WrapPanel>
         </StackPanel>
 
