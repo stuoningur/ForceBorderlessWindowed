@@ -18,6 +18,11 @@ public interface IProcessDiscoveryService
     /// Windows this app has resized, with their area before that. Such a window counts with that area only, and wins
     /// a tie: the size we gave it must not decide whether it stays the main window (see MainWindowRanking).
     /// </param>
+    /// <param name="retainedProfiles">
+    /// Windows this app already matched to a game (handle to game ID): such a window keeps that game even when its
+    /// title no longer fits the game's filters ("Loading..."), so it stays a candidate and keeps being handled.
+    /// </param>
     IReadOnlyList<GameWindow> FindGameWindows(
-        IReadOnlyCollection<GameProfile> games, IReadOnlyDictionary<nint, long>? originalAreas = null);
+        IReadOnlyCollection<GameProfile> games, IReadOnlyDictionary<nint, long>? originalAreas = null,
+        IReadOnlyDictionary<nint, Guid>? retainedProfiles = null);
 }

@@ -21,6 +21,9 @@ internal sealed class FakeWindow
 
     public string ExecutablePath => Folder + ExecutableName;
 
+    /// <summary>Opening the process for its exe path fails (an elevated game, seen from a program that isn't).</summary>
+    public bool PathUnreadable { get; set; }
+
     public bool Exists { get; set; } = true;
     public bool Visible { get; set; } = true;
     public bool HasFrame { get; set; } = true;
@@ -168,7 +171,7 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
 
     public long? GetProcessStartTime(uint processId) => FindProcess(processId)?.ProcessStartTime;
 
-    public string? GetExecutablePath(uint processId) => FindProcess(processId)?.ExecutablePath;
+    public string? GetExecutablePath(uint processId) => FindProcess(processId) is { PathUnreadable: false } w ? w.ExecutablePath : null;
 
     public string GetWindowTitle(nint windowHandle) => Find(windowHandle)?.Title ?? "";
 
@@ -213,13 +216,18 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
     public IReadOnlyList<RunningProgram> GetRunningPrograms() => [.. RunningPrograms];
 
     public IReadOnlyList<GameWindow> FindGameWindows(
-        IReadOnlyCollection<GameProfile> games, IReadOnlyDictionary<nint, long>? originalAreas = null)
+        IReadOnlyCollection<GameProfile> games, IReadOnlyDictionary<nint, long>? originalAreas = null,
+        IReadOnlyDictionary<nint, Guid>? retainedProfiles = null)
     {
         var best = new Dictionary<uint, (FakeWindow Window, long Area, bool Resized, Guid ProfileId)>();
 
         foreach (var w in _windows.Where(w => w.Exists && w.Visible))
         {
-            if (GameMatcher.FindBest(games, w.ExecutableName, w.ExecutablePath, () => w.Title, () => w.ClassName) is not { } game)
+            var game = retainedProfiles is not null && retainedProfiles.TryGetValue(w.Handle, out var retainedId)
+                ? games.FirstOrDefault(g => g.Id == retainedId)
+                : null;
+            game ??= GameMatcher.FindBest(games, w.ExecutableName, w.ExecutablePath, () => w.Title, () => w.ClassName);
+            if (game is null)
             {
                 continue;
             }

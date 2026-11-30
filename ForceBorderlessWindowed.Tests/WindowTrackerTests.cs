@@ -466,6 +466,42 @@ public class WindowTrackerTests
     }
 
     [Fact]
+    public void WindowFromTheLastRun_WithAnUnreadableExePath_KeepsItsRecord_AndIsTakenOverOnceReadable()
+    {
+        var window = _desktop.AddWindow(1, 100, GameExe, hasFrame: false);
+        window.PathUnreadable = true;
+        _store.Records = [new ChangedWindowRecord(1, 100, 1000, GameExe, 0x00CF0000, 0, 10, 20, 810, 620, false)];
+
+        _tracker.RecoverFromLastRun();
+        Check();
+        _tracker.PersistChangedWindows();
+
+        Assert.False(_tracker.HasTrackedWindows);
+        Assert.Single(_store.Records);   // not dropped with the only snapshot
+
+        window.PathUnreadable = false;
+        Check();
+
+        Assert.True(_tracker.HasTrackedWindows);
+        Assert.Single(_store.Records);
+    }
+
+    [Fact]
+    public void WindowFromTheLastRun_WithAnUnreadableExePath_IsDropped_WhenTheWindowIsGone()
+    {
+        var window = _desktop.AddWindow(1, 100, GameExe, hasFrame: false);
+        window.PathUnreadable = true;
+        _store.Records = [new ChangedWindowRecord(1, 100, 1000, GameExe, 0x00CF0000, 0, 10, 20, 810, 620, false)];
+        _tracker.RecoverFromLastRun();
+
+        window.Exists = false;
+        Check();
+        _tracker.PersistChangedWindows();
+
+        Assert.Empty(_store.Records);
+    }
+
+    [Fact]
     public void UnreadableStore_IsNeverOverwritten_UntilItCanBeRead()
     {
         _store.Unreadable = true;
@@ -657,6 +693,22 @@ public class WindowTrackerTests
         Assert.True(_tracker.HasTrackedWindows);
         Assert.Equal(changes, _desktop.MakeBorderlessCalls);
         Assert.Equal(GameWindowStatus.Borderless, StatusOf(GameExe));
+    }
+
+    [Fact]
+    public void TitleFilter_WindowThatChangesItsTitleAfterwards_IsStillHandled()
+    {
+        _settings = new AppSettings { Games = [new GameProfile { ExecutableName = GameExe, WindowTitleContains = "Minecraft" }] };
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        window.Title = "Minecraft 1.21.4";
+        Check();
+        window.Title = "Loading world";
+        Check();
+
+        window.HasFrame = true;   // the game puts its frame back
+        Check();
+
+        Assert.False(window.HasFrame);
     }
 
     private static readonly MonitorBounds SecondMonitor = new(3440, 0, 1920, 1080);

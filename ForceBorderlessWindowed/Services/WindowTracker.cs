@@ -350,6 +350,10 @@ internal sealed partial class WindowTracker(
         {
             RecoverFromLastRun();
         }
+        else if (_unresolvedRecords.Count > 0)
+        {
+            RetryUnresolvedRecords();
+        }
 
         ForgetClosedWindows();
         return CheckWindows(current);
@@ -391,6 +395,7 @@ internal sealed partial class WindowTracker(
         var records = _tracked.Values
             .Where(tracked => tracked.WasChanged || tracked.ChangeStarting)
             .Select(ToRecord)
+            .Concat(_unresolvedRecords)
             .ToList();
 
         if (_persistedRecords is not null && _persistedRecords.SetEquals(records))
@@ -442,45 +447,77 @@ internal sealed partial class WindowTracker(
 
         foreach (var record in records)
         {
-            var handle = (nint)record.Handle;
-
-            // Compared only when known on both sides (see ChangedWindowRecord): otherwise handle, process ID and exe
-            // name decide, and all three reused together by another window is very unlikely
-            if (!manipulator.Exists(handle)
-                || queries.GetProcessId(handle) != record.ProcessId
-                || (record.ProcessStartTime is { } recordedStart
-                    && queries.GetProcessStartTime(record.ProcessId) is { } currentStart
-                    && currentStart != recordedStart)
-                || !string.Equals(Path.GetFileName(queries.GetExecutablePath(record.ProcessId)), record.ExecutableName,
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            var snapshot = new WindowSnapshot
-            {
-                Style = record.Style,
-                ExStyle = record.ExStyle,
-                NormalRect = (record.Left, record.Top, record.Right, record.Bottom),
-                WasMaximized = record.WasMaximized,
-            };
-
-            _tracked[handle] = new TrackedWindow(handle, record.ExecutableName, record.ProcessId, record.ProcessStartTime, snapshot)
-            {
-                WasChanged = true,
-                CompetingArea = record.Area > 0 ? record.Area : NormalArea(snapshot),
-
-                // Our look too, so the first check notices a game that switched to its own fullscreen or borderless
-                // mode while this app wasn't running: left alone then, instead of resized (or restored by Pause)
-                LastAppliedLook = record.Look is { } look
-                    ? new WindowLook { Style = look.Style, Bounds = (look.Left, look.Top, look.Right, look.Bottom) }
-                    : null,
-            };
-            _ignored.Remove(handle);
-            LogRecovered(record.ExecutableName);
+            TakeOver(record);
         }
 
         PersistChangedWindows();   // without the closed ones
+    }
+
+    /// <summary>
+    /// Records of windows that are still the same window and process, but whose exe path can't be read right now
+    /// (e.g. an elevated game while this app isn't): kept in the file and tried again on every check, instead of
+    /// being dropped with their only restore snapshot.
+    /// </summary>
+    private List<ChangedWindowRecord> _unresolvedRecords = [];
+
+    private void RetryUnresolvedRecords()
+    {
+        var retry = _unresolvedRecords;
+        _unresolvedRecords = [];
+        foreach (var record in retry)
+        {
+            TakeOver(record);
+        }
+    }
+
+    private void TakeOver(ChangedWindowRecord record)
+    {
+        var handle = (nint)record.Handle;
+
+        // Compared only when known on both sides (see ChangedWindowRecord): otherwise handle, process ID and exe
+        // name decide, and all three reused together by another window is very unlikely
+        if (!manipulator.Exists(handle)
+            || queries.GetProcessId(handle) != record.ProcessId
+            || (record.ProcessStartTime is { } recordedStart
+                && queries.GetProcessStartTime(record.ProcessId) is { } currentStart
+                && currentStart != recordedStart))
+        {
+            return;
+        }
+
+        // Can't tell whose window it is yet: not a mismatch, so the record stays
+        if (queries.GetExecutablePath(record.ProcessId) is not { } path)
+        {
+            _unresolvedRecords.Add(record);
+            return;
+        }
+
+        if (!string.Equals(Path.GetFileName(path), record.ExecutableName, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var snapshot = new WindowSnapshot
+        {
+            Style = record.Style,
+            ExStyle = record.ExStyle,
+            NormalRect = (record.Left, record.Top, record.Right, record.Bottom),
+            WasMaximized = record.WasMaximized,
+        };
+
+        _tracked[handle] = new TrackedWindow(handle, record.ExecutableName, record.ProcessId, record.ProcessStartTime, snapshot)
+        {
+            WasChanged = true,
+            CompetingArea = record.Area > 0 ? record.Area : NormalArea(snapshot),
+
+            // Our look too, so the first check notices a game that switched to its own fullscreen or borderless
+            // mode while this app wasn't running: left alone then, instead of resized (or restored by Pause)
+            LastAppliedLook = record.Look is { } look
+                ? new WindowLook { Style = look.Style, Bounds = (look.Left, look.Top, look.Right, look.Bottom) }
+                : null,
+        };
+        _ignored.Remove(handle);
+        LogRecovered(record.ExecutableName);
     }
 
     /// <summary>
@@ -573,7 +610,11 @@ internal sealed partial class WindowTracker(
         var originalAreas = _tracked.Values
             .Where(t => t.WasChanged)
             .ToDictionary(t => t.Handle, t => t.CompetingArea);
-        var windows = discovery.FindGameWindows(games.InOrder, originalAreas);
+        // Windows already matched in these settings keep their game when the title changes (see the loop above)
+        var retainedProfiles = _tracked.Values
+            .Where(t => ReferenceEquals(t.MatchedIn, games))
+            .ToDictionary(t => t.Handle, t => t.ProfileId);
+        var windows = discovery.FindGameWindows(games.InOrder, originalAreas, retainedProfiles);
         foreach (var window in windows)
         {
             gameProcesses.Add((uint)window.ProcessId);

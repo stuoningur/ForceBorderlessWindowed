@@ -47,7 +47,8 @@ internal sealed class ProcessDiscoveryService : IProcessDiscoveryService
     }
 
     public IReadOnlyList<GameWindow> FindGameWindows(
-        IReadOnlyCollection<GameProfile> games, IReadOnlyDictionary<nint, long>? originalAreas = null)
+        IReadOnlyCollection<GameProfile> games, IReadOnlyDictionary<nint, long>? originalAreas = null,
+        IReadOnlyDictionary<nint, Guid>? retainedProfiles = null)
     {
         var gamesByExe = games
             .GroupBy(g => g.ExecutableName.Trim(), StringComparer.OrdinalIgnoreCase)
@@ -88,8 +89,13 @@ internal sealed class ProcessDiscoveryService : IProcessDiscoveryService
                 continue;
             }
 
-            // Which game this window belongs to; none if the games with this exe name want another file or title
-            if (GameMatcher.FindBest(gamesByExe[exe], exe, exePath, () => GetWindowTitle(hwnd), () => GetWindowClass(hwnd)) is not { } game)
+            // Which game this window belongs to; none if the games with this exe name want another file or title.
+            // A window we already matched keeps its game: its title may have changed since.
+            var game = retainedProfiles is not null && retainedProfiles.TryGetValue((nint)hwnd, out var retainedId)
+                ? gamesByExe[exe].FirstOrDefault(g => g.Id == retainedId)
+                : null;
+            game ??= GameMatcher.FindBest(gamesByExe[exe], exe, exePath, () => GetWindowTitle(hwnd), () => GetWindowClass(hwnd));
+            if (game is null)
             {
                 continue;
             }
