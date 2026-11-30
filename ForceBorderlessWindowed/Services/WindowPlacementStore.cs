@@ -97,7 +97,10 @@ internal sealed partial class WindowPlacementStore : IWindowPlacementStore
 
         var normal = placement.rcNormalPosition;
         _placements[name] = new SavedWindowPlacement(normal.left, normal.top, normal.right, normal.bottom,
-            IsMaximized: placement.showCmd == SHOW_WINDOW_CMD.SW_SHOWMAXIMIZED);
+            IsMaximized: placement.showCmd == SHOW_WINDOW_CMD.SW_SHOWMAXIMIZED
+                // Minimized, but coming back maximized: only the flag knows
+                || (placement.showCmd == SHOW_WINDOW_CMD.SW_SHOWMINIMIZED
+                    && (placement.flags & WINDOWPLACEMENT_FLAGS.WPF_RESTORETOMAXIMIZED) != 0));
 
         var folder = Path.GetDirectoryName(_filePath)!;
         if (!ElevatedWriteGuard.IsSafeFolder(folder))
