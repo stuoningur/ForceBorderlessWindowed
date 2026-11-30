@@ -409,7 +409,7 @@ public partial class App : Application, IAppShell
         try
         {
             _trayIcon?.Dispose();
-            // Synchronous on purpose, see explanation
+            // Synchronous on purpose: OnExit can't be async, and the game windows must be restored before the process ends
             _host.StopAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
         }
         finally

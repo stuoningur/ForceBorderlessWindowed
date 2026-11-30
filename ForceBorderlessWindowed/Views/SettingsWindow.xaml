@@ -336,6 +336,12 @@
                                                 <Setter TargetName="BadgeBackground" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
                                                 <Setter TargetName="BadgeGlyph" Property="Text" Value="&#xF13D;" />
                                             </DataTrigger>
+                                            <!-- Contrast theme: the status brushes collapse into one system color and the glyph vanishes in
+                                                 its circle (see the InfoBar style). Last, so it wins over the severity triggers. -->
+                                            <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True">
+                                                <Setter TargetName="BadgeBackground" Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+                                                <Setter TargetName="BadgeGlyph" Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
+                                            </DataTrigger>
                                         </DataTemplate.Triggers>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>

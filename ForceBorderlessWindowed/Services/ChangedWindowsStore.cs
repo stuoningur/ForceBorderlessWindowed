@@ -119,13 +119,12 @@ internal sealed partial class ChangedWindowsStore : IChangedWindowsStore
     }
 
     /// <summary>
-    /// Replaces the file's content. An empty list is written as such (not deleted: see the comment inside).
+    /// Replaces the file's content. An empty list is written as such (not deleted: as administrator nothing is deleted by path, see ElevatedWriteGuard).
     /// Returns false if it couldn't be written, so the caller tries again next time.
     /// </summary>
     public bool Save(IReadOnlyList<ChangedWindowRecord> records)
     {
-        // Built in memory first: opening the file empties it, so the time between that and the complete
-        // content being on disk is kept to a single write
+        // Built in memory first, so SafeFileWriter has the complete content to write in one go
         var content = JsonSerializer.SerializeToUtf8Bytes(records.ToList(), SettingsJsonContext.Default.ListChangedWindowRecord);
 
         try

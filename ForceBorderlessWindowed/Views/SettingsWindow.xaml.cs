@@ -380,7 +380,6 @@ public partial class SettingsWindow : Window
         }
     }
 
-    /// <summary>Asks, then empties the games list (applied with Save, like Remove).</summary>
     /// <summary>The "⋯" button under the games list opens its menu (Remove all), like the placement presets.</summary>
     private void OnMoreActionsClick(object sender, RoutedEventArgs e)
     {
@@ -392,6 +391,7 @@ public partial class SettingsWindow : Window
         }
     }
 
+    /// <summary>Asks, then empties the games list (applied with Save, like Remove).</summary>
     private void OnRemoveAllGamesClick(object sender, RoutedEventArgs e)
     {
         if (MessageDialog.Show(this, Strings.Games_RemoveAll_Confirm_Title, Strings.Games_RemoveAll_Confirm_Message,
@@ -578,13 +578,13 @@ public partial class SettingsWindow : Window
         return null;
     }
 
+    /// <summary>True from the click until the dialog is closed: a double click (or Enter held down) must not open two.</summary>
+    private bool _addGameBusy;
+
     /// <summary>
     /// "Add a game": the running programs' windows to pick from, plus a file dialog or typing it in by hand.
     /// The adding itself stays with the ViewModel.
     /// </summary>
-    /// <summary>True from the click until the dialog is closed: a double click (or Enter held down) must not open two.</summary>
-    private bool _addGameBusy;
-
     private async void OnAddGameClick(object sender, RoutedEventArgs e)
     {
         if (_addGameBusy)

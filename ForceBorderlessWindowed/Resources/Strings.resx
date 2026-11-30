@@ -564,7 +564,8 @@
   </data>
   <data name="Games_RestartAsAdmin_Tooltip" xml:space="preserve">
     <value>Restarts Force Borderless Windowed with administrator rights. Save your changes first.</value>
-  </data>  <data name="Common_DontSave" xml:space="preserve">
+  </data>
+  <data name="Common_DontSave" xml:space="preserve">
     <value>Do_n't save</value>
   </data>
   <data name="Common_Cancel" xml:space="preserve">

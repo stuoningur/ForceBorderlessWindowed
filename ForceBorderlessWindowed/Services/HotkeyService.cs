@@ -1,18 +1,14 @@
-using System.Globalization;
-using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Input;
 using System.Windows.Interop;
 
 using ForceBorderlessWindowed.Models;
-using ForceBorderlessWindowed.Resources;
 
 using Microsoft.Extensions.Logging;
 
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.Input.KeyboardAndMouse;
-using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace ForceBorderlessWindowed.Services;
 

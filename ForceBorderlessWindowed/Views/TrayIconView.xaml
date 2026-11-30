@@ -131,6 +131,11 @@
                                             <Setter TargetName="BadgeBackground" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
                                             <Setter TargetName="BadgeGlyph" Property="Text" Value="&#xF13D;" />
                                         </DataTrigger>
+                                        <!-- Contrast theme: same as in the Games list, the glyph must not vanish in its circle -->
+                                        <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True">
+                                            <Setter TargetName="BadgeBackground" Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+                                            <Setter TargetName="BadgeGlyph" Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
+                                        </DataTrigger>
                                     </DataTemplate.Triggers>
                                 </DataTemplate>
                             </Setter.Value>

@@ -47,9 +47,9 @@ internal sealed class GameOverlay(ISettingsService settings) : IGameOverlay
     private const DWMWINDOWATTRIBUTE WindowCornerPreference = (DWMWINDOWATTRIBUTE)33;
     private const DWMWINDOWATTRIBUTE SystemBackdropType = (DWMWINDOWATTRIBUTE)38;
     private const int CornerRound = 2;            // DWMWCP_ROUND: 8 px, like flyouts and windows
-    private const int BackdropTransient = 3;
+    private const int BackdropTransient = 3;       // DWMSBT_TRANSIENTWINDOW: acrylic, the material of flyouts and menus
 
-    private const uint WmNcActivate = 0x0086;      // DWMSBT_TRANSIENTWINDOW: acrylic, the material of flyouts and menus
+    private const uint WmNcActivate = 0x0086;
 
     private Window? _current;
 
@@ -211,6 +211,16 @@ internal sealed class GameOverlay(ISettingsService settings) : IGameOverlay
         content.Children.Add(badge);
         content.Children.Add(lines);
 
+        UIElement root = content;
+        if (contrast)
+        {
+            // Contrast theme: no acrylic and no shadow, and over a game with the window's own color its edge would be
+            // invisible. An outline in the text color
+            var outline = new Border { BorderThickness = new Thickness(1), Child = content };
+            outline.SetResourceReference(Border.BorderBrushProperty, SystemColors.WindowTextBrushKey);
+            root = outline;
+        }
+
         return new Window
         {
             WindowStyle = WindowStyle.None,
@@ -221,7 +231,7 @@ internal sealed class GameOverlay(ISettingsService settings) : IGameOverlay
             Topmost = true,
             IsHitTestVisible = false,
             Title = Resources.Strings.GameOverlay_WindowTitle,
-            Content = content,
+            Content = root,
         };
     }
 

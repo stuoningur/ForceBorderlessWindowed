@@ -409,6 +409,18 @@
                             </MultiTrigger.Conditions>
                             <Setter TargetName="Root" Property="Background" Value="{DynamicResource AppCardBackgroundPointerOverBrush}" />
                         </MultiTrigger>
+                        <!-- Contrast theme: the hover fill is translucent and vanishes, so a clickable card (a checkbox
+                             row) showed no hover. An outline in the system highlight color instead. -->
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True" />
+                                <Condition Binding="{Binding IsClickable, RelativeSource={RelativeSource Self}}" Value="True" />
+                                <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+                                <Condition Binding="{Binding IsEnabled, RelativeSource={RelativeSource Self}}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
+                            <Setter TargetName="Root" Property="BorderThickness" Value="2" />
+                        </MultiDataTrigger>
                         <!-- The description keeps its color: on a disabled row it often says why the row is disabled
                              or what the option does, and in the disabled color it was hard to read (1.7:1 in light mode).
                              Icon, header and control still show that the row is disabled. -->
@@ -506,6 +518,16 @@
                         <Trigger Property="IsHighlighted" Value="True">
                             <Setter TargetName="Highlight" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
                         </Trigger>
+                        <!-- Contrast theme: the subtle fill vanishes, so the highlighted item showed nothing.
+                             An outline in the system highlight color instead. -->
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True" />
+                                <Condition Binding="{Binding IsHighlighted, RelativeSource={RelativeSource Self}}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter TargetName="Highlight" Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
+                            <Setter TargetName="Highlight" Property="BorderThickness" Value="2" />
+                        </MultiDataTrigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
                             <Setter TargetName="Gesture" Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />

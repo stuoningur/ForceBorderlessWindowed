@@ -559,7 +559,8 @@
   </data>
   <data name="Games_RestartAsAdmin_Tooltip" xml:space="preserve">
     <value>Startet Force Borderless Windowed mit Administratorrechten neu. Speichere vorher deine Änderungen.</value>
-  </data>  <data name="Common_DontSave" xml:space="preserve">
+  </data>
+  <data name="Common_DontSave" xml:space="preserve">
     <value>_Nicht speichern</value>
   </data>
   <data name="Common_Cancel" xml:space="preserve">
@@ -713,7 +714,7 @@
     <value>Aktualisieren</value>
   </data>
   <data name="Settings_AdminCopyNotUpdated" xml:space="preserve">
-    <value>Nicht aktualisiert: Die Administratorberechtigung wurde verweigert, oder die Aktualisierung wurde nicht abgeschlossen.</value>
+    <value>Nicht aktualisiert: Die Administratorberechtigung wurde abgelehnt, oder die Aktualisierung wurde nicht abgeschlossen.</value>
   </data>
   <data name="Settings_AdminCopyInUse" xml:space="preserve">
     <value>Nicht aktualisiert: Die Kopie der App unter „Programme“ läuft gerade für einen anderen Windows-Benutzer auf diesem PC und kann deshalb nicht ersetzt werden. Versuche es erneut, sobald sie dort beendet wurde.</value>
