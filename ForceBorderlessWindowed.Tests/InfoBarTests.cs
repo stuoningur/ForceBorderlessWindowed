@@ -30,6 +30,11 @@ public class InfoBarTests
             {
                 failure = ex;
             }
+            finally
+            {
+                // The dispatcher of this thread would otherwise stay registered after the thread has ended
+                Dispatcher.CurrentDispatcher.InvokeShutdown();
+            }
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();

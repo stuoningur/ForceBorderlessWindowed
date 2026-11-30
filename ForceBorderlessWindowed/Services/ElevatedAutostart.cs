@@ -397,7 +397,7 @@ internal static class ElevatedAutostart
     /// make Path.Combine ignore the staging folder), no "..", no ":" (alternate data streams), nothing empty.
     /// </summary>
     /// <exception cref="IOException">It doesn't.</exception>
-    private static void CheckRelativePath(string relativePath)
+    internal static void CheckRelativePath(string relativePath)
     {
         var parts = relativePath.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         if (relativePath.Length == 0
@@ -580,7 +580,7 @@ internal static class ElevatedAutostart
         }
     }
 
-    private static string BuildTaskXml(string userSid, string exePath)
+    internal static string BuildTaskXml(string userSid, string exePath)
     {
         // As XML because schtasks' command-line options can't express everything:
         // no time limit (default: stopped after 3 days), runs on battery, normal process priority.

@@ -10,7 +10,6 @@ public class ForegroundEffectsTests
 {
     private const nint GameHandle = 100;
     private static readonly HWND Game = new(GameHandle);
-    private static readonly HWND OtherWindow = new(200);
     private static readonly HWND Taskbar1 = new(901);
     private static readonly HWND Taskbar2 = new(902);
     private static readonly RECT GameRect = new(440, 0, 3000, 1440);

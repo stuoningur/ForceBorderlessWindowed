@@ -64,15 +64,15 @@ public sealed class GameWindowWatcherTests : IAsyncDisposable
 
     private static async Task WaitFor(Func<bool> condition, string what)
     {
-        var deadline = DateTime.UtcNow + Timeout;
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
         while (!condition())
         {
-            if (DateTime.UtcNow > deadline)
+            if (System.Diagnostics.Stopwatch.GetElapsedTime(started) > Timeout)
             {
                 Assert.Fail($"Timed out waiting for: {what}");
             }
 
-            await Task.Delay(10);
+            await Task.Delay(10, TestContext.Current.CancellationToken);
         }
     }
 

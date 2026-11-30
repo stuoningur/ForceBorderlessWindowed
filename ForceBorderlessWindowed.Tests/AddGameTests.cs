@@ -1,5 +1,3 @@
-using System.Windows.Media;
-
 using ForceBorderlessWindowed.Models;
 using ForceBorderlessWindowed.Services;
 using ForceBorderlessWindowed.Tests.Fakes;
@@ -12,22 +10,6 @@ public class AddGameTests
 {
     private static readonly MonitorBounds Left = new(0, 0, 1920, 1080);
     private static readonly MonitorBounds Right = new(1920, 0, 2560, 1440);
-
-    private sealed class NoStatuses : IGameStatusProvider
-    {
-        public IReadOnlyDictionary<Guid, GameWindowStatus> GetStatuses() => new Dictionary<Guid, GameWindowStatus>();
-
-        public event EventHandler? StatusesChanged { add { } remove { } }
-    }
-
-    private sealed class NoIcons : IGameIconService
-    {
-        public ImageSource? GetIcon(string executableName) => null;
-
-        public ImageSource? Remember(string executableName, string executablePath) => null;
-
-        public ImageSource? GetIconForFile(string path) => null;
-    }
 
     private static async Task<GamesViewModel> GamesWith(FakeDesktop desktop, params GameProfile[] games)
     {

@@ -49,5 +49,18 @@ public sealed class SafeFileWriterTests : IDisposable
         SafeFileWriter.Write(path, "new"u8);
 
         Assert.Equal("new", File.ReadAllText(path));
+        Assert.False(File.Exists(path + ".tmp"));
+    }
+
+    [Fact]
+    public void Write_EmptyContent_LeavesAnEmptyFile()
+    {
+        var path = Path.Combine(_folder, "file.json");
+        SafeFileWriter.Write(path, "something"u8);
+
+        SafeFileWriter.Write(path, ReadOnlySpan<byte>.Empty);
+
+        Assert.Empty(File.ReadAllBytes(path));
+        Assert.False(File.Exists(path + ".tmp"));
     }
 }
