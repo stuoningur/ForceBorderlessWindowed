@@ -1,0 +1,41 @@
+name: Bug report
+description: Something doesn't work with a game or in the app
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: General tab, About. Or the version of the release you downloaded.
+      placeholder: 0.10.2-beta
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game and its exe name
+      placeholder: Elden Ring, eldenring.exe
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+      description: What does the status in the Games tab say?
+    validations:
+      required: true
+  - type: dropdown
+    id: admin
+    attributes:
+      label: Does the game run as administrator?
+      options:
+        - No
+        - Yes
+        - I don't know
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Tray menu, Troubleshooting, Open log folder. Attach the newest `log-....txt` file or paste the lines around the problem.

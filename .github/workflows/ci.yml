@@ -41,6 +41,24 @@ jobs:
           --report-xunit-trx
           --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
 
+      # The numbers and the failed tests on the run's summary page, without opening the TRX artifact
+      - name: Test summary
+        if: always()
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem TestResults -Filter *.trx -Recurse -ErrorAction SilentlyContinue
+          if (-not $files) { exit 0 }
+          $ns = @{ t = 'http://microsoft.com/schemas/VisualStudio/TeamTest/2010' }
+          $lines = @('### Tests', '')
+          foreach ($file in $files) {
+            $xml = [xml](Get-Content $file.FullName)
+            $counters = $xml.TestRun.ResultSummary.Counters
+            $lines += "$($counters.passed) of $($counters.total) passed, $($counters.failed) failed"
+            $failed = Select-Xml -Xml $xml -Namespace $ns -XPath "//t:UnitTestResult[@outcome='Failed']"
+            foreach ($result in $failed) { $lines += "- ``$($result.Node.testName)``" }
+          }
+          $lines | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
       - name: Coverage summary
         if: always()
         shell: pwsh
