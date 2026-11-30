@@ -112,6 +112,7 @@ public class HotkeyBox : TextBox
         if (key == Key.Escape && modifiers == ModifierKeys.None)
         {
             SetValue(IsRecordingPropertyKey, false);
+            Select(0, 0);   // no longer "selected = ready to replace"
             return;
         }
 
@@ -130,6 +131,15 @@ public class HotkeyBox : TextBox
     public void Record(Hotkey hotkey)
     {
         Hotkey = hotkey;
+        SelectAll();
+    }
+
+    /// <summary>
+    /// Starts recording on a field that may be focused already (after Esc, focus stays here, so no focus event does it).
+    /// </summary>
+    public void BeginRecording()
+    {
+        SetValue(IsRecordingPropertyKey, true);
         SelectAll();
     }
 
@@ -162,6 +172,9 @@ public class HotkeyBox : TextBox
         {
             SetValue(IsRecordingPropertyKey, true);
             SelectAll();
+
+            // Handled: the TextBox's own click handling would place the caret and drop the selection again
+            e.Handled = true;
         }
     }
 }

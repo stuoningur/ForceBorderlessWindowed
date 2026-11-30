@@ -91,8 +91,8 @@ internal sealed unsafe class HotkeyRecordingHook : IDisposable
 
         var key = KeyInterop.KeyFromVirtualKey((int)info.vkCode);
 
-        // Modifiers wait for the real key; Tab always keeps moving the focus on
-        if (HotkeyRules.IsModifierKey(key) || key == Key.Tab)
+        // Modifiers wait for the real key; Tab always keeps moving the focus on; a bare Esc ends the recording
+        if (HotkeyRules.IsModifierKey(key) || key == Key.Tab || (key == Key.Escape && GetModifiers() == ModifierKeys.None))
         {
             return false;
         }

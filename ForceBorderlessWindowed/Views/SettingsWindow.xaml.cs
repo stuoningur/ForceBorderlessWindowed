@@ -342,7 +342,14 @@ public partial class SettingsWindow : Window
             _hotkeySuspension ??= _hotkeys.Suspend();
             _recordingHook ??= new HotkeyRecordingHook(
                 _hotkeys.IsAvailable,
-                hotkey => (Keyboard.FocusedElement as HotkeyBox)?.Record(hotkey));
+                hotkey =>
+                {
+                    // Not after Esc: the box keeps the focus then, but isn't recording
+                    if (Keyboard.FocusedElement is HotkeyBox { IsRecording: true } box)
+                    {
+                        box.Record(hotkey);
+                    }
+                });
         }
         else
         {
@@ -531,7 +538,14 @@ public partial class SettingsWindow : Window
             {
                 field.BringIntoView();
                 field.Focus();
-                field.SelectAll();
+                if (field is HotkeyBox hotkeyBox)
+                {
+                    hotkeyBox.BeginRecording();   // focused already after Esc: no focus event would do it
+                }
+                else
+                {
+                    field.SelectAll();
+                }
             }
         });
     }
@@ -585,6 +599,10 @@ public partial class SettingsWindow : Window
             // 3-second refresh keeps it current.
             var games = _viewModel.Games;
             await games.RefreshRunningAsync();
+            if (!IsLoaded)
+            {
+                return;   // closed while the list was refreshing: nothing to own the dialog
+            }
 
             var (choice, item) = AddGameDialog.Show(this, games);
             switch (choice)

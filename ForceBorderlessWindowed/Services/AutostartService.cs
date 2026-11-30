@@ -81,7 +81,17 @@ internal sealed partial class AutostartService : IAutostartService
         }
 
         // Only "Normal" uses the Run key; for "Elevated" it must go, or the app would start twice
-        SetRunKey(mode == AutostartMode.Normal);
+        try
+        {
+            SetRunKey(mode == AutostartMode.Normal);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        {
+            // Blocked by policy or security software: reported like a declined change instead of crashing the save
+            LogRunKeyWriteFailed(ex);
+            _taskRegistered = CheckTaskRegisteredAsync();   // the task part may have changed already: show the truth
+            return AutostartChangeResult.NotChanged;
+        }
 
         LogAutostartChanged(mode, mode == AutostartMode.Elevated ? ElevatedAutostart.InstalledExePath : ExePath);
         return AutostartChangeResult.Changed;
@@ -325,6 +335,9 @@ internal sealed partial class AutostartService : IAutostartService
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Couldn't update the Run key entry of an older version")]
     private partial void LogRunKeyUpgradeFailed(Exception ex);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Couldn't change the Run key entry")]
+    private partial void LogRunKeyWriteFailed(Exception ex);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Updated the admin autostart copy at {Path} to version {Version}")]
     private partial void LogElevatedCopyUpdated(string path, string version);

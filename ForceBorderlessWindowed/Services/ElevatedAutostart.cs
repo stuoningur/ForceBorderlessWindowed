@@ -202,9 +202,20 @@ internal static class ElevatedAutostart
                 return Result.SchtasksFailed;
             }
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return Result.CopyFailed;   // the file for schtasks couldn't be written
+        }
         finally
         {
-            File.Delete(xmlPath);
+            try
+            {
+                File.Delete(xmlPath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Security software may hold it for a moment; the task is created already and the file is harmless
+            }
         }
 
         // Replaced by the per-user task now; the old one would start the app a second time

@@ -204,7 +204,7 @@ public partial class PlacementEditorViewModel : ObservableObject
 
     /// <summary>Outlines the effective placement on the real monitor for a moment (see IScreenPreview).</summary>
     [RelayCommand(CanExecute = nameof(CanShowOnDisplayNow))]
-    private void ShowOnDisplay()
+    private async Task ShowOnDisplayAsync()
     {
         var source = Effective;
         if (ScreenPreview is not { } screen || source._monitor is not { } monitor)
@@ -212,9 +212,24 @@ public partial class PlacementEditorViewModel : ObservableObject
             return;
         }
 
+        // Looking for the game's window asks Windows about other programs' windows, which can wait for a game that
+        // hangs: not on the UI thread
+        RunningGameWindow? game = null;
+        if (RunningGameProvider is { } provider)
+        {
+            try
+            {
+                game = await Task.Run(provider);
+            }
+            catch (Win32Exception)
+            {
+                // Asked in the middle of a display change, or the window just went away: the settings window's
+                // monitor stands in, as for a game that isn't running
+            }
+        }
+
         // "The display the game is on": the game's monitor if it runs (the watcher uses that one too), otherwise the
         // settings window's monitor stands in, as in the preview above
-        var game = RunningGameProvider?.Invoke();
         if (source.SelectedDisplay?.Target == DisplayTarget.Current && game is not null)
         {
             monitor = game.Monitor;

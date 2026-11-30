@@ -285,7 +285,6 @@ public partial class App : Application, IAppShell
             return;
         }
 
-        _shownVariant = variant;
         var colors = new ResourceDictionary
         {
             Source = new Uri($"pack://application:,,,/Resources/AppColors.{variant}.xaml", UriKind.Absolute),
@@ -299,6 +298,7 @@ public partial class App : Application, IAppShell
 
         merged.Add(colors);
         _appColors = colors;
+        _shownVariant = variant;
 
         ShownTheme = variant switch
         {

@@ -122,10 +122,11 @@ internal sealed partial class GameWindowWatcher(
             IsBackground = true,   // never keeps the process alive on its own
         };
         _thread.SetApartmentState(ApartmentState.STA);
-        _thread.Start();
-
+        // Before the thread runs: a failed start then removes them again (after the thread had failed already,
+        // they would be added for good)
         settings.SettingsChanged += OnSettingsChanged;
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+        _thread.Start();
 
         LogStarted();
         return started.Task;

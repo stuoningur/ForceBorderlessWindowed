@@ -307,15 +307,29 @@ internal sealed class SingleInstance : IDisposable
         using var self = Process.GetCurrentProcess();
         foreach (var name in new[] { self.ProcessName, AppInfo.AssemblyName }.Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            foreach (var other in Process.GetProcessesByName(name))
+            var processes = Process.GetProcessesByName(name);
+            var next = 0;
+            try
             {
-                if (other.Id == self.Id || other.SessionId != self.SessionId)
+                while (next < processes.Length)
                 {
-                    other.Dispose();
-                    continue;
-                }
+                    var other = processes[next++];
+                    if (other.Id == self.Id || other.SessionId != self.SessionId)
+                    {
+                        other.Dispose();
+                        continue;
+                    }
 
-                yield return other;
+                    yield return other;
+                }
+            }
+            finally
+            {
+                // The caller stopped early: the ones it never got are ours to release
+                while (next < processes.Length)
+                {
+                    processes[next++].Dispose();
+                }
             }
         }
     }

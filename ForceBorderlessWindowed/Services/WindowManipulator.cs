@@ -192,6 +192,7 @@ internal sealed class WindowManipulator : IWindowManipulator
         // game that is busy loading stays "borderless" instead of turning into "not responding" for a while.
         if (ProbeResponse(hwnd) is { } unresponsive)
         {
+            error = ProbeError(unresponsive);
             return unresponsive;
         }
 
@@ -257,6 +258,7 @@ internal sealed class WindowManipulator : IWindowManipulator
 
         if (ProbeResponse(hwnd) is { } unresponsive)
         {
+            error = ProbeError(unresponsive);
             return unresponsive;
         }
 
@@ -317,6 +319,10 @@ internal sealed class WindowManipulator : IWindowManipulator
             ? WindowChangeResult.Applied
             : LastErrorResult("SetWindowPlacement", out error);
     }
+
+    /// <summary>What the log says about a probe result: only a refused probe has a Win32 error to name.</summary>
+    private static WindowChangeError? ProbeError(WindowChangeResult result) =>
+        result == WindowChangeResult.AccessDenied ? new WindowChangeError("SendMessageTimeout", ErrorAccessDenied) : null;
 
     /// <summary>
     /// A game's message loop that stalls right after IsHungAppWindow (which only turns true after about 5 seconds)

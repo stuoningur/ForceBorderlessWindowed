@@ -125,19 +125,22 @@ internal sealed partial class WindowPlacementStore : IWindowPlacementStore
     {
         try
         {
-            if (File.Exists(_filePath))
+            // Opened directly instead of File.Exists: as administrator that would follow a link before the guard
+            // can refuse it
+            using var stream = ElevatedWriteGuard.OpenForRead(_filePath);
+            var loaded = JsonSerializer.Deserialize(stream, SettingsJsonContext.Default.DictionaryStringSavedWindowPlacement);
+            if (loaded is not null)
             {
-                using var stream = ElevatedWriteGuard.OpenForRead(_filePath);
-                var loaded = JsonSerializer.Deserialize(stream, SettingsJsonContext.Default.DictionaryStringSavedWindowPlacement);
-                if (loaded is not null)
-                {
-                    // Valid JSON can still hold a null entry or an empty rectangle (edited by hand, or broken).
-                    // Dropped: that window then simply opens at its default position.
-                    return loaded
-                        .Where(pair => pair.Value is { } p && p.Right > p.Left && p.Bottom > p.Top)
-                        .ToDictionary();
-                }
+                // Valid JSON can still hold a null entry or an empty rectangle (edited by hand, or broken).
+                // Dropped: that window then simply opens at its default position.
+                return loaded
+                    .Where(pair => pair.Value is { } p && p.Right > p.Left && p.Bottom > p.Top)
+                    .ToDictionary();
             }
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            // First start: no positions saved yet
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
