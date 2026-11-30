@@ -4,6 +4,26 @@ Every release gets a section here before its tag is pushed: the release workflow
 and stops if the section is missing. Newest first; the heading is `## [version] - date`, with the version exactly as
 in `<Version>` of `ForceBorderlessWindowed.csproj`.
 
+## [0.11.3-beta] - 2026-12-01
+
+### Changed
+
+- Placement previews draw with fewer allocations while they glide, and the idle check of the mouse lock and taskbar effects does no work when nothing is applied. A game window that reaches past the screen edge no longer has its mouse lock set again on every check.
+- Changing a game's mouse, taskbar or background option, or its placement numbers, no longer re-runs the matching and exe name checks of the Games tab.
+
+### Fixed
+
+- "Show on display" no longer asks Windows about the game's window on the settings window's own thread, so a game that doesn't respond can't freeze the window. If the question fails, the preview uses the settings window's display.
+- Esc in a hotkey field clears the selection, and clicking the field again after Esc starts recording again. A save that stops on an invalid hotkey puts that field back into recording, and a combination another program took is only recorded while the field is recording.
+- Changing "Start with Windows" no longer stops with an error when the Run key can't be written (blocked by policy or security software). The change is reported as not made. A failure while the helper writes the task file for the admin autostart is reported instead of ending the helper, and security software holding that temporary file no longer matters.
+- Closing the settings window while the "Add a game" list is still loading no longer causes an error.
+- The saved window positions are only read after the same link check as the other files when running as administrator, and a missing file on the first start is not logged as a problem.
+- A refused access to a game window (for example a game running as administrator) now names the Windows error in the log.
+- A failed start of the game watcher no longer leaves its listeners attached, and the app no longer keeps a second handle to a running copy of itself while it looks for it.
+- The overlay message over a game has a visible outline in High Contrast and whenever Windows can't draw its acrylic background. High Contrast also outlines the highlighted tray menu entry, a clickable setting row you hover, and the status badges in the Games list and the tray menu.
+- A temporary file left behind by a failed save is removed, and the black background behind a game can't end the app if its window fails.
+- German: "abgelehnt" for the declined administrator permission, like the other message about it.
+
 ## [0.11.2-beta] - 2026-11-30
 
 ### Changed
