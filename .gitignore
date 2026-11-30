@@ -491,3 +491,5 @@ $RECYCLE.BIN/
 # Personal tooling, not part of the project (Claude Code / Visual Studio MCP setup)
 .claude/
 .mcp.json
+CLAUDE.md
+AGENTS.md
