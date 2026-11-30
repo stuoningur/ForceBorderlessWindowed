@@ -11,8 +11,9 @@ namespace ForceBorderlessWindowed.Controls;
 /// <summary>
 /// Records a key combination: focus it, press e.g. Ctrl+Alt+P, and it shows "Ctrl + Alt + P".
 /// A read-only TextBox underneath, so it looks like the other fields and screen readers read the
-/// combination as its value. Tab and Shift+Tab still move the focus on; Esc does nothing here
-/// (instead of closing the window), so a stray Esc doesn't throw the window's edits away.
+/// combination as its value. Tab and Shift+Tab still move the focus on. Esc stops recording: the focus leaves the
+/// field (the window then switches the global hotkeys on again) and the hotkey stays as it was. It doesn't close
+/// the window, so a stray Esc doesn't throw the window's edits away; a second Esc does what it does anywhere else.
 /// Needs an explicit style (BasedOn the TextBox style): implicit styles only apply to their exact type.
 /// </summary>
 public class HotkeyBox : TextBox
@@ -65,8 +66,14 @@ public class HotkeyBox : TextBox
         // Everything else is ours: no window shortcuts, access keys or Alt menu while recording
         e.Handled = true;
 
-        // Esc: nothing (see summary). Modifiers alone: wait for the actual key.
-        if ((key == Key.Escape && modifiers == ModifierKeys.None) || HotkeyRules.IsModifierKey(key))
+        // Esc: stop recording, see summary. Modifiers alone: wait for the actual key.
+        if (key == Key.Escape && modifiers == ModifierKeys.None)
+        {
+            Keyboard.ClearFocus();
+            return;
+        }
+
+        if (HotkeyRules.IsModifierKey(key))
         {
             return;
         }

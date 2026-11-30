@@ -47,7 +47,7 @@ internal sealed class ScreenPreviewOverlay : IScreenPreview
             ShowActivated = false,
             Topmost = true,
             IsHitTestVisible = false,
-            Title = "Force Borderless Windowed preview",
+            Title = Resources.Strings.ScreenPreview_WindowTitle,
             Content = new Border
             {
                 BorderBrush = accent,
@@ -97,8 +97,11 @@ internal sealed class ScreenPreviewOverlay : IScreenPreview
             PInvoke.SetWindowPos(hwnd, HWND.Null, x, y, placement.Width, placement.Height, flags);
         };
 
+        // A newer preview closes this one early: its timer must not touch the closed window later
+        var timer = new DispatcherTimer { Interval = VisibleTime };
         window.Closed += (_, _) =>
         {
+            timer.Stop();
             if (_current == window)
             {
                 _current = null;
@@ -108,7 +111,6 @@ internal sealed class ScreenPreviewOverlay : IScreenPreview
         _current = window;
         window.Show();
 
-        var timer = new DispatcherTimer { Interval = VisibleTime };
         timer.Tick += (_, _) =>
         {
             timer.Stop();
@@ -121,12 +123,20 @@ internal sealed class ScreenPreviewOverlay : IScreenPreview
     {
         if (!SystemParameters.ClientAreaAnimation)
         {
-            window.Close();
+            CloseIfOpen(window);
             return;
         }
 
         var fade = new DoubleAnimation(0, FadeTime) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn } };
-        fade.Completed += (_, _) => window.Close();
+        fade.Completed += (_, _) => CloseIfOpen(window);
         window.BeginAnimation(UIElement.OpacityProperty, fade);
+    }
+
+    private static void CloseIfOpen(Window window)
+    {
+        if (window.IsLoaded)
+        {
+            window.Close();
+        }
     }
 }

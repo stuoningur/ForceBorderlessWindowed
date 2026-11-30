@@ -449,7 +449,7 @@
     <value>Windows verweigert den Zugriff – das Spiel läuft vermutlich als Administrator</value>
   </data>
   <data name="Games_Problem_NoFrame" xml:space="preserve">
-    <value>Das Fenster des Spiels hat bereits keinen Rahmen: Es läuft im Vollbild oder im randlosen Modus des Spiels und bleibt deshalb unverändert. Wenn du stattdessen Größe und Position von hier willst, stelle im Spiel den Fenstermodus ein.</value>
+    <value>Das Fenster des Spiels hat bereits keinen Rahmen: Es läuft im Vollbild oder im randlosen Modus des Spiels und bleibt deshalb unverändert. Wenn du stattdessen Größe und Position von hier willst, suche in den Einstellungen des Spiels den Anzeigemodus und wähle „Fenster“ (manche Spiele nennen es „Windowed“). Ein Spiel, das nur Vollbild anbietet, lässt sich nicht ändern.</value>
   </data>
   <data name="Games_Problem_FightPaused" xml:space="preserve">
     <value>Neuer Versuch in Kürze. Falls das öfter passiert, prüfe die Anzeigeeinstellungen des Spiels.</value>
@@ -662,7 +662,7 @@
     <value>{0}: Gib nur den Namen der Programmdatei ein, keinen Pfad.</value>
   </data>
   <data name="Hotkeys_Box_Recording" xml:space="preserve">
-    <value>Drücke jetzt die Tastenkombination. Tab springt weiter, Strg⁠+⁠Tab wechselt den Tab: Diese lassen sich nicht aufnehmen.</value>
+    <value>Drücke jetzt die Tastenkombination. Esc beendet die Aufnahme. Tab springt weiter, Strg⁠+⁠Tab wechselt den Tab: Diese lassen sich nicht aufnehmen.</value>
   </data>
   <data name="Games_Add_RunningHeader" xml:space="preserve">
     <value>Laufende Programme</value>
@@ -779,7 +779,7 @@
     <value>Randlos</value>
   </data>
   <data name="Tray_GameStatus_NoFrame" xml:space="preserve">
-    <value>Ohne Rahmen</value>
+    <value>Ohne Rahmen – Fenstermodus nutzen</value>
   </data>
   <data name="Tray_GameStatus_NotResponding" xml:space="preserve">
     <value>Wartet</value>
@@ -824,7 +824,7 @@
     <value>{0}: Fenster wiederhergestellt</value>
   </data>
   <data name="Overlay_OneOffNoFrame" xml:space="preserve">
-    <value>{0} hat keinen Rahmen (Vollbild?), bleibt unverändert</value>
+    <value>{0} hat keinen Rahmen (Vollbild?), bleibt unverändert – nutze den Fenstermodus des Spiels</value>
   </data>
   <data name="Overlay_OneOffAccessDenied" xml:space="preserve">
     <value>Windows verweigert den Zugriff – {0} läuft vermutlich als Administrator</value>
@@ -1008,5 +1008,77 @@
   </data>
   <data name="Games_RemoveAll_Confirm_Primary" xml:space="preserve">
     <value>Alle _entfernen</value>
+  </data>
+  <data name="Overlay_Reapplied" xml:space="preserve">
+    <value>Spielfenster geprüft</value>
+  </data>
+  <data name="Overlay_NothingRunning" xml:space="preserve">
+    <value>Kein Spielfenster geöffnet</value>
+  </data>
+  <data name="Overlay_ReapplyPaused" xml:space="preserve">
+    <value>Erkennung ist pausiert: nichts anzuwenden</value>
+  </data>
+  <data name="Overlay_Released" xml:space="preserve">
+    <value>{0}: Fenster vorerst zurückgesetzt</value>
+  </data>
+  <data name="Overlay_ReleasedUndone" xml:space="preserve">
+    <value>{0}: wieder rahmenlos</value>
+  </data>
+  <data name="Overlay_NotAChangedGame" xml:space="preserve">
+    <value>{0} ist kein Spielfenster, das geändert wurde</value>
+  </data>
+  <data name="Overlay_MovedToDisplay" xml:space="preserve">
+    <value>{0}: auf Bildschirm {1} verschoben</value>
+  </data>
+  <data name="Overlay_OnlyOneDisplay" xml:space="preserve">
+    <value>Es ist nur ein Bildschirm angeschlossen</value>
+  </data>
+  <data name="Hotkeys_ReapplyNow" xml:space="preserve">
+    <value>Jetzt auf alle Spielfenster anwenden</value>
+  </data>
+  <data name="Hotkeys_ReapplyNow_Description" xml:space="preserve">
+    <value>Prüft sofort jedes Spielfenster, auch wenn ein Spiel sein Fenster ständig zurücksetzt und die App kurz wartet.</value>
+  </data>
+  <data name="Hotkeys_ToggleForegroundGame" xml:space="preserve">
+    <value>Spielfenster zurücksetzen oder wieder rahmenlos machen</value>
+  </data>
+  <data name="Hotkeys_ToggleForegroundGame_Description" xml:space="preserve">
+    <value>Für das Spiel im Vordergrund, bis du es erneut drückst. Es wird nichts gespeichert.</value>
+  </data>
+  <data name="Hotkeys_ToggleForegroundGame_Details" xml:space="preserve">
+    <value>Das Fenster bekommt seinen Rahmen und seine alte Position zurück und bleibt unverändert, bis du das Tastenkürzel erneut drückst, die Erkennung pausiert wird oder das Fenster geschlossen wird.</value>
+  </data>
+  <data name="Hotkeys_MoveToNextDisplay" xml:space="preserve">
+    <value>Spielfenster auf den nächsten Bildschirm verschieben</value>
+  </data>
+  <data name="Hotkeys_MoveToNextDisplay_Description" xml:space="preserve">
+    <value>Für das Spiel im Vordergrund, mit jedem Druck auf den nächsten Bildschirm. Es wird nichts gespeichert.</value>
+  </data>
+  <data name="Hotkeys_MoveToNextDisplay_Details" xml:space="preserve">
+    <value>Die Platzierung des Spiels bleibt wie sie ist, nur der Bildschirm ändert sich, bis das Fenster zurückgesetzt oder geschlossen wird. Um einen Bildschirm zu speichern, wähle ihn in der Platzierung des Spiels.</value>
+  </data>
+  <data name="Games_WindowClass" xml:space="preserve">
+    <value>Fensterk_lasse (optional)</value>
+  </data>
+  <data name="Games_WindowClass_Hint" xml:space="preserve">
+    <value>Die meisten Spiele brauchen das nicht. Die Klasse ist ein technischer Name, den das Spiel seinem Fenster gibt, z. B. UnityWndClass. Anders als der Titel bleibt sie gleich, solange das Spiel läuft, und in jeder Sprache. Es werden nur Fenster mit genau dieser Klasse verwendet.</value>
+  </data>
+  <data name="Games_UseCurrentClass" xml:space="preserve">
+    <value>Aktuelle _Klasse übernehmen</value>
+  </data>
+  <data name="Games_ListClassFilter" xml:space="preserve">
+    <value>Klasse {0}</value>
+  </data>
+  <data name="Games_Accessible_ClassFilter" xml:space="preserve">
+    <value>Fensterklasse {0}</value>
+  </data>
+  <data name="Games_Status_NoMatchingWindow" xml:space="preserve">
+    <value>Läuft – kein Fenster passt zu den Filtern</value>
+  </data>
+  <data name="ScreenPreview_WindowTitle" xml:space="preserve">
+    <value>Force Borderless Windowed Vorschau</value>
+  </data>
+  <data name="GameOverlay_WindowTitle" xml:space="preserve">
+    <value>Force Borderless Windowed Meldung</value>
   </data>
 </root>

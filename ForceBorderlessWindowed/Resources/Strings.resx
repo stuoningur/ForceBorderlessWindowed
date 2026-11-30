@@ -451,7 +451,7 @@
     <value>Windows denied access – the game probably runs as administrator</value>
   </data>
   <data name="Games_Problem_NoFrame" xml:space="preserve">
-    <value>The game’s window already has no frame: it’s in fullscreen or in the game’s own borderless mode, so it’s left as it is. To use the size and position from here instead, switch the game to windowed mode in its settings.</value>
+    <value>The game’s window already has no frame: it’s in fullscreen or in the game’s own borderless mode, so it’s left as it is. To use the size and position from here instead, look for the display mode in the game’s settings and choose “Windowed” (some games call it “Window”). A game that only offers fullscreen can’t be changed.</value>
   </data>
   <data name="Games_Problem_FightPaused" xml:space="preserve">
     <value>Trying again shortly. If this keeps happening, check the game’s display settings.</value>
@@ -666,7 +666,7 @@
     <value>{0}: enter only the name of the program file, not a path.</value>
   </data>
   <data name="Hotkeys_Box_Recording" xml:space="preserve">
-    <value>Press the key combination now. Tab moves on, Ctrl⁠+⁠Tab switches tabs: those can’t be recorded.</value>
+    <value>Press the key combination now. Esc stops recording. Tab moves on, Ctrl⁠+⁠Tab switches tabs: those can’t be recorded.</value>
   </data>
   <data name="Games_Add_RunningHeader" xml:space="preserve">
     <value>Running programs</value>
@@ -783,7 +783,7 @@
     <value>Borderless</value>
   </data>
   <data name="Tray_GameStatus_NoFrame" xml:space="preserve">
-    <value>No frame</value>
+    <value>No frame – use windowed mode</value>
   </data>
   <data name="Tray_GameStatus_NotResponding" xml:space="preserve">
     <value>Waiting</value>
@@ -828,7 +828,7 @@
     <value>{0}: window put back</value>
   </data>
   <data name="Overlay_OneOffNoFrame" xml:space="preserve">
-    <value>{0} has no frame (fullscreen?), left as it is</value>
+    <value>{0} has no frame (fullscreen?), left as it is – use the game’s windowed mode</value>
   </data>
   <data name="Overlay_OneOffAccessDenied" xml:space="preserve">
     <value>Windows denied access – {0} probably runs as administrator</value>
@@ -1012,5 +1012,80 @@
   </data>
   <data name="Games_RemoveAll_Confirm_Primary" xml:space="preserve">
     <value>_Remove all</value>
+  </data>
+  <data name="Overlay_Reapplied" xml:space="preserve">
+    <value>Game windows checked</value>
+  </data>
+  <data name="Overlay_NothingRunning" xml:space="preserve">
+    <value>No game window is open</value>
+  </data>
+  <data name="Overlay_ReapplyPaused" xml:space="preserve">
+    <value>Detection is paused: nothing to apply</value>
+  </data>
+  <data name="Overlay_Released" xml:space="preserve">
+    <value>{0}: window put back for now</value>
+  </data>
+  <data name="Overlay_ReleasedUndone" xml:space="preserve">
+    <value>{0}: borderless again</value>
+  </data>
+  <data name="Overlay_NotAChangedGame" xml:space="preserve">
+    <value>{0} is not a game window that was changed</value>
+  </data>
+  <data name="Overlay_MovedToDisplay" xml:space="preserve">
+    <value>{0}: moved to display {1}</value>
+  </data>
+  <data name="Overlay_OnlyOneDisplay" xml:space="preserve">
+    <value>Only one display is connected</value>
+  </data>
+  <data name="Hotkeys_ReapplyNow" xml:space="preserve">
+    <value>Apply to all game windows now</value>
+  </data>
+  <data name="Hotkeys_ReapplyNow_Description" xml:space="preserve">
+    <value>Checks every game window right away, also when a game keeps resetting its window and the app is waiting a moment.</value>
+  </data>
+  <data name="Hotkeys_ToggleForegroundGame" xml:space="preserve">
+    <value>Put the game window back or make it borderless again</value>
+  </data>
+  <data name="Hotkeys_ToggleForegroundGame_Description" xml:space="preserve">
+    <value>For the game in the foreground, until you press it again. Nothing is saved.</value>
+  </data>
+  <data name="Hotkeys_ToggleForegroundGame_Details" xml:space="preserve">
+    <value>The window gets its frame and old position back and is left alone until you press the hotkey again, detection is paused, or the window closes.</value>
+  </data>
+  <data name="Hotkeys_MoveToNextDisplay" xml:space="preserve">
+    <value>Move the game window to the next display</value>
+  </data>
+  <data name="Hotkeys_MoveToNextDisplay_Description" xml:space="preserve">
+    <value>For the game in the foreground, with each press to the next display. Nothing is saved.</value>
+  </data>
+  <data name="Hotkeys_MoveToNextDisplay_Details" xml:space="preserve">
+    <value>The placement of the game stays as it is, only the display changes, until the window is put back or closes. To save a display, choose it in the game’s placement.</value>
+  </data>
+  <data name="Games_WindowClass" xml:space="preserve">
+    <value>W_indow class (optional)</value>
+  </data>
+  <data name="Games_WindowClass_Hint" xml:space="preserve">
+    <value>Most games don’t need this. The class is a technical name the game gives its window, e.g. UnityWndClass. Unlike the title, it stays the same while the game runs and in every language. Only windows with exactly this class are used.</value>
+  </data>
+  <data name="Games_UseCurrentClass" xml:space="preserve">
+    <value>Use current c_lass</value>
+  </data>
+  <data name="Games_ListClassFilter" xml:space="preserve">
+    <value>class {0}</value>
+    <comment>Second line of a game in the list, next to the exe name: {0} is the window class filter.</comment>
+  </data>
+  <data name="Games_Accessible_ClassFilter" xml:space="preserve">
+    <value>window class {0}</value>
+  </data>
+  <data name="Games_Status_NoMatchingWindow" xml:space="preserve">
+    <value>Running – no window matches the filters</value>
+  </data>
+  <data name="ScreenPreview_WindowTitle" xml:space="preserve">
+    <value>Force Borderless Windowed preview</value>
+    <comment>Title of the outline window "Show on display" draws on the monitor; read by screen readers.</comment>
+  </data>
+  <data name="GameOverlay_WindowTitle" xml:space="preserve">
+    <value>Force Borderless Windowed message</value>
+    <comment>Title of the hotkey message window shown over the game; read by screen readers.</comment>
   </data>
 </root>

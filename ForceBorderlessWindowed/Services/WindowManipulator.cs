@@ -38,6 +38,8 @@ internal sealed class WindowManipulator : IWindowManipulator
         | SET_WINDOW_POS_FLAGS.SWP_ASYNCWINDOWPOS;
 
     private const int ErrorAccessDenied = 5;
+    private const uint WmNull = 0x0000;
+    private const uint ProbeTimeoutMs = 250;
 
     public bool Exists(nint windowHandle) => PInvoke.IsWindow(new HWND(windowHandle));
 
@@ -187,7 +189,7 @@ internal sealed class WindowManipulator : IWindowManipulator
         // Hung: changing the styles would wait for the game until it responds again. Try again later.
         // Only after the "nothing to do" check above, which only reads (sends the game no messages): a borderless
         // game that is busy loading stays "borderless" instead of turning into "not responding" for a while.
-        if (PInvoke.IsHungAppWindow(hwnd))
+        if (PInvoke.IsHungAppWindow(hwnd) || !AnswersQuickly(hwnd))
         {
             return WindowChangeResult.NotResponding;
         }
@@ -252,7 +254,7 @@ internal sealed class WindowManipulator : IWindowManipulator
             return WindowChangeResult.Skipped;
         }
 
-        if (PInvoke.IsHungAppWindow(hwnd))
+        if (PInvoke.IsHungAppWindow(hwnd) || !AnswersQuickly(hwnd))
         {
             return WindowChangeResult.NotResponding;
         }
@@ -313,6 +315,18 @@ internal sealed class WindowManipulator : IWindowManipulator
         return PInvoke.SetWindowPlacement(hwnd, in placement)
             ? WindowChangeResult.Applied
             : LastErrorResult("SetWindowPlacement", out error);
+    }
+
+    /// <summary>
+    /// A game's message loop that stalls right after IsHungAppWindow (which only turns true after about 5 seconds)
+    /// would block the style changes, and with them the single watcher thread. A bounded probe first: a game that
+    /// doesn't answer within the time is treated like a hung one and tried again later.
+    /// </summary>
+    private static unsafe bool AnswersQuickly(HWND hwnd)
+    {
+        nuint ignored;
+        return PInvoke.SendMessageTimeout(hwnd, WmNull, 0, 0,
+            SEND_MESSAGE_TIMEOUT_FLAGS.SMTO_ABORTIFHUNG | SEND_MESSAGE_TIMEOUT_FLAGS.SMTO_BLOCK, ProbeTimeoutMs, &ignored) != 0;
     }
 
     /// <summary>Whether the window is (mostly) on the monitor whose top-left corner is at the given point.</summary>

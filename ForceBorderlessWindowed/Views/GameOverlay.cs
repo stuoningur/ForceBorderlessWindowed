@@ -117,8 +117,15 @@ internal sealed class GameOverlay(ISettingsService settings) : IGameOverlay
                 SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_NOZORDER | SET_WINDOW_POS_FLAGS.SWP_NOSIZE);
         };
 
+        // A newer message closes this one early (also mid-fade): none of its timers may touch the closed window later
+        var timers = new List<DispatcherTimer>();
         window.Closed += (_, _) =>
         {
+            foreach (var timer in timers)
+            {
+                timer.Stop();
+            }
+
             if (_current == window)
             {
                 _current = null;
@@ -131,7 +138,7 @@ internal sealed class GameOverlay(ISettingsService settings) : IGameOverlay
         // Centered once its size at the display's scaling is known (after the layout pass)
         window.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
-            if (hwnd.IsNull || !PInvoke.GetWindowRect(hwnd, out var rect))
+            if (!window.IsLoaded || hwnd.IsNull || !PInvoke.GetWindowRect(hwnd, out var rect))
             {
                 return;
             }
@@ -143,13 +150,14 @@ internal sealed class GameOverlay(ISettingsService settings) : IGameOverlay
                 monitor.left + ((monitor.right - monitor.left - width) / 2), middle - (height / 2), 0, 0,
                 SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_NOZORDER | SET_WINDOW_POS_FLAGS.SWP_NOSIZE);
 
-            Fade(window, hwnd, from: 0, to: 1, FadeInTime, then: () =>
+            Fade(window, hwnd, timers, from: 0, to: 1, FadeInTime, then: () =>
             {
                 var timer = new DispatcherTimer { Interval = VisibleTime };
+                timers.Add(timer);
                 timer.Tick += (_, _) =>
                 {
                     timer.Stop();
-                    Fade(window, hwnd, from: 1, to: 0, FadeOutTime, then: window.Close);
+                    Fade(window, hwnd, timers, from: 1, to: 0, FadeOutTime, then: window.Close);
                 };
                 timer.Start();
             });
@@ -207,7 +215,7 @@ internal sealed class GameOverlay(ISettingsService settings) : IGameOverlay
             ShowActivated = false,
             Topmost = true,
             IsHitTestVisible = false,
-            Title = "Force Borderless Windowed message",
+            Title = Resources.Strings.GameOverlay_WindowTitle,
             Content = content,
         };
     }
@@ -253,8 +261,13 @@ internal sealed class GameOverlay(ISettingsService settings) : IGameOverlay
     /// Fades the whole window, backdrop included, through its layered alpha (WPF's Opacity only reaches its own
     /// content). Ease-out on the way in, ease-in on the way out; instant without animations in Windows.
     /// </summary>
-    private static void Fade(Window window, HWND hwnd, double from, double to, TimeSpan duration, Action? then)
+    private static void Fade(Window window, HWND hwnd, List<DispatcherTimer> timers, double from, double to, TimeSpan duration, Action? then)
     {
+        if (!window.IsLoaded)
+        {
+            return;   // closed in the meantime
+        }
+
         if (!SystemParameters.ClientAreaAnimation)
         {
             SetAlpha(hwnd, to);
@@ -264,6 +277,7 @@ internal sealed class GameOverlay(ISettingsService settings) : IGameOverlay
 
         var started = DateTime.UtcNow;
         var timer = new DispatcherTimer(DispatcherPriority.Render, window.Dispatcher) { Interval = FadeStep };
+        timers.Add(timer);
         timer.Tick += (_, _) =>
         {
             var t = Math.Min(1, (DateTime.UtcNow - started) / duration);

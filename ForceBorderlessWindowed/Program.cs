@@ -122,9 +122,15 @@ internal static class Program
         {
             Process.Start(startInfo)?.Dispose();
         }
-        catch (Win32Exception ex) when (asAdministrator && ex.NativeErrorCode == ErrorCancelled)
+        catch (Win32Exception ex) when (asAdministrator)
         {
-            // UAC declined: we have already exited, so come back without admin rights instead of vanishing
+            // UAC declined (or elevation failed some other way): we have already exited, so come back without admin
+            // rights instead of vanishing. A failure other than the cancel goes into the crash file: no logger here.
+            if (ex.NativeErrorCode != ErrorCancelled)
+            {
+                LoggingSetup.TryWriteCrashFile(ex);
+            }
+
             Process.Start(Environment.ProcessPath!)?.Dispose();
         }
     }

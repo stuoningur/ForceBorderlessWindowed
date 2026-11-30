@@ -257,7 +257,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsSavedConfirmationVisible { get; private set; }
 
-    private async void ShowSavedConfirmation()
+    private async Task ShowSavedConfirmationAsync()
     {
         var id = ++_savedConfirmationId;
         IsSavedConfirmationVisible = true;
@@ -410,7 +410,7 @@ public partial class SettingsViewModel : ObservableObject
         // change waited for UAC: those edits aren't saved, so "Saved" would be wrong next to the unsaved hint.
         if (autostartSaved && !HasUnsavedChanges)
         {
-            ShowSavedConfirmation();
+            _ = ShowSavedConfirmationAsync();
         }
 
         return autostartSaved;

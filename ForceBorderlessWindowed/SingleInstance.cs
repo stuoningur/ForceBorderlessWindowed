@@ -106,11 +106,23 @@ internal sealed class SingleInstance : IDisposable
                 return null;
             }
 
-            return new SingleInstance(
-                mutex,
-                CreateEvent(ActivateEventName, user),
-                CreateEvent(ExitEventName, user),
-                CreateEvent(ExitDeclinedEventName, user));
+            // If one of the events can't be created, nothing stays open and the lock isn't held on
+            var created = new List<EventWaitHandle>();
+            try
+            {
+                foreach (var name in new[] { ActivateEventName, ExitEventName, ExitDeclinedEventName })
+                {
+                    created.Add(CreateEvent(name, user));
+                }
+            }
+            catch
+            {
+                created.ForEach(e => e.Dispose());
+                mutex.Dispose();
+                throw;
+            }
+
+            return new SingleInstance(mutex, created[0], created[1], created[2]);
         }
         catch (UnauthorizedAccessException)
         {

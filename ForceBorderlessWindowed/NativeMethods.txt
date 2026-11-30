@@ -81,3 +81,5 @@ DwmExtendFrameIntoClientArea
 SetLayeredWindowAttributes
 PlaySound
 DefWindowProc
+SendMessageTimeout
+GetClassName

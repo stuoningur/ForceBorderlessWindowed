@@ -48,6 +48,7 @@ internal static class LoggingSetup
             }
             else
             {
+                DeleteOldCrashFiles();
                 config.WriteTo.File(
                     Path.Combine(LogFolder, "log-.txt"),
                     formatProvider: CultureInfo.InvariantCulture,
@@ -86,10 +87,37 @@ internal static class LoggingSetup
         FileLogActive = true;
     }
 
+    private const int CrashFilesKept = 10;
+
+    /// <summary>
+    /// The log clean-up of the rolling sink doesn't know the crash files: the newest few stay. Not as administrator
+    /// (a delete by path would follow a junction there), where the next normal start does it.
+    /// </summary>
+    private static void DeleteOldCrashFiles()
+    {
+        try
+        {
+            if (!Directory.Exists(LogFolder))
+            {
+                return;
+            }
+
+            // The name holds the date and time, so the name order is the age
+            foreach (var path in Directory.EnumerateFiles(LogFolder, "crash-*.txt").OrderDescending().Skip(CrashFilesKept))
+            {
+                File.Delete(path);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // A leftover file is harmless
+        }
+    }
+
     /// <summary>
     /// For a failure before the app is up (see Program): a file of its own, "crash-....txt" in the log folder, so it
-    /// can't collide with a log file the logger may already hold open. Not removed by the log clean-up, but rare
-    /// enough not to pile up. False if it couldn't be written.
+    /// can't collide with a log file the logger may already hold open. Only the newest few are kept
+    /// (see DeleteOldCrashFiles). False if it couldn't be written.
     /// </summary>
     public static bool TryWriteCrashFile(Exception ex)
     {
