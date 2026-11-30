@@ -13,6 +13,9 @@ internal sealed class FakeWindow
     public long? ProcessStartTime { get; set; } = 1000;
     public string Title { get; set; } = "";
 
+    /// <summary>The window class, e.g. "UnityWndClass".</summary>
+    public string ClassName { get; set; } = "";
+
     /// <summary>Folder of the exe: two programs with the same exe name in different folders.</summary>
     public string Folder { get; set; } = FakeDesktop.GamesFolder;
 
@@ -169,6 +172,8 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
 
     public string GetWindowTitle(nint windowHandle) => Find(windowHandle)?.Title ?? "";
 
+    public string GetWindowClass(nint windowHandle) => Find(windowHandle)?.ClassName ?? "";
+
     public bool IsMainWindowCandidate(nint windowHandle, bool requireTitle) => Find(windowHandle) is { Visible: true };
 
     public long GetWindowArea(nint windowHandle) => Find(windowHandle)?.Area ?? 0;
@@ -214,7 +219,7 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
 
         foreach (var w in _windows.Where(w => w.Exists && w.Visible))
         {
-            if (GameMatcher.FindBest(games, w.ExecutableName, w.ExecutablePath, () => w.Title) is not { } game)
+            if (GameMatcher.FindBest(games, w.ExecutableName, w.ExecutablePath, () => w.Title, () => w.ClassName) is not { } game)
             {
                 continue;
             }

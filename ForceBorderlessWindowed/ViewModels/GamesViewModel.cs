@@ -33,7 +33,6 @@ public sealed record RunningProgramItem(RunningProgram Program, string? UsedBy, 
 /// <summary>The "Games" tab: list of game profiles plus the selected one in the detail view.</summary>
 public partial class GamesViewModel : ObservableObject
 {
-    private readonly IProcessDiscoveryService _discovery;
     private readonly IGameIconService _icons;
     private readonly PlacementEditorViewModel _defaultPlacement;
     private MonitorBounds? _monitor;
@@ -41,6 +40,7 @@ public partial class GamesViewModel : ObservableObject
     private readonly IGameStatusProvider _statusProvider;
     private readonly IScreenPreview? _screenPreview;
     private readonly Func<GameProfile, RunningGameWindow?>? _runningGame;
+    private readonly RunningProgramsReader _reader;
     private IReadOnlyList<RunningProgram> _runningPrograms = [];
     private IReadOnlyDictionary<Guid, GameWindowStatus> _statuses = new Dictionary<Guid, GameWindowStatus>();
 
@@ -55,10 +55,9 @@ public partial class GamesViewModel : ObservableObject
         Func<GameProfile, RunningGameWindow?>? runningGame = null,
         Func<nint, MonitorBounds>? windowMonitor = null)
     {
-        _windowMonitor = windowMonitor;
+        _reader = new RunningProgramsReader(discovery, icons, runningGame, windowMonitor);
         _screenPreview = screenPreview;
         _runningGame = runningGame;
-        _discovery = discovery;
         _statusProvider = statusProvider;
         _icons = icons;
         _defaultPlacement = defaultPlacement;
@@ -91,9 +90,6 @@ public partial class GamesViewModel : ObservableObject
     /// <summary>No games yet: the details area shows the "add your first game" page instead.</summary>
     public bool IsEmpty => Profiles.Count == 0;
 
-    /// <summary>The monitor a window is on (see IDisplayService), for the display column of the Add dialog.</summary>
-    private readonly Func<nint, MonitorBounds>? _windowMonitor;
-
     /// <summary>Running programs from the last refresh, for the "Add a game" dialog.</summary>
     [ObservableProperty]
     public partial IReadOnlyList<RunningProgramItem> RunningPrograms { get; private set; }
@@ -102,29 +98,7 @@ public partial class GamesViewModel : ObservableObject
     /// Why the games can't be saved right now, naming the affected game(s), or null if everything is fine.
     /// Shown below the list, because the game with the problem may not be the selected one.
     /// </summary>
-    public string? ValidationMessage
-    {
-        get
-        {
-            // The same results as the fields (see UpdateValidation), the most basic problem first
-            if (FirstWith(ExeNameProblem.Missing) is { } missing)
-            {
-                return string.Format(CultureInfo.CurrentCulture, Formats.Games_Error_MissingExe, missing.Profile.Title);
-            }
-
-            if (FirstWith(ExeNameProblem.NotFileName) is { } notFileName)
-            {
-                return string.Format(CultureInfo.CurrentCulture, Formats.Games_Error_ExeNotFileName, notFileName.Profile.Title);
-            }
-
-            return FirstWith(ExeNameProblem.Duplicate) is { } duplicate
-                ? string.Format(CultureInfo.CurrentCulture, Formats.Games_Error_DuplicateExe,
-                    duplicate.Profile.Title, duplicate.SameNameAs!.Title)
-                : null;
-
-            ExeNameCheck? FirstWith(ExeNameProblem problem) => _exeNameChecks.FirstOrDefault(c => c.Problem == problem);
-        }
-    }
+    public string? ValidationMessage => GamesValidator.BannerMessage(_exeNameChecks);   // the same results as the fields
 
     public bool HasValidationMessage => ValidationMessage is not null;
 
@@ -156,35 +130,12 @@ public partial class GamesViewModel : ObservableObject
         foreach (var profile in Profiles)
         {
             // Nothing to complete if it can't be saved anyway: the field says why
-            if (ToSavedExecutableName(profile.ExecutableName) is { } exe && exe != profile.ExecutableName.Trim())
+            if (ExecutableNames.ToSavedName(profile.ExecutableName) is { } exe && exe != profile.ExecutableName.Trim())
             {
                 profile.ExecutableName = exe;
             }
         }
     }
-
-    /// <summary>
-    /// The exe name Save stores for what was typed (see <see cref="CompleteExecutableNames"/>), or null if it can't
-    /// be one: empty, nothing but dots, or more than a file name (a path). The one rule for completing, the field
-    /// errors and the banner, so they always agree.
-    /// </summary>
-    private static string? ToSavedExecutableName(string typed)
-    {
-        var exe = typed.Trim().TrimEnd('.', ' ');
-
-        // Only a file name, no path: the watcher compares it with the file name of each running program
-        if (exe.Length == 0 || exe.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-        {
-            return null;
-        }
-
-        return Path.HasExtension(exe) ? exe : exe + ".exe";
-    }
-
-    private enum ExeNameProblem { None, Missing, NotFileName, Duplicate }
-
-    /// <param name="SameNameAs">For <see cref="ExeNameProblem.Duplicate"/>: the first other game with that name.</param>
-    private sealed record ExeNameCheck(GameProfileViewModel Profile, ExeNameProblem Problem, GameProfileViewModel? SameNameAs = null);
 
     /// <summary>The result for each game's exe name, in list order; set by <see cref="UpdateValidation"/>.</summary>
     private IReadOnlyList<ExeNameCheck> _exeNameChecks = [];
@@ -257,7 +208,7 @@ public partial class GamesViewModel : ObservableObject
         // is on, for "the display the game is on" in their placement (see PlacementEditorViewModel.GameMonitor)
         var monitorCandidates = _runningGame is null ? [] : Profiles
             .Where(p => !string.IsNullOrWhiteSpace(p.ExecutableName))
-            .Select(p => (Profile: p, Settings: p.ToProfile() with { Enabled = true }, WasRunning: p.IsRunning))
+            .Select(p => (p.Id, Settings: p.ToProfile() with { Enabled = true }, WasRunning: p.IsRunning))
             .ToList();
         var savedPaths = Profiles
             .Where(p => p.Icon is null && GameProfile.PathIfItMatches(p.ExecutablePath, p.ExecutableName) is not null)
@@ -265,51 +216,8 @@ public partial class GamesViewModel : ObservableObject
             .ToList();
 
         var displays = _displays;
-        var (programs, icons, gameMonitors, programMonitors) = await Task.Run(() =>
-        {
-            // Games that aren't running: their icon from the saved path. Read once per file (the icon service
-            // caches per path), so this costs nothing on the next refreshes. A moved or deleted file has no icon.
-            foreach (var (exe, path) in savedPaths)
-            {
-                _icons.Remember(exe, path);
-            }
-
-            var found = _discovery.GetRunningPrograms();
-
-            // A running configured game: its icon stays available for the rest of the session
-            foreach (var program in found.Where(p => configured.Contains(p.ExecutableName)))
-            {
-                _icons.Remember(program.ExecutableName, program.ExecutablePath);
-            }
-
-            var runningExes = found.Select(p => p.ExecutableName).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var monitors = new Dictionary<GameProfileViewModel, MonitorBounds>();
-            foreach (var (profile, settings, wasRunning) in monitorCandidates)
-            {
-                // Only asked for programs that run (or untitled windows the watcher already knows): one window search each
-                if (!wasRunning && !runningExes.Contains(settings.ExecutableName.Trim()))
-                {
-                    continue;
-                }
-
-                try
-                {
-                    if (_runningGame!(settings) is { } window)
-                    {
-                        monitors[profile] = window.Monitor;
-                    }
-                }
-                catch (Win32Exception)
-                {
-                    // The window closed in between: no monitor, like a game that isn't running
-                }
-            }
-
-            // The display of each program's window: only worth asking with more than one display
-            var windowMonitors = found.Select(p => displays.Count > 1 ? MonitorOf(p.WindowHandle) : null).ToList();
-
-            return (found, found.Select(p => _icons.GetIconForFile(p.ExecutablePath)).ToList(), monitors, windowMonitors);
-        });
+        var snapshot = await Task.Run(() => _reader.Read(configured, monitorCandidates, savedPaths, displays));
+        var (programs, icons, gameMonitors, programMonitors) = snapshot;
 
         // Back on the UI thread
         _runningPrograms = programs;
@@ -321,7 +229,7 @@ public partial class GamesViewModel : ObservableObject
         {
             UpdateIsRunning(profile);
             profile.Icon ??= _icons.GetIcon(profile.ExecutableName);
-            profile.Placement.GameMonitor = profile.IsRunning && gameMonitors.TryGetValue(profile, out var monitor) ? monitor : null;
+            profile.Placement.GameMonitor = profile.IsRunning && gameMonitors.TryGetValue(profile.Id, out var monitor) ? monitor : null;
         }
 
         UpdateMatchConflicts();
@@ -337,24 +245,6 @@ public partial class GamesViewModel : ObservableObject
         }
     }
 
-    /// <summary>The monitor of a window, or null if it can't be found out (closed in between, no handle).</summary>
-    private MonitorBounds? MonitorOf(nint windowHandle)
-    {
-        if (_windowMonitor is null || windowHandle == 0)
-        {
-            return null;
-        }
-
-        try
-        {
-            return _windowMonitor(windowHandle);
-        }
-        catch (Win32Exception)
-        {
-            return null;
-        }
-    }
-
     private static string? DisplayLabel(IReadOnlyList<DisplayInfo> displays, MonitorBounds? monitor) =>
         monitor is { } bounds && displays.FirstOrDefault(d => d.Bounds == bounds) is { } display
             ? string.Format(CultureInfo.CurrentCulture, Formats.Games_Add_OnDisplay, display.Number, display.Name)
@@ -366,7 +256,7 @@ public partial class GamesViewModel : ObservableObject
     /// </summary>
     private string? UsedBy(List<GameProfile> games, RunningProgram program) =>
         GameMatcher.FindBest(games.Where(g => !string.IsNullOrWhiteSpace(g.ExecutableName)),
-            program.ExecutableName, program.ExecutablePath, () => program.WindowTitle) is { } game
+            program.ExecutableName, program.ExecutablePath, () => program.WindowTitle, () => program.WindowClassName) is { } game
             ? Profiles.First(p => p.Id == game.Id).Title
             : null;
 
@@ -507,8 +397,10 @@ public partial class GamesViewModel : ObservableObject
         profile.IsRunning = hasStatus || _runningPrograms.Any(profile.Matches);
         profile.Placement.IsGameRunning = profile.IsRunning;
 
-        // The suggestion for the title filter: the program's window, even if the filter typed so far excludes it
-        profile.CurrentWindowTitle = _runningPrograms.FirstOrDefault(profile.MatchesIgnoringTitle)?.WindowTitle;
+        // The suggestion for the title and class filters: the program's window, even if the filters typed so far exclude it
+        var suggestion = _runningPrograms.FirstOrDefault(profile.MatchesIgnoringWindowFilters);
+        profile.CurrentWindowTitle = suggestion?.WindowTitle;
+        profile.CurrentWindowClass = suggestion?.WindowClassName;
     }
 
     private bool _isDetectionPaused;
@@ -590,6 +482,7 @@ public partial class GamesViewModel : ObservableObject
 
         // Other filters can change whether the game counts as running
         if (e.PropertyName is nameof(GameProfileViewModel.MatchExecutablePath) or nameof(GameProfileViewModel.WindowTitleContains)
+            or nameof(GameProfileViewModel.WindowClassName)
             && sender is GameProfileViewModel filtered)
         {
             UpdateIsRunning(filtered);
@@ -612,39 +505,13 @@ public partial class GamesViewModel : ObservableObject
         OnChanged();
     }
 
-    /// <summary>
-    /// For each game: a running window it takes, but that goes to another game (see GameMatcher.FindBest), as the
-    /// watcher would decide after Save. Only enabled games count, like in the watcher. A game that wins at least one
-    /// of its windows has no conflict. Cheap: a handful of games and running windows.
-    /// </summary>
+    /// <summary>The warning below a game's filters when another game wins its running window, see <see cref="MatchConflicts"/>.</summary>
     private void UpdateMatchConflicts()
     {
-        var candidates = Profiles
-            .Where(p => p.Enabled && !string.IsNullOrWhiteSpace(p.ExecutableName))
-            .Select(p => (Profile: p, Settings: p.ToProfile()))
-            .ToList();
-
+        var conflicts = MatchConflicts.Find(Profiles, _runningPrograms);
         foreach (var profile in Profiles)
         {
-            string? conflict = null;
-            if (profile.Enabled)
-            {
-                foreach (var program in _runningPrograms.Where(profile.Matches))
-                {
-                    var winner = GameMatcher.FindBest(candidates.Select(c => c.Settings),
-                        program.ExecutableName, program.ExecutablePath, () => program.WindowTitle);
-                    if (winner is null || winner.Id == profile.Id)
-                    {
-                        conflict = null;
-                        break;
-                    }
-
-                    conflict ??= string.Format(CultureInfo.CurrentCulture, Formats.Games_MatchConflict,
-                        program.WindowTitle, candidates.First(c => c.Settings.Id == winner.Id).Profile.Title);
-                }
-            }
-
-            profile.MatchConflictText = conflict;
+            profile.MatchConflictText = conflicts.GetValueOrDefault(profile);
         }
     }
 
@@ -663,38 +530,15 @@ public partial class GamesViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Checks every game's exe name once: the error directly below its field, and <see cref="_exeNameChecks"/> for
-    /// the banner. Duplicates are found by the name Save would store, so "game" and "game.exe" count as the same.
-    /// The same exe name is fine when the filters differ ("only this exe file", window title): see GameMatcher.
+    /// Checks every game's exe name once (see <see cref="GamesValidator"/>): the error directly below its field, and
+    /// <see cref="_exeNameChecks"/> for the banner.
     /// </summary>
     private void UpdateValidation()
     {
-        var savedNames = Profiles.ToDictionary(p => p, p => ToSavedExecutableName(p.ExecutableName));
-        var gamesByName = savedNames
-            .Where(pair => pair.Value is not null)
-            .GroupBy(pair => pair.Key.DuplicateKey(pair.Value!), pair => pair.Key)
-            .ToDictionary(group => group.Key, group => group.ToList());
-
-        var checks = new List<ExeNameCheck>(Profiles.Count);
-        foreach (var profile in Profiles)
+        var checks = GamesValidator.Check(Profiles, _quietUntilSave.Contains);
+        foreach (var check in checks)
         {
-            var check =
-                string.IsNullOrWhiteSpace(profile.ExecutableName)
-                    ? new ExeNameCheck(profile, _quietUntilSave.Contains(profile) ? ExeNameProblem.None : ExeNameProblem.Missing)
-                : savedNames[profile] is not { } name
-                    ? new ExeNameCheck(profile, ExeNameProblem.NotFileName)
-                : gamesByName[profile.DuplicateKey(name)].FirstOrDefault(other => other != profile) is { } other
-                    ? new ExeNameCheck(profile, ExeNameProblem.Duplicate, other)
-                : new ExeNameCheck(profile, ExeNameProblem.None);
-            checks.Add(check);
-
-            profile.ExecutableError = check.Problem switch
-            {
-                ExeNameProblem.Missing => Strings.Games_Error_MissingExe_Field,
-                ExeNameProblem.NotFileName => Strings.Games_Error_ExeNotFileName_Field,
-                ExeNameProblem.Duplicate => string.Format(CultureInfo.CurrentCulture, Formats.Games_Error_DuplicateExe_Field, check.SameNameAs!.Title),
-                _ => null,
-            };
+            check.Profile.ExecutableError = GamesValidator.FieldError(check);
         }
 
         _exeNameChecks = checks;

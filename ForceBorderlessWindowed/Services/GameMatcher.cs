@@ -6,7 +6,8 @@ namespace ForceBorderlessWindowed.Services;
 
 /// <summary>
 /// Which game profile a program's window belongs to. The exe name has to match; on top of that a profile can ask for
-/// the exact exe file (<see cref="GameProfile.MatchExecutablePath"/>) and for a text in the window title
+/// the exact exe file (<see cref="GameProfile.MatchExecutablePath"/>), for the window class
+/// (<see cref="GameProfile.WindowClassName"/>) and for a text in the window title
 /// (<see cref="GameProfile.WindowTitleContains"/>). Several profiles may share an exe name as long as these differ
 /// (e.g. two Java games, both javaw.exe); the most specific matching profile wins. One rule for the watcher, the
 /// "add the game in the foreground" hotkey, the Add menu and the duplicate check of the Games tab.
@@ -19,9 +20,12 @@ internal static class GameMatcher
     /// <param name="requiredPath">The exe path the profile insists on, or null for any.</param>
     /// <param name="titleContains">The text the window title must contain, or null/empty for any.</param>
     /// <param name="programTitle">The window's title; null if unknown, which a title filter never matches.</param>
+    /// <param name="requiredClass">The window class the profile insists on, or null for any.</param>
+    /// <param name="programClass">The window's class; null if unknown, which a class filter never matches.</param>
     public static bool Matches(
         string executableName, string? requiredPath, string? titleContains,
-        string programExe, string? programPath, string? programTitle)
+        string programExe, string? programPath, string? programTitle,
+        string? requiredClass = null, string? programClass = null)
     {
         if (!string.Equals(executableName.Trim(), programExe, StringComparison.OrdinalIgnoreCase))
         {
@@ -33,27 +37,39 @@ internal static class GameMatcher
             return false;
         }
 
+        if (NormalizeClass(requiredClass) is { } windowClass
+            && !string.Equals(windowClass, programClass?.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
         var title = NormalizeTitle(titleContains);
         return title is null || (programTitle?.Contains(title, StringComparison.OrdinalIgnoreCase) ?? false);
     }
 
-    public static bool Matches(GameProfile game, string programExe, string? programPath, string? programTitle) =>
-        Matches(game.ExecutableName, RequiredPath(game), game.WindowTitleContains, programExe, programPath, programTitle);
+    public static bool Matches(GameProfile game, string programExe, string? programPath, string? programTitle, string? programClass = null) =>
+        Matches(game.ExecutableName, RequiredPath(game), game.WindowTitleContains, programExe, programPath, programTitle,
+            game.WindowClassName, programClass);
 
     /// <summary>
-    /// The most specific profile that takes the program, or null. An exact exe file counts more than a window title,
-    /// and both more than the exe name alone. Among equally specific ones the longer title filter wins, and after that
-    /// the lower <see cref="GameProfile.Id"/>: never the list position, which changes with a rename (the list is A–Z).
+    /// The most specific profile that takes the program, or null. An exact exe file counts more than a window class,
+    /// a class more than a window title, and all of them more than the exe name alone. Among equally specific ones the
+    /// longer title filter wins, and after that the lower <see cref="GameProfile.Id"/>: never the list position, which
+    /// changes with a rename (the list is A–Z).
     /// </summary>
     /// <param name="programTitle">
     /// Read only when a candidate has a title filter: asking a window for its title costs a little.
     /// </param>
+    /// <param name="programClass">Read only when a candidate has a class filter; null = no class known.</param>
     public static GameProfile? FindBest(
-        IEnumerable<GameProfile> games, string programExe, string? programPath, Func<string?> programTitle)
+        IEnumerable<GameProfile> games, string programExe, string? programPath, Func<string?> programTitle,
+        Func<string?>? programClass = null)
     {
         GameProfile? best = null;
         string? title = null;
         var titleRead = false;
+        string? windowClass = null;
+        var classRead = false;
 
         foreach (var game in games)
         {
@@ -63,7 +79,13 @@ internal static class GameMatcher
                 titleRead = true;
             }
 
-            if ((best is null || Beats(game, best)) && Matches(game, programExe, programPath, title))
+            if (NormalizeClass(game.WindowClassName) is not null && !classRead)
+            {
+                windowClass = programClass?.Invoke();
+                classRead = true;
+            }
+
+            if ((best is null || Beats(game, best)) && Matches(game, programExe, programPath, title, windowClass))
             {
                 best = game;
             }
@@ -90,23 +112,31 @@ internal static class GameMatcher
     public static string? RequiredPath(GameProfile game) =>
         game.MatchExecutablePath ? GameProfile.PathIfItMatches(game.ExecutablePath, game.ExecutableName) : null;
 
+    // The exe file beats the class, the class beats the title, each one on its own more than any smaller ones together
     private static int Specificity(GameProfile game) =>
-        (RequiredPath(game) is not null ? 2 : 0) + (NormalizeTitle(game.WindowTitleContains) is not null ? 1 : 0);
+        (RequiredPath(game) is not null ? 4 : 0)
+        + (NormalizeClass(game.WindowClassName) is not null ? 2 : 0)
+        + (NormalizeTitle(game.WindowTitleContains) is not null ? 1 : 0);
 
     /// <summary>
     /// What makes two profiles the same game: they would take exactly the same windows, so only the first one would
     /// ever be used. Compare with <see cref="StringComparer.OrdinalIgnoreCase"/>-like rules: the parts are lowercased.
     /// </summary>
-    public static (string Exe, string? Path, string? Title) Key(string executableName, string? requiredPath, string? titleContains) =>
+    public static (string Exe, string? Path, string? Class, string? Title) Key(
+        string executableName, string? requiredPath, string? titleContains, string? windowClass = null) =>
         (executableName.Trim().ToUpperInvariant(),
          requiredPath is null ? null : NormalizePath(requiredPath).ToUpperInvariant(),
+         NormalizeClass(windowClass)?.ToUpperInvariant(),
          NormalizeTitle(titleContains)?.ToUpperInvariant());
 
-    public static (string Exe, string? Path, string? Title) Key(GameProfile game) =>
-        Key(game.ExecutableName, RequiredPath(game), game.WindowTitleContains);
+    public static (string Exe, string? Path, string? Class, string? Title) Key(GameProfile game) =>
+        Key(game.ExecutableName, RequiredPath(game), game.WindowTitleContains, game.WindowClassName);
 
     /// <summary>Trimmed, or null when empty: an empty filter means "any title".</summary>
     public static string? NormalizeTitle(string? title) => string.IsNullOrWhiteSpace(title) ? null : title.Trim();
+
+    /// <summary>Trimmed, or null when empty: an empty filter means "any class".</summary>
+    public static string? NormalizeClass(string? windowClass) => string.IsNullOrWhiteSpace(windowClass) ? null : windowClass.Trim();
 
     private static bool SamePath(string a, string? b) =>
         b is not null && string.Equals(NormalizePath(a), NormalizePath(b), StringComparison.OrdinalIgnoreCase);

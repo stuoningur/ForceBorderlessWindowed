@@ -590,6 +590,47 @@
                                                         </Grid>
                                                         <TextBlock Style="{StaticResource SecondaryTextStyle}" Margin="0,4,0,0" TextWrapping="Wrap"
                                                                    Text="{x:Static res:Strings.Games_WindowTitleContains_Hint}" />
+                                                        <!-- Advanced: most games don't need a class. Same pattern as the title above:
+                                                             the running window's class greyed in the empty field, the button copies it in. -->
+                                                        <controls:FieldLabel Margin="0,12,0,0"
+                                                                             Content="{x:Static res:Strings.Games_WindowClass}"
+                                                                             Target="{Binding ElementName=WindowClassBox}" />
+                                                        <Grid Margin="0,4,0,0">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <Grid>
+                                                                <TextBox x:Name="WindowClassBox"
+                                                                         Text="{Binding WindowClassName, UpdateSourceTrigger=PropertyChanged}"
+                                                                         AutomationProperties.HelpText="{x:Static res:Strings.Games_WindowClass_Hint}" />
+                                                                <TextBlock IsHitTestVisible="False"
+                                                                           Margin="11,0,11,0" VerticalAlignment="Center"
+                                                                           TextTrimming="CharacterEllipsis"
+                                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                                           Text="{Binding CurrentWindowClass}">
+                                                                    <TextBlock.Style>
+                                                                        <Style TargetType="TextBlock">
+                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding Text, ElementName=WindowClassBox}" Value="">
+                                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </TextBlock.Style>
+                                                                </TextBlock>
+                                                            </Grid>
+                                                            <Button Grid.Column="1" Margin="8,0,0,0" MinWidth="88"
+                                                                    Command="{Binding UseCurrentClassCommand}"
+                                                                    ToolTip="{Binding CurrentWindowClass}"
+                                                                    AutomationProperties.Name="{Binding Source={x:Static res:Strings.Games_UseCurrentClass}, Converter={x:Static views:AccessKeyConverter.Instance}}"
+                                                                    AutomationProperties.HelpText="{Binding CurrentWindowClass}">
+                                                                <AccessText Text="{x:Static res:Strings.Games_UseCurrentClass}" />
+                                                            </Button>
+                                                        </Grid>
+                                                        <TextBlock Style="{StaticResource SecondaryTextStyle}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                                                   Text="{x:Static res:Strings.Games_WindowClass_Hint}" />
                                                         <!-- Another game wins this game's running window (more specific filters) -->
                                                         <controls:FieldError IsWarning="True" Text="{Binding MatchConflictText}"
                                                                              Target="{Binding ElementName=WindowTitleBox}" />

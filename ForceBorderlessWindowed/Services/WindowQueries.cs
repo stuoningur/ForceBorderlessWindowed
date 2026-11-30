@@ -107,6 +107,18 @@ internal static class WindowQueries
     }
 
     /// <summary>
+    /// The window's class name (e.g. "UnityWndClass"), empty if the window is gone. At most 256 characters: that is the
+    /// longest a class name can be. Doesn't wait for the window's program.
+    /// </summary>
+    public static unsafe string GetWindowClass(HWND hwnd)
+    {
+        const int MaxClassNameLength = 256;
+        var buffer = stackalloc char[MaxClassNameLength + 1];
+        var copied = PInvoke.GetClassName(hwnd, buffer, MaxClassNameLength + 1);
+        return copied > 0 ? new string(buffer, 0, copied) : "";
+    }
+
+    /// <summary>
     /// Window area in pixels, 0 if the window is gone. A minimized window counts with its normal size: its current
     /// rectangle is a tiny one off-screen, and a minimized game must stay its own main window, not lose that to
     /// a small launcher or splash window next to it.

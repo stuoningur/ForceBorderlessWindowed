@@ -21,6 +21,12 @@ internal static class Formats
     public static CompositeFormat Games_Accessible_TitleFilter =>
         field ??= CompositeFormat.Parse(Strings.Games_Accessible_TitleFilter);
 
+    public static CompositeFormat Games_ListClassFilter =>
+        field ??= CompositeFormat.Parse(Strings.Games_ListClassFilter);
+
+    public static CompositeFormat Games_Accessible_ClassFilter =>
+        field ??= CompositeFormat.Parse(Strings.Games_Accessible_ClassFilter);
+
     public static CompositeFormat Games_MatchConflict =>
         field ??= CompositeFormat.Parse(Strings.Games_MatchConflict);
 
@@ -116,6 +122,18 @@ internal static class Formats
 
     public static CompositeFormat Overlay_OneOffAdded =>
         field ??= CompositeFormat.Parse(Strings.Overlay_OneOffAdded);
+
+    public static CompositeFormat Overlay_Released =>
+        field ??= CompositeFormat.Parse(Strings.Overlay_Released);
+
+    public static CompositeFormat Overlay_ReleasedUndone =>
+        field ??= CompositeFormat.Parse(Strings.Overlay_ReleasedUndone);
+
+    public static CompositeFormat Overlay_NotAChangedGame =>
+        field ??= CompositeFormat.Parse(Strings.Overlay_NotAChangedGame);
+
+    public static CompositeFormat Overlay_MovedToDisplay =>
+        field ??= CompositeFormat.Parse(Strings.Overlay_MovedToDisplay);
 
     public static CompositeFormat Overlay_OneOffRestored =>
         field ??= CompositeFormat.Parse(Strings.Overlay_OneOffRestored);

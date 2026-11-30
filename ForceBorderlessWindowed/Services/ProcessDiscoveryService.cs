@@ -40,7 +40,7 @@ internal sealed class ProcessDiscoveryService : IProcessDiscoveryService
                 continue;
             }
 
-            programs.Add(new RunningProgram((int)processId, Path.GetFileName(path), GetWindowTitle(hwnd), path, hwnd));
+            programs.Add(new RunningProgram((int)processId, Path.GetFileName(path), GetWindowTitle(hwnd), path, hwnd, GetWindowClass(hwnd)));
         }
 
         return [.. programs.OrderBy(p => p.WindowTitle, StringComparer.CurrentCultureIgnoreCase)];
@@ -89,7 +89,7 @@ internal sealed class ProcessDiscoveryService : IProcessDiscoveryService
             }
 
             // Which game this window belongs to; none if the games with this exe name want another file or title
-            if (GameMatcher.FindBest(gamesByExe[exe], exe, exePath, () => GetWindowTitle(hwnd)) is not { } game)
+            if (GameMatcher.FindBest(gamesByExe[exe], exe, exePath, () => GetWindowTitle(hwnd), () => GetWindowClass(hwnd)) is not { } game)
             {
                 continue;
             }

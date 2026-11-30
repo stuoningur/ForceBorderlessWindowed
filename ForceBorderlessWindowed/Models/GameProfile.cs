@@ -65,6 +65,14 @@ public sealed record GameProfile
     /// </summary>
     public string? WindowTitleContains { get; init; }
 
+    /// <summary>
+    /// Only windows of exactly this window class (case-insensitive), e.g. "UnityWndClass"; null = any class. The class
+    /// is a name the game's code gives its window: unlike the title it doesn't change while the game runs or with the
+    /// language. Useful for programs that share an exe, and for games with a launcher or splash window next to the
+    /// real one. Missing in files of older versions, which then match as before.
+    /// </summary>
+    public string? WindowClassName { get; init; }
+
     [JsonIgnore]
     public bool Enabled { get; init; } = true;
 

@@ -23,7 +23,7 @@ public partial class GameProfileViewModel : ObservableObject
     public static bool IsEdit(string? propertyName) => propertyName is
         nameof(ExecutableName) or nameof(DisplayName) or nameof(ExecutablePath) or nameof(Enabled)
         or nameof(LockCursor) or nameof(HideTaskbar) or nameof(BlackBackground) or nameof(MatchExecutablePath)
-        or nameof(WindowTitleContains);
+        or nameof(WindowTitleContains) or nameof(WindowClassName);
 
     /// <param name="defaultPlacement">The editor of the global default, for "Use default (currently: ...)".</param>
     public GameProfileViewModel(GameProfile profile, PlacementEditorViewModel defaultPlacement)
@@ -34,6 +34,7 @@ public partial class GameProfileViewModel : ObservableObject
         ExecutablePath = profile.ExecutablePath;
         MatchExecutablePath = profile.MatchExecutablePath;
         WindowTitleContains = profile.WindowTitleContains;
+        WindowClassName = profile.WindowClassName;
         Enabled = profile.Enabled;
         LockCursor = profile.LockCursor;
         HideTaskbar = profile.HideTaskbar;
@@ -95,6 +96,20 @@ public partial class GameProfileViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(NotRunningText), nameof(HeaderStatusText), nameof(AccessibleName))]
     public partial string? CurrentWindowTitle { get; set; }
 
+    /// <summary>"Window class", see <see cref="GameProfile.WindowClassName"/>. Empty = any class.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AccessibleName), nameof(ListSubtitle), nameof(HasListSubtitle), nameof(ListOffText),
+        nameof(NotRunningText), nameof(HeaderStatusText))]
+    public partial string? WindowClassName { get; set; }
+
+    /// <summary>
+    /// The class of the running program's window, as a suggestion for <see cref="WindowClassName"/> like
+    /// <see cref="CurrentWindowTitle"/> is for the title. Not saved; null while it isn't running.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(UseCurrentClassCommand))]
+    public partial string? CurrentWindowClass { get; set; }
+
     /// <summary>
     /// A running window this game takes, but another game with more specific filters wins it (see GameMatcher), so
     /// the watcher leaves it to that one: says so below the title filter. null = no such conflict. Not saved.
@@ -107,19 +122,25 @@ public partial class GameProfileViewModel : ObservableObject
 
     private bool CanUseCurrentTitle() => !string.IsNullOrWhiteSpace(CurrentWindowTitle);
 
-    /// <summary>For the title suggestion: the program as the exe name and file here take it, whatever its title.</summary>
-    internal bool MatchesIgnoringTitle(RunningProgram program) => GameMatcher.Matches(
+    [RelayCommand(CanExecute = nameof(CanUseCurrentClass))]
+    private void UseCurrentClass() => WindowClassName = CurrentWindowClass;
+
+    private bool CanUseCurrentClass() => !string.IsNullOrWhiteSpace(CurrentWindowClass);
+
+    /// <summary>For the title and class suggestions: the program as the exe name and file here take it, whatever its window.</summary>
+    internal bool MatchesIgnoringWindowFilters(RunningProgram program) => GameMatcher.Matches(
         ExecutableName, MatchExecutablePath ? PathForMatching : null, null,
         program.ExecutableName, program.ExecutablePath, program.WindowTitle);
 
     /// <summary>Whether this game, as edited right now, takes the running program (see GameMatcher).</summary>
     internal bool Matches(RunningProgram program) => GameMatcher.Matches(
         ExecutableName, MatchExecutablePath ? PathForMatching : null, WindowTitleContains,
-        program.ExecutableName, program.ExecutablePath, program.WindowTitle);
+        program.ExecutableName, program.ExecutablePath, program.WindowTitle,
+        WindowClassName, program.WindowClassName);
 
     /// <summary>What makes two games the same for the duplicate check, with the exe name Save would store.</summary>
-    internal (string Exe, string? Path, string? Title) DuplicateKey(string savedExecutableName) =>
-        GameMatcher.Key(savedExecutableName, MatchExecutablePath ? PathForMatching : null, WindowTitleContains);
+    internal (string Exe, string? Path, string? Class, string? Title) DuplicateKey(string savedExecutableName) =>
+        GameMatcher.Key(savedExecutableName, MatchExecutablePath ? PathForMatching : null, WindowTitleContains, WindowClassName);
 
     [ObservableProperty]
     public partial bool LockCursor { get; set; }
@@ -231,6 +252,7 @@ public partial class GameProfileViewModel : ObservableObject
     {
         Title,
         string.IsNullOrWhiteSpace(ExecutableName) || Title == ExecutableName.Trim() ? null : ExecutableName.Trim(),
+        ClassFilter is { } windowClass ? string.Format(CultureInfo.CurrentCulture, Formats.Games_Accessible_ClassFilter, windowClass) : null,
         TitleFilter is { } filter ? string.Format(CultureInfo.CurrentCulture, Formats.Games_Accessible_TitleFilter, filter) : null,
         StatusText ?? NotRunningText,
         Enabled || IsRunningButOff ? null : Strings.Games_Status_Disabled,   // the off status already says "off"
@@ -238,13 +260,13 @@ public partial class GameProfileViewModel : ObservableObject
     }.Where(part => !string.IsNullOrEmpty(part)));
 
     /// <summary>
-    /// Shown instead of a status while the game isn't running. The program may run with a window whose title doesn't
-    /// match <see cref="WindowTitleContains"/>: "Not running" would be wrong then.
+    /// Shown instead of a status while the game isn't running. The program may run with a window whose title or class
+    /// doesn't match <see cref="WindowTitleContains"/> or <see cref="WindowClassName"/>: "Not running" would be wrong then.
     /// </summary>
     public string NotRunningText =>
-        !IsRunning && CurrentWindowTitle is not null && TitleFilter is not null
-            ? Strings.Games_Status_NoMatchingTitle
-            : Strings.Games_Status_NotRunning;
+        IsRunning || CurrentWindowTitle is null || (TitleFilter is null && ClassFilter is null) ? Strings.Games_Status_NotRunning
+        : ClassFilter is null ? Strings.Games_Status_NoMatchingTitle
+        : Strings.Games_Status_NoMatchingWindow;
 
     /// <summary>
     /// Status line under the name in the pinned details header while the game isn't running (the status bar takes
@@ -257,6 +279,8 @@ public partial class GameProfileViewModel : ObservableObject
         : $"{Strings.Games_Status_Disabled} · {NotRunningText}";
 
     internal string? TitleFilter => GameMatcher.NormalizeTitle(WindowTitleContains);
+
+    internal string? ClassFilter => GameMatcher.NormalizeClass(WindowClassName);
 
     /// <summary>Position in the Games list, see <see cref="GameOrder"/>.</summary>
     internal int CompareForList(GameProfileViewModel other) =>
@@ -273,10 +297,13 @@ public partial class GameProfileViewModel : ObservableObject
         {
             var exe = ExecutableName.Trim();
             var name = exe.Length == 0 || Title == exe ? null : exe;
+            var windowClass = ClassFilter is { } classFilter
+                ? string.Format(CultureInfo.CurrentCulture, Formats.Games_ListClassFilter, classFilter)
+                : null;
             var filter = TitleFilter is { } title
                 ? string.Format(CultureInfo.CurrentCulture, Formats.Games_ListTitleFilter, title)
                 : null;
-            return string.Join(" · ", new[] { name, filter }.Where(part => part is not null));
+            return string.Join(" · ", new[] { name, windowClass, filter }.Where(part => part is not null));
         }
     }
 
@@ -304,6 +331,7 @@ public partial class GameProfileViewModel : ObservableObject
         ExecutablePath = GameProfile.PathIfItMatches(ExecutablePath, ExecutableName),
         MatchExecutablePath = MatchExecutablePath && CanMatchExecutablePath,
         WindowTitleContains = GameMatcher.NormalizeTitle(WindowTitleContains),
+        WindowClassName = GameMatcher.NormalizeClass(WindowClassName),
         Enabled = Enabled,
         LockCursor = LockCursor,
         HideTaskbar = HideTaskbar,

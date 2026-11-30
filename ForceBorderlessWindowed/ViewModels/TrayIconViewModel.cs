@@ -79,7 +79,7 @@ public partial class TrayIconViewModel : ObservableObject
             }
 
             var programs = _discovery.GetRunningPrograms();
-            foreach (var program in programs.Where(p => games.Any(g => GameMatcher.Matches(g, p.ExecutableName, p.ExecutablePath, p.WindowTitle))))
+            foreach (var program in programs.Where(p => games.Any(g => GameMatcher.Matches(g, p.ExecutableName, p.ExecutablePath, p.WindowTitle, p.WindowClassName))))
             {
                 _icons.Remember(program.ExecutableName, program.ExecutablePath);
             }
@@ -99,7 +99,7 @@ public partial class TrayIconViewModel : ObservableObject
             {
                 GameWindowStatus? status = statuses.TryGetValue(game.Id, out var s) ? s : null;
                 var running = status is not null
-                    || _running.Any(p => GameMatcher.Matches(game, p.ExecutableName, p.ExecutablePath, p.WindowTitle));
+                    || _running.Any(p => GameMatcher.Matches(game, p.ExecutableName, p.ExecutablePath, p.WindowTitle, p.WindowClassName));
                 var title = !string.IsNullOrWhiteSpace(game.DisplayName) ? game.DisplayName.Trim() : game.ExecutableName;
                 return (Game: game, Title: title, Filter: GameMatcher.NormalizeTitle(game.WindowTitleContains),
                     Status: status, Running: running);

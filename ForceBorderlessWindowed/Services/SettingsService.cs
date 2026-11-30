@@ -30,7 +30,14 @@ internal sealed partial class SettingsService : ISettingsService
         ActiveLanguage = Current.Language;
     }
 
-    public AppSettings Current { get; private set; }
+    // Read from the watcher thread, the hotkeys and the UI while Save swaps it: volatile, so each sees the newest one
+    private volatile AppSettings _current = null!;
+
+    public AppSettings Current
+    {
+        get => _current;
+        private set => _current = value;
+    }
 
     public string SettingsFolder { get; }
 
@@ -185,7 +192,7 @@ internal sealed partial class SettingsService : ISettingsService
     private AppSettings Repair(AppSettings settings)
     {
         var games = new List<GameProfile>();
-        var seen = new HashSet<(string, string?, string?)>();
+        var seen = new HashSet<(string, string?, string?, string?)>();
         var ids = new HashSet<Guid>();
 
         // The deserializer doesn't enforce nullability: a null entry or a missing exe name is possible
@@ -228,6 +235,11 @@ internal sealed partial class SettingsService : ISettingsService
             if (GameMatcher.NormalizeTitle(repaired.WindowTitleContains) != repaired.WindowTitleContains)
             {
                 repaired = repaired with { WindowTitleContains = GameMatcher.NormalizeTitle(repaired.WindowTitleContains) };
+            }
+
+            if (GameMatcher.NormalizeClass(repaired.WindowClassName) != repaired.WindowClassName)
+            {
+                repaired = repaired with { WindowClassName = GameMatcher.NormalizeClass(repaired.WindowClassName) };
             }
 
             // Takes exactly the same windows as an earlier entry: the watcher would only ever use the first one
@@ -290,25 +302,24 @@ internal sealed partial class SettingsService : ISettingsService
             result = result with { Save = HotkeySettings.DefaultSave, RemoveGame = HotkeySettings.DefaultRemoveGame };
         }
 
-        if (result.TogglePause is { } pause && (pause == result.Save || pause == result.RemoveGame))
+        // A global hotkey that another one (or a window shortcut) already has is turned off, the earlier one stays
+        var taken = new List<Hotkey> { result.Save, result.RemoveGame };
+        foreach (var action in Enum.GetValues<HotkeyAction>().Where(HotkeySettings.IsGlobal))
         {
-            LogRepaired("hotkey TogglePause is used twice", "turned off");
-            result = result with { TogglePause = null };
-        }
+            if (result.Get(action) is not { } hotkey)
+            {
+                continue;
+            }
 
-        var add = result.AddForegroundGame;
-        if (add is not null && (add == result.Save || add == result.RemoveGame || add == result.TogglePause))
-        {
-            LogRepaired("hotkey AddForegroundGame is used twice", "turned off");
-            result = result with { AddForegroundGame = null };
-        }
-
-        var apply = result.ApplyToForeground;
-        if (apply is not null && (apply == result.Save || apply == result.RemoveGame || apply == result.TogglePause
-            || apply == result.AddForegroundGame))
-        {
-            LogRepaired("hotkey ApplyToForeground is used twice", "turned off");
-            result = result with { ApplyToForeground = null };
+            if (taken.Contains(hotkey))
+            {
+                LogRepaired($"hotkey {action} is used twice", "turned off");
+                result = result.With(action, null);
+            }
+            else
+            {
+                taken.Add(hotkey);
+            }
         }
 
         return result;

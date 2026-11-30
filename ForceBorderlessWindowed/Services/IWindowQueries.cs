@@ -35,6 +35,9 @@ internal interface IWindowQueries
 
     /// <summary>The window's title. Doesn't wait for the window's program (Windows keeps titles itself).</summary>
     string GetWindowTitle(nint windowHandle);
+
+    /// <summary>The window's class name, see <see cref="WindowQueries.GetWindowClass"/>. Doesn't wait for the window's program.</summary>
+    string GetWindowClass(nint windowHandle);
 }
 
 internal sealed class WindowQueryService : IWindowQueries
@@ -57,4 +60,6 @@ internal sealed class WindowQueryService : IWindowQueries
     public bool IsHung(nint windowHandle) => PInvoke.IsHungAppWindow(new HWND(windowHandle));
 
     public string GetWindowTitle(nint windowHandle) => WindowQueries.GetWindowTitle(new HWND(windowHandle));
+
+    public string GetWindowClass(nint windowHandle) => WindowQueries.GetWindowClass(new HWND(windowHandle));
 }
