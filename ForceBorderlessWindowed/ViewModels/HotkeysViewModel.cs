@@ -30,6 +30,12 @@ public partial class HotkeysViewModel : ObservableObject
                 "", saved.AddForegroundGame),   // Add
             new(HotkeyAction.ApplyToForeground, Strings.Hotkeys_ApplyToForeground, Strings.Hotkeys_ApplyToForeground_Description,
                 "\uE740", saved.ApplyToForeground, Strings.Hotkeys_ApplyToForeground_Details),   // FullScreen
+            new(HotkeyAction.ReapplyNow, Strings.Hotkeys_ReapplyNow, Strings.Hotkeys_ReapplyNow_Description,
+                "\uE72C", saved.ReapplyNow),   // Refresh
+            new(HotkeyAction.ToggleForegroundGame, Strings.Hotkeys_ToggleForegroundGame, Strings.Hotkeys_ToggleForegroundGame_Description,
+                "\uE7A7", saved.ToggleForegroundGame, Strings.Hotkeys_ToggleForegroundGame_Details),   // Undo
+            new(HotkeyAction.MoveToNextDisplay, Strings.Hotkeys_MoveToNextDisplay, Strings.Hotkeys_MoveToNextDisplay_Description,
+                "\uE7F4", saved.MoveToNextDisplay, Strings.Hotkeys_MoveToNextDisplay_Details),   // TVMonitor
         ];
         WindowShortcuts =
         [

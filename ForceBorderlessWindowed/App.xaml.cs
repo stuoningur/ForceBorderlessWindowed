@@ -37,6 +37,9 @@ public partial class App : Application, IAppShell
         builder.Services.AddSingleton<IWindowManipulator, WindowManipulator>();
         builder.Services.AddSingleton<IGameIconService, GameIconService>();
         builder.Services.AddSingleton<IWindowPlacementStore, WindowPlacementStore>();
+        builder.Services.AddSingleton<IForegroundProgramFinder, ForegroundProgramFinder>();
+        builder.Services.AddSingleton<IHotkeySounds, SystemHotkeySounds>();
+        builder.Services.AddSingleton<HotkeyActions>();
         builder.Services.AddSingleton<HotkeyService>();
         builder.Services.AddSingleton<IHotkeyService>(sp => sp.GetRequiredService<HotkeyService>());
         // One instance in two roles: the host starts/stops it, the UI reads its statuses
@@ -44,9 +47,11 @@ public partial class App : Application, IAppShell
         builder.Services.AddSingleton<IWindowQueries, WindowQueryService>();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<WindowTracker>();
+        builder.Services.AddSingleton<IForegroundEffects>(_ => new ForegroundEffects());
         builder.Services.AddSingleton<GameWindowWatcher>();
         builder.Services.AddSingleton<IGameStatusProvider>(sp => sp.GetRequiredService<GameWindowWatcher>());
         builder.Services.AddSingleton<IOneOffWindows>(sp => sp.GetRequiredService<GameWindowWatcher>());
+        builder.Services.AddSingleton<IGameWindowCommands>(sp => sp.GetRequiredService<GameWindowWatcher>());
         builder.Services.AddSingleton<IScreenPreview, ScreenPreviewOverlay>();
         builder.Services.AddSingleton<IGameOverlay, GameOverlay>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<GameWindowWatcher>());

@@ -1,0 +1,181 @@
+using Microsoft.Win32;
+
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.Graphics.Gdi;
+using Windows.Win32.UI.WindowsAndMessaging;
+
+namespace ForceBorderlessWindowed.Services;
+
+/// <summary>
+/// The per-game effects that apply while a game is in the foreground (see <see cref="ForegroundEffects"/>). An interface
+/// so the watcher can run in tests without touching the real mouse clip, taskbar or registry.
+/// </summary>
+internal interface IForegroundEffects
+{
+    /// <summary>True while anything is applied. The cursor clip needs regular re-checking then.</summary>
+    bool IsActive { get; }
+
+    /// <param name="gameWindow">The foreground game window, or 0 if no (configured) game is in the foreground.</param>
+    void Update(nint gameWindow, bool lockCursor, bool hideTaskbar, bool blackBackground);
+
+    /// <summary>Releases everything for good (app exit). Any thread.</summary>
+    void Stop();
+
+    /// <summary>Undoes what an earlier run applied and didn't release (crash), see ForegroundEffects.UndoRecorded.</summary>
+    void UndoLeftovers();
+}
+
+/// <summary>The Win32 calls <see cref="ForegroundEffects"/> makes, so its rules can be tested against a fake screen.</summary>
+internal interface IShellApi
+{
+    bool TryGetWindowRect(HWND window, out RECT rect);
+
+    bool TryGetClipCursor(out RECT clip);
+
+    /// <summary>Confines the mouse to the rectangle; null frees it. False if Windows refused.</summary>
+    bool ClipCursor(RECT? rect);
+
+    /// <summary>The rectangle of all displays together: the clip of an unconfined mouse.</summary>
+    RECT VirtualScreen();
+
+    /// <summary>An identifier of the display the window is (mostly) on.</summary>
+    nint MonitorOf(HWND window);
+
+    /// <summary>The rectangle of the display the window is (mostly) on; false if it can't be found out.</summary>
+    bool TryGetMonitorRect(HWND window, out RECT monitor);
+
+    /// <summary>The main taskbar plus one "secondary" taskbar per additional display.</summary>
+    IReadOnlyList<HWND> GetTaskbars();
+
+    bool IsVisible(HWND window);
+
+    /// <summary>Posts the request (never waits for the program that owns the window).</summary>
+    void HideAsync(HWND window);
+
+    /// <summary>Shows without activating, so the window the user switched to keeps the focus. Posts the request.</summary>
+    void ShowAsync(HWND window);
+}
+
+/// <summary>
+/// What is applied is recorded in a volatile registry key (Windows deletes it at sign-out/restart), so that the next
+/// start can undo exactly that after a crash.
+/// </summary>
+internal interface IEffectsStateStore
+{
+    /// <summary>Records what is applied: the mouse clip ("l,t,r,b") and the handles of the hidden taskbars.</summary>
+    void Write(string? clip, IReadOnlyList<string> taskbars);
+
+    /// <summary>Nothing is applied anymore.</summary>
+    void Clear();
+}
+
+/// <summary>The black window behind a game, see <see cref="GameBackdrop"/>.</summary>
+internal interface IBackdrop : IDisposable
+{
+    void Show(nint gameWindow, RECT monitor);
+
+    void Hide();
+}
+
+internal sealed class Win32ShellApi : IShellApi
+{
+    public bool TryGetWindowRect(HWND window, out RECT rect) => PInvoke.GetWindowRect(window, out rect);
+
+    public bool TryGetClipCursor(out RECT clip) => PInvoke.GetClipCursor(out clip);
+
+    public bool ClipCursor(RECT? rect) => PInvoke.ClipCursor(rect);
+
+    public RECT VirtualScreen()
+    {
+        var x = PInvoke.GetSystemMetrics(SYSTEM_METRICS_INDEX.SM_XVIRTUALSCREEN);
+        var y = PInvoke.GetSystemMetrics(SYSTEM_METRICS_INDEX.SM_YVIRTUALSCREEN);
+        var width = PInvoke.GetSystemMetrics(SYSTEM_METRICS_INDEX.SM_CXVIRTUALSCREEN);
+        var height = PInvoke.GetSystemMetrics(SYSTEM_METRICS_INDEX.SM_CYVIRTUALSCREEN);
+        return new RECT(x, y, x + width, y + height);
+    }
+
+    public unsafe nint MonitorOf(HWND window) =>
+        (nint)PInvoke.MonitorFromWindow(window, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST).Value;
+
+    public bool TryGetMonitorRect(HWND window, out RECT monitorRect)
+    {
+        var info = new MONITORINFO { cbSize = (uint)System.Runtime.InteropServices.Marshal.SizeOf<MONITORINFO>() };
+        var monitor = PInvoke.MonitorFromWindow(window, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST);
+        var found = PInvoke.GetMonitorInfo(monitor, ref info);
+        monitorRect = info.rcMonitor;
+        return found;
+    }
+
+    public IReadOnlyList<HWND> GetTaskbars() => FindTaskbars();
+
+    public bool IsVisible(HWND window) => PInvoke.IsWindowVisible(window);
+
+    // The taskbar belongs to Explorer: ShowWindowAsync only posts the request, so a hanging Explorer can't block the watcher thread.
+    public void HideAsync(HWND window) => PInvoke.ShowWindowAsync(window, SHOW_WINDOW_CMD.SW_HIDE);
+
+    public void ShowAsync(HWND window) => PInvoke.ShowWindowAsync(window, SHOW_WINDOW_CMD.SW_SHOWNA);
+
+    /// <summary>The main taskbar plus one "secondary" taskbar per additional display (if enabled).</summary>
+    public static List<HWND> FindTaskbars()
+    {
+        var result = new List<HWND>();
+
+        var main = PInvoke.FindWindow("Shell_TrayWnd", null);
+        if (!main.IsNull)
+        {
+            result.Add(main);
+        }
+
+        var secondary = HWND.Null;
+        while (!(secondary = PInvoke.FindWindowEx(HWND.Null, secondary, "Shell_SecondaryTrayWnd", null)).IsNull)
+        {
+            result.Add(secondary);
+        }
+
+        return result;
+    }
+}
+
+internal sealed class RegistryEffectsStateStore : IEffectsStateStore
+{
+    public const string StateKeyPath = @"Software\ForceBorderlessWindowed\ActiveEffects";
+    public const string ClipValue = "Clip";
+    public const string TaskbarsValue = "HiddenTaskbars";
+
+    // Only the crash clean-up depends on it; the effects themselves work without: a failure here is not an error
+    public void Write(string? clip, IReadOnlyList<string> taskbars)
+    {
+        try
+        {
+            // Volatile: kept in memory only, gone after sign-out or restart (as are the effects themselves)
+            using var key = Registry.CurrentUser.CreateSubKey(StateKeyPath, writable: true, RegistryOptions.Volatile);
+            if (clip is null)
+            {
+                key.DeleteValue(ClipValue, throwOnMissingValue: false);
+            }
+            else
+            {
+                key.SetValue(ClipValue, clip);
+            }
+
+            key.SetValue(TaskbarsValue, taskbars.ToArray(), RegistryValueKind.MultiString);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or System.IO.IOException)
+        {
+            throw new System.IO.IOException("The state of the effects could not be recorded.", ex);
+        }
+    }
+
+    public void Clear()
+    {
+        try
+        {
+            Registry.CurrentUser.DeleteSubKeyTree(StateKeyPath, throwOnMissingSubKey: false);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or System.IO.IOException)
+        {
+            throw new System.IO.IOException("The state of the effects could not be cleared.", ex);
+        }
+    }
+}

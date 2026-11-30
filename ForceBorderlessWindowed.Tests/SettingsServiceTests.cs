@@ -146,6 +146,54 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public void GlobalHotkeys_UsedTwice_TheLaterOneIsTurnedOff()
+    {
+        var hotkeys = Load("""
+            {
+              "hotkeys": {
+                "reapplyNow": { "modifiers": "Control, Alt", "key": "R" },
+                "toggleForegroundGame": { "modifiers": "Control, Alt", "key": "R" },
+                "moveToNextDisplay": { "modifiers": "Control, Alt", "key": "M" }
+              }
+            }
+            """).Current.Hotkeys;
+
+        Assert.NotNull(hotkeys.ReapplyNow);
+        Assert.Null(hotkeys.ToggleForegroundGame);
+        Assert.NotNull(hotkeys.MoveToNextDisplay);
+    }
+
+    [Fact]
+    public void WindowClass_IsTrimmed_EmptyMeansAny_AndMakesGamesDifferent()
+    {
+        var games = Load("""
+            {
+              "games": [
+                { "executableName": "game.exe", "windowClassName": " UnityWndClass " },
+                { "executableName": "game.exe", "windowClassName": "unitywndclass" },
+                { "executableName": "game.exe", "windowClassName": "SDL_app" },
+                { "executableName": "game.exe", "windowClassName": "   " },
+                { "executableName": "game.exe" }
+              ]
+            }
+            """).Current.Games;
+
+        // The second one is the same game as the first; the empty class is the same as none
+        Assert.Equal(3, games.Count);
+        Assert.Equal("UnityWndClass", games[0].WindowClassName);
+        Assert.Equal("SDL_app", games[1].WindowClassName);
+        Assert.Null(games[2].WindowClassName);
+    }
+
+    [Fact]
+    public void SettingsOfOlderVersions_HaveNoWindowClass()
+    {
+        var games = Load("""{ "games": [ { "executableName": "game.exe", "windowTitleContains": "Title" } ] }""").Current.Games;
+
+        Assert.Null(games.Single().WindowClassName);
+    }
+
+    [Fact]
     public void OnlyThisExeFile_WithoutAPath_IsTurnedOff()
     {
         var game = Assert.Single(Load("""

@@ -23,7 +23,8 @@ namespace ForceBorderlessWindowed.Services;
 internal sealed partial class GameWindowWatcher(
     ISettingsService settings,
     WindowTracker tracker,
-    ILogger<GameWindowWatcher> logger) : IHostedService, IGameStatusProvider, IOneOffWindows
+    IForegroundEffects foregroundEffects,
+    ILogger<GameWindowWatcher> logger) : IHostedService, IGameStatusProvider, IOneOffWindows, IGameWindowCommands
 {
     /// <summary>Safety net only: the window events normally trigger a check much earlier.</summary>
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
@@ -33,6 +34,12 @@ internal sealed partial class GameWindowWatcher(
     /// several times while starting up; this way we act once, after they're done.
     /// </summary>
     private static readonly TimeSpan Debounce = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>A steady stream of events postpones the check by this long at most, see <see cref="Debounce"/>.</summary>
+    private static readonly TimeSpan MaxDebounceDelay = TimeSpan.FromSeconds(2);
+
+    /// <summary>When the events that the running debounce timer waits for began.</summary>
+    private DateTime _burstStarted;
 
     /// <summary>How long exiting waits for the game windows to be restored, in case a game hangs.</summary>
     private static readonly TimeSpan RestoreTimeout = TimeSpan.FromSeconds(3);
@@ -61,7 +68,7 @@ internal sealed partial class GameWindowWatcher(
     private WindowEventHooks? _hooks;
 
     // Mouse lock and taskbar hiding; the timer re-checks them while they're active
-    private ForegroundEffects? _effects;
+    private IForegroundEffects? _effects;
     private DispatcherTimer? _effectsTimer;
 
     public Task StartAsync(CancellationToken cancellationToken)
@@ -91,6 +98,8 @@ internal sealed partial class GameWindowWatcher(
                 // Not thrown on: on a background thread that would end the process without a word. The app's
                 // startup awaits this task and reports the failure instead.
                 LogStartFailed(ex);
+                settings.SettingsChanged -= OnSettingsChanged;
+                SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
                 _effects?.Stop();
                 _hooks?.Dispose();
                 _hooks = null;
@@ -140,8 +149,8 @@ internal sealed partial class GameWindowWatcher(
 
         // A taskbar can only still be hidden here if the app crashed or was killed last time.
         // Undoes only what we had recorded as applied, nothing another program did.
-        ForegroundEffects.UndoRecorded();
-        _effects = new ForegroundEffects();
+        foregroundEffects.UndoLeftovers();
+        _effects = foregroundEffects;
         _effectsTimer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher!) { Interval = TimeSpan.FromMilliseconds(500) };
         _effectsTimer.Tick += (_, _) => UpdateForegroundEffects();
 
@@ -253,9 +262,19 @@ internal sealed partial class GameWindowWatcher(
         // Our own SetWindowPos also ends up here; the check then finds nothing to do (NoChange)
         if (isTracked || tracker.IsGameWindow(handle, settings.Current))
         {
-            // Restart the timer: the check runs once things have been quiet for the debounce time
-            _debounceTimer?.Stop();
-            _debounceTimer?.Start();
+            // Restart the timer: the check runs once things have been quiet for the debounce time. Not for good: a
+            // window that keeps moving (a game animating its window, a drag) is checked after MaxDebounceDelay anyway.
+            var now = DateTime.UtcNow;
+            if (_debounceTimer is { IsEnabled: false })
+            {
+                _burstStarted = now;
+            }
+
+            if (now - _burstStarted < MaxDebounceDelay)
+            {
+                _debounceTimer?.Stop();
+                _debounceTimer?.Start();
+            }
         }
     }
 
@@ -285,10 +304,45 @@ internal sealed partial class GameWindowWatcher(
         done(tracker.ConfirmOneOff(windowHandle, result));   // what actually happened, not only what was asked
     });
 
+    public void ReapplyNow(Action<ReapplyResult> done) => _dispatcher?.BeginInvoke(() =>
+    {
+        // Like a save: a fight pause (a game that keeps resetting its window) ends and everything is checked now
+        tracker.ResetFightLimits();
+        ReconcileGameWindows();
+        done(settings.Current.IsPaused ? ReapplyResult.Paused
+            : _statuses.Count == 0 ? ReapplyResult.NothingRunning
+            : ReapplyResult.Done);
+    });
+
+    public void ToggleForegroundGame(nint windowHandle, Action<ReleaseResult> done) => _dispatcher?.BeginInvoke(() =>
+    {
+        var result = tracker.ToggleRelease(windowHandle, settings.Current);
+        ReconcileGameWindows();   // right away: the user is waiting for it
+        done(tracker.ConfirmRelease(windowHandle, result));
+    });
+
+    public void MoveToNextDisplay(nint windowHandle, Action<MoveDisplayOutcome> done) => _dispatcher?.BeginInvoke(() =>
+    {
+        var outcome = tracker.MoveToNextDisplay(windowHandle, settings.Current);
+        if (outcome.Result == MoveDisplayResult.Moved)
+        {
+            ReconcileGameWindows();
+        }
+
+        done(outcome);
+    });
+
     public event EventHandler? StatusesChanged;
 
     private void ReconcileGameWindows()
     {
+        // Pause puts the windows back first with the taskbar shown again: a window's saved position is relative to
+        // the work area, which is larger while we hide the taskbar
+        if (settings.Current.IsPaused)
+        {
+            _effects?.Update(0, lockCursor: false, hideTaskbar: false, blackBackground: false);
+        }
+
         // Current is an immutable record that Save swaps as a whole, so reading it here is safe
         var gameProcesses = tracker.Reconcile(settings.Current);
         _hooks?.WatchMovesIn(gameProcesses);

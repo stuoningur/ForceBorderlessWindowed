@@ -592,6 +592,312 @@ public class WindowTrackerTests
     }
 
     [Fact]
+    public void ClassFilter_TakesTheRealWindow_AndLeavesTheLauncherAlone()
+    {
+        _settings = new AppSettings { Games = [new GameProfile { ExecutableName = "game.exe", WindowClassName = "UnityWndClass" }] };
+        var launcher = _desktop.AddWindow(1, 100, "game.exe");
+        launcher.ClassName = "LauncherClass";
+        launcher.Rect = (100, 100, 2100, 1300);   // the larger one: without the filter it would be the main window
+        var real = _desktop.AddWindow(2, 100, "game.exe");
+        real.ClassName = "UnityWndClass";
+
+        Check();
+
+        Assert.True(launcher.HasFrame);
+        Assert.False(real.HasFrame);
+    }
+
+    [Fact]
+    public void ClassFilter_WindowThatChangesItsTitle_IsStillTheSameGame()
+    {
+        _settings = new AppSettings { Games = [new GameProfile { ExecutableName = GameExe, WindowClassName = "UnityWndClass" }] };
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        window.ClassName = "UnityWndClass";
+        window.Title = "Game";
+        Check();
+
+        window.Title = "Spiel – Level 3";
+        Check();
+
+        Assert.False(window.HasFrame);
+        Assert.True(_tracker.HasTrackedWindows);
+    }
+
+    [Fact]
+    public void ChangedClassFilter_ThatNoLongerTakesTheWindow_RestoresIt()
+    {
+        _settings = new AppSettings { Games = [new GameProfile { ExecutableName = GameExe, WindowClassName = "UnityWndClass" }] };
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        window.ClassName = "UnityWndClass";
+        Check();
+        Assert.False(window.HasFrame);
+
+        _settings = new AppSettings { Games = [_settings.Games[0] with { WindowClassName = "SDL_app" }] };
+        Check();
+
+        Assert.True(window.HasFrame);
+        Assert.False(_tracker.HasTrackedWindows);
+    }
+
+    [Fact]
+    public void TitleFilter_WindowThatChangesItsTitleAfterwards_StaysBorderless()
+    {
+        _settings = new AppSettings { Games = [new GameProfile { ExecutableName = GameExe, WindowTitleContains = "Minecraft" }] };
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        window.Title = "Minecraft 1.21.4";
+        Check();
+        Assert.False(window.HasFrame);
+        var changes = _desktop.MakeBorderlessCalls;
+
+        window.Title = "Loading world";
+        Check();
+        Check();
+
+        Assert.False(window.HasFrame);
+        Assert.True(_tracker.HasTrackedWindows);
+        Assert.Equal(changes, _desktop.MakeBorderlessCalls);
+        Assert.Equal(GameWindowStatus.Borderless, StatusOf(GameExe));
+    }
+
+    private static readonly MonitorBounds SecondMonitor = new(3440, 0, 1920, 1080);
+
+    private void UseDisplayTarget(DisplayTarget target, string? displayId = null) =>
+        _settings = new AppSettings
+        {
+            Games = [new GameProfile { ExecutableName = GameExe, Placement = new PlacementSettings { Display = target, DisplayId = displayId } }],
+        };
+
+    private static bool IsInside((int Left, int Top, int Right, int Bottom) rect, MonitorBounds monitor) =>
+        rect.Left >= monitor.Left && rect.Top >= monitor.Top
+        && rect.Right <= monitor.Left + monitor.Width && rect.Bottom <= monitor.Top + monitor.Height;
+
+    [Fact]
+    public void SpecificDisplay_PutsTheWindowOnThatDisplay()
+    {
+        _desktop.Displays.Add(new DisplayInfo("monitor-2", "Monitor 2", 2, SecondMonitor, IsPrimary: false));
+        _tracker.RefreshDisplays();
+        UseDisplayTarget(DisplayTarget.Specific, "monitor-2");
+        var window = _desktop.AddWindow(1, 100, GameExe);
+
+        Check();
+
+        Assert.False(window.HasFrame);
+        Assert.True(IsInside(window.Rect, SecondMonitor), $"{window.Rect}");
+    }
+
+    [Fact]
+    public void SpecificDisplay_ThatIsNotConnected_FallsBackToThePrimary_AndMovesWhenItReturns()
+    {
+        UseDisplayTarget(DisplayTarget.Specific, "monitor-2");
+        var window = _desktop.AddWindow(1, 100, GameExe);
+
+        Check();
+
+        Assert.True(IsInside(window.Rect, _desktop.Displays[0].Bounds), $"{window.Rect}");
+
+        // Plugged in again: the setting was kept, so the next check moves the window there
+        _desktop.Displays.Add(new DisplayInfo("monitor-2", "Monitor 2", 2, SecondMonitor, IsPrimary: false));
+        _tracker.RefreshDisplays();
+        Check();
+
+        Assert.True(IsInside(window.Rect, SecondMonitor), $"{window.Rect}");
+    }
+
+    [Fact]
+    public void CurrentDisplay_KeepsTheWindowOnTheDisplayItIsOn()
+    {
+        _desktop.Displays.Add(new DisplayInfo("monitor-2", "Monitor 2", 2, SecondMonitor, IsPrimary: false));
+        _tracker.RefreshDisplays();
+        UseDisplayTarget(DisplayTarget.Current);
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        _desktop.WindowMonitors[1] = SecondMonitor;
+
+        Check();
+
+        Assert.True(IsInside(window.Rect, SecondMonitor), $"{window.Rect}");
+    }
+
+    // ---- the hotkeys: put the game window back, move it to the next display ----
+
+    [Fact]
+    public void Release_PutsTheGameWindowBack_AndItStaysBackAcrossChecks()
+    {
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        var original = window.Rect;
+        Check();
+        Assert.False(window.HasFrame);
+
+        var result = _tracker.ToggleRelease(1, _settings);
+        Check();
+        Check();
+
+        Assert.Equal(ReleaseResult.Released, result);
+        Assert.Equal(ReleaseResult.Released, _tracker.ConfirmRelease(1, result));
+        Assert.True(window.HasFrame);
+        Assert.Equal(original, window.Rect);
+        Assert.False(_tracker.HasTrackedWindows);
+    }
+
+    [Fact]
+    public void Release_PressedAgain_MakesTheWindowBorderlessAgain()
+    {
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        Check();
+        _tracker.ToggleRelease(1, _settings);
+        Check();
+        Assert.True(window.HasFrame);
+
+        var result = _tracker.ToggleRelease(1, _settings);
+        Check();
+
+        Assert.Equal(ReleaseResult.Reapplied, result);
+        Assert.Equal(ReleaseResult.Reapplied, _tracker.ConfirmRelease(1, result));
+        Assert.False(window.HasFrame);
+        Assert.Equal(GameWindowStatus.Borderless, StatusOf(GameExe));
+    }
+
+    [Fact]
+    public void Release_IsRefused_ForOtherWindows_AndWhilePaused()
+    {
+        var other = _desktop.AddWindow(1, 100, "notepad.exe");
+        var game = _desktop.AddWindow(2, 200, GameExe);
+        Check();
+
+        Assert.Equal(ReleaseResult.NotAGame, _tracker.ToggleRelease(1, _settings));
+        Assert.Equal(ReleaseResult.Paused, _tracker.ToggleRelease(2, _settings with { IsPaused = true }));
+        Assert.True(other.HasFrame);
+        Assert.False(game.HasFrame);
+    }
+
+    [Fact]
+    public void Release_OfAWindowWithoutAFrame_SaysSo()
+    {
+        _desktop.AddWindow(1, 100, GameExe, hasFrame: false);
+        Check();
+
+        Assert.Equal(ReleaseResult.NoFrame, _tracker.ToggleRelease(1, _settings));
+    }
+
+    [Fact]
+    public void Release_IsEndedByPause()
+    {
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        Check();
+        _tracker.ToggleRelease(1, _settings);
+
+        var paused = _settings with { IsPaused = true };
+        _tracker.Reconcile(paused);
+        Check();   // resumed
+
+        Assert.False(window.HasFrame);
+    }
+
+    [Fact]
+    public void Release_OfAWindowThatDoesNotRespond_IsDoneAsSoonAsItResponds_NotChangedAgainMeanwhile()
+    {
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        Check();
+        window.Hung = true;
+
+        var result = _tracker.ToggleRelease(1, _settings);
+        Check();
+
+        Assert.Equal(ReleaseResult.Released, _tracker.ConfirmRelease(1, result));
+        Assert.False(window.HasFrame);   // still waiting
+
+        window.Hung = false;
+        Check();
+
+        Assert.True(window.HasFrame);
+        Assert.False(_tracker.HasTrackedWindows);
+    }
+
+    [Fact]
+    public void Release_IsForgotten_WhenTheWindowClosesAndAnotherProgramGetsItsNumber()
+    {
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        Check();
+        _tracker.ToggleRelease(1, _settings);
+        Check();
+
+        window.Exists = false;
+        Check();
+        var reused = _desktop.AddWindow(1, 300, GameExe);   // another process, same window number
+        Check();
+
+        Assert.False(reused.HasFrame);
+    }
+
+    [Fact]
+    public void MoveToNextDisplay_SendsTheWindowAround_UntilItIsPutBack()
+    {
+        _desktop.Displays.Add(new DisplayInfo("monitor-2", "Monitor 2", 2, SecondMonitor, IsPrimary: false));
+        _tracker.RefreshDisplays();
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        Check();
+        Assert.True(IsInside(window.Rect, _desktop.Displays[0].Bounds));
+
+        var first = _tracker.MoveToNextDisplay(1, _settings);
+        Check();
+
+        Assert.Equal(new MoveDisplayOutcome(MoveDisplayResult.Moved, 2), first);
+        Assert.True(IsInside(window.Rect, SecondMonitor), $"{window.Rect}");
+
+        // Now on the second display: the next press goes around to the first one
+        _desktop.WindowMonitors[1] = SecondMonitor;
+        var second = _tracker.MoveToNextDisplay(1, _settings);
+        Check();
+
+        Assert.Equal(new MoveDisplayOutcome(MoveDisplayResult.Moved, 1), second);
+        Assert.True(IsInside(window.Rect, _desktop.Displays[0].Bounds), $"{window.Rect}");
+    }
+
+    [Fact]
+    public void MoveToNextDisplay_IsNotSaved_PauseAndResumeGoBackToThePlacement()
+    {
+        _desktop.Displays.Add(new DisplayInfo("monitor-2", "Monitor 2", 2, SecondMonitor, IsPrimary: false));
+        _tracker.RefreshDisplays();
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        Check();
+        _tracker.MoveToNextDisplay(1, _settings);
+        Check();
+        Assert.True(IsInside(window.Rect, SecondMonitor));
+
+        _tracker.Reconcile(_settings with { IsPaused = true });
+        Check();
+
+        Assert.False(window.HasFrame);
+        Assert.True(IsInside(window.Rect, _desktop.Displays[0].Bounds), $"{window.Rect}");
+    }
+
+    [Fact]
+    public void MoveToNextDisplay_IsRefused_WithOneDisplay_ForOtherWindows_AndWhilePaused()
+    {
+        _desktop.AddWindow(1, 100, GameExe);
+        _desktop.AddWindow(2, 200, "notepad.exe");
+        Check();
+
+        Assert.Equal(MoveDisplayResult.OnlyOneDisplay, _tracker.MoveToNextDisplay(1, _settings).Result);
+        Assert.Equal(MoveDisplayResult.NotAGame, _tracker.MoveToNextDisplay(2, _settings).Result);
+        Assert.Equal(MoveDisplayResult.Paused, _tracker.MoveToNextDisplay(1, _settings with { IsPaused = true }).Result);
+    }
+
+    [Fact]
+    public void ResetFightLimits_AlsoEndsTheWaitAfterAFight_ForReapplyNow()
+    {
+        // The same call the "apply now" hotkey makes, see ResetFightLimits_EndsAFightPause
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        Check();
+        Assert.False(window.HasFrame);
+
+        _tracker.ResetFightLimits();
+        window.HasFrame = true;   // the game put its frame back
+        Check();
+
+        Assert.False(window.HasFrame);
+    }
+
+    [Fact]
     public void PathFilter_OnlyTakesThatFile()
     {
         var game = new GameProfile

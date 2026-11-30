@@ -1,0 +1,134 @@
+using System.IO;
+using ForceBorderlessWindowed.Services;
+
+using Windows.Win32.Foundation;
+
+namespace ForceBorderlessWindowed.Tests.Fakes;
+
+/// <summary>A pretend screen for <see cref="ForegroundEffects"/>: the mouse clip, the taskbars and the displays.</summary>
+internal sealed class FakeScreen : IShellApi
+{
+    public static readonly RECT Screen = new(0, 0, 3440, 1440);
+
+    /// <summary>The mouse clip right now; the whole screen = unconfined.</summary>
+    public RECT Clip { get; set; } = Screen;
+
+    /// <summary>Windows refuses to change the clip (e.g. another desktop is active).</summary>
+    public bool ClipRefused { get; set; }
+
+    /// <summary>Windows won't say what the clip is.</summary>
+    public bool ClipUnreadable { get; set; }
+
+    public Dictionary<HWND, RECT> WindowRects { get; } = [];
+
+    /// <summary>Which display (an ID) each window is on; display 1 for the ones not listed.</summary>
+    public Dictionary<HWND, nint> Monitors { get; } = [];
+
+    public RECT MonitorRect { get; set; } = new(0, 0, 3440, 1440);
+
+    public List<HWND> Taskbars { get; } = [];
+
+    public HashSet<HWND> Visible { get; } = [];
+
+    /// <summary>"hide" / "show" and the window, in the order Windows was asked.</summary>
+    public List<(string Request, HWND Window)> Requests { get; } = [];
+
+    public bool TryGetWindowRect(HWND window, out RECT rect) => WindowRects.TryGetValue(window, out rect);
+
+    public bool TryGetClipCursor(out RECT clip)
+    {
+        clip = Clip;
+        return !ClipUnreadable;
+    }
+
+    public bool ClipCursor(RECT? rect)
+    {
+        if (ClipRefused)
+        {
+            return false;
+        }
+
+        Clip = rect ?? Screen;
+        return true;
+    }
+
+    public RECT VirtualScreen() => Screen;
+
+    public nint MonitorOf(HWND window) => Monitors.GetValueOrDefault(window, 1);
+
+    public bool TryGetMonitorRect(HWND window, out RECT monitor)
+    {
+        monitor = MonitorRect;
+        return true;
+    }
+
+    public IReadOnlyList<HWND> GetTaskbars() => [.. Taskbars];
+
+    public bool IsVisible(HWND window) => Visible.Contains(window);
+
+    // Like Explorer: the taskbar is gone from the screen after a request, and back after the other one
+    public void HideAsync(HWND window)
+    {
+        Requests.Add(("hide", window));
+        Visible.Remove(window);
+    }
+
+    public void ShowAsync(HWND window)
+    {
+        Requests.Add(("show", window));
+        Visible.Add(window);
+    }
+}
+
+internal sealed class FakeStateStore : IEffectsStateStore
+{
+    public int Writes { get; private set; }
+
+    public int Clears { get; private set; }
+
+    public string? Clip { get; private set; }
+
+    public IReadOnlyList<string> Taskbars { get; private set; } = [];
+
+    /// <summary>Writing and clearing fail like a registry that can't be written.</summary>
+    public bool Fails { get; set; }
+
+    public void Write(string? clip, IReadOnlyList<string> taskbars)
+    {
+        if (Fails)
+        {
+            throw new IOException("denied");
+        }
+
+        Writes++;
+        Clip = clip;
+        Taskbars = taskbars;
+    }
+
+    public void Clear()
+    {
+        if (Fails)
+        {
+            throw new IOException("denied");
+        }
+
+        Clears++;
+        Clip = null;
+        Taskbars = [];
+    }
+}
+
+internal sealed class FakeBackdrop : IBackdrop
+{
+    public List<(nint Game, RECT Monitor)> Shown { get; } = [];
+
+    public int Hidden { get; private set; }
+
+    public bool Disposed { get; private set; }
+
+    public void Show(nint gameWindow, RECT monitor) => Shown.Add((gameWindow, monitor));
+
+    public void Hide() => Hidden++;
+
+    public void Dispose() => Disposed = true;
+}

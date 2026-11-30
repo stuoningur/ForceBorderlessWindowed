@@ -5,7 +5,6 @@ using Microsoft.Win32;
 
 using Windows.Win32;
 using Windows.Win32.Foundation;
-using Windows.Win32.Graphics.Gdi;
 using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace ForceBorderlessWindowed.Services;
@@ -23,11 +22,11 @@ namespace ForceBorderlessWindowed.Services;
 /// What is applied is also recorded in a volatile registry key (Windows deletes it at sign-out/restart).
 /// If the app crashes or is killed, the next start undoes exactly that, and nothing that someone else did.
 /// </summary>
-internal sealed class ForegroundEffects
+internal sealed class ForegroundEffects : IForegroundEffects
 {
-    private const string StateKeyPath = @"Software\ForceBorderlessWindowed\ActiveEffects";
-    private const string ClipValue = "Clip";
-    private const string TaskbarsValue = "HiddenTaskbars";
+    private readonly IShellApi _api;
+    private readonly IEffectsStateStore _store;
+    private readonly Func<IBackdrop> _createBackdrop;
 
     private readonly Lock _lock = new();
 
@@ -37,7 +36,7 @@ internal sealed class ForegroundEffects
     private readonly List<HWND> _hiddenTaskbars = [];
 
     /// <summary>Created the first time a game wants it; its own thread, see <see cref="GameBackdrop"/>.</summary>
-    private GameBackdrop? _backdrop;
+    private IBackdrop? _backdrop;
 
     /// <summary>Which game and monitor the backdrop covers now; null = hidden. Repeated updates then post nothing.</summary>
     private (HWND Game, RECT Monitor)? _backdropShown;
@@ -47,6 +46,18 @@ internal sealed class ForegroundEffects
 
     /// <summary>What was last written to the registry, so it's only written when something changed.</summary>
     private string? _recordedState;
+
+    public ForegroundEffects()
+        : this(new Win32ShellApi(), new RegistryEffectsStateStore(), () => new GameBackdrop())
+    {
+    }
+
+    public ForegroundEffects(IShellApi api, IEffectsStateStore store, Func<IBackdrop> createBackdrop)
+    {
+        _api = api;
+        _store = store;
+        _createBackdrop = createBackdrop;
+    }
 
     /// <summary>True while anything is applied. The cursor clip needs regular re-checking then.</summary>
     public bool IsActive
@@ -110,24 +121,24 @@ internal sealed class ForegroundEffects
         }
     }
 
+    public void UndoLeftovers() => UndoRecorded();
+
     /// <summary>Covers the game's monitor behind the game; follows the game to another monitor.</summary>
     private void ShowBackdrop(HWND game)
     {
-        var info = new MONITORINFO { cbSize = (uint)System.Runtime.InteropServices.Marshal.SizeOf<MONITORINFO>() };
-        var monitor = PInvoke.MonitorFromWindow(game, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST);
-        if (!PInvoke.GetMonitorInfo(monitor, ref info))
+        if (!_api.TryGetMonitorRect(game, out var monitor))
         {
             HideBackdrop();
             return;
         }
 
-        if (_backdropShown is { } shown && shown.Game == game && Same(shown.Monitor, info.rcMonitor))
+        if (_backdropShown is { } shown && shown.Game == game && Same(shown.Monitor, monitor))
         {
             return;
         }
 
-        (_backdrop ??= new GameBackdrop()).Show(game, info.rcMonitor);
-        _backdropShown = (game, info.rcMonitor);
+        (_backdrop ??= _createBackdrop()).Show(game, monitor);
+        _backdropShown = (game, monitor);
     }
 
     private void HideBackdrop()
@@ -148,16 +159,16 @@ internal sealed class ForegroundEffects
     {
         try
         {
-            using (var key = Registry.CurrentUser.OpenSubKey(StateKeyPath))
+            using (var key = Registry.CurrentUser.OpenSubKey(RegistryEffectsStateStore.StateKeyPath))
             {
                 if (key is null)
                 {
                     return;
                 }
 
-                if (key.GetValue(TaskbarsValue) is string[] taskbars)
+                if (key.GetValue(RegistryEffectsStateStore.TaskbarsValue) is string[] taskbars)
                 {
-                    var current = GetTaskbars();
+                    var current = Win32ShellApi.FindTaskbars();
                     foreach (var value in taskbars)
                     {
                         // Explorer restarted meanwhile = new handles, nothing of ours to undo
@@ -170,14 +181,14 @@ internal sealed class ForegroundEffects
                     }
                 }
 
-                if (key.GetValue(ClipValue) is string clipText && TryParseRect(clipText, out var clip)
+                if (key.GetValue(RegistryEffectsStateStore.ClipValue) is string clipText && TryParseRect(clipText, out var clip)
                     && PInvoke.GetClipCursor(out var currentClip) && Same(currentClip, clip))
                 {
                     PInvoke.ClipCursor((RECT?)null);
                 }
             }
 
-            Registry.CurrentUser.DeleteSubKeyTree(StateKeyPath, throwOnMissingSubKey: false);
+            Registry.CurrentUser.DeleteSubKeyTree(RegistryEffectsStateStore.StateKeyPath, throwOnMissingSubKey: false);
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
         {
@@ -187,7 +198,7 @@ internal sealed class ForegroundEffects
 
     private void LockCursor(HWND hwnd)
     {
-        if (!PInvoke.GetWindowRect(hwnd, out var target) || !PInvoke.GetClipCursor(out var current))
+        if (!_api.TryGetWindowRect(hwnd, out var target) || !_api.TryGetClipCursor(out var current))
         {
             ReleaseCursor();
             return;
@@ -204,10 +215,10 @@ internal sealed class ForegroundEffects
         // Anything else was set by someone else, most likely the game itself (e.g. locked to the center
         // for mouse look): overriding it would break the game. Windows also resets the clip on its own
         // at times (e.g. UAC prompt); the regular re-check puts it back then.
-        if (Same(current, VirtualScreen()) || (_clip is { } old && Same(current, old)))
+        if (Same(current, _api.VirtualScreen()) || (_clip is { } old && Same(current, old)))
         {
             // Only ours if it actually took effect; otherwise ReleaseCursor would later remove someone else's
-            if (PInvoke.ClipCursor(target))
+            if (_api.ClipCursor(target))
             {
                 _clip = target;
             }
@@ -223,13 +234,13 @@ internal sealed class ForegroundEffects
 
         // Couldn't even ask: unknown whether our clip is still active, so it stays recorded (crash clean-up)
         // and the next update tries again
-        if (!PInvoke.GetClipCursor(out var current))
+        if (!_api.TryGetClipCursor(out var current))
         {
             return;
         }
 
         // Only remove our own clip, never one the game has set in the meantime
-        if (Same(current, ours) && !PInvoke.ClipCursor((RECT?)null))
+        if (Same(current, ours) && !_api.ClipCursor(null))
         {
             // Refused (e.g. while another desktop like the UAC prompt is active): still ours, so it stays
             // recorded for the crash clean-up, and the next update (the re-check timer keeps running) tries again
@@ -239,27 +250,30 @@ internal sealed class ForegroundEffects
         _clip = null;
     }
 
-    // The taskbar belongs to Explorer: ShowWindowAsync only posts the request, so a hanging Explorer
-    // can't block the watcher thread.
     private void HideTaskbars(HWND game)
     {
         // Only the taskbar(s) on the game's display; other displays keep theirs (Discord, video...)
-        var gameMonitor = PInvoke.MonitorFromWindow(game, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST);
+        var gameMonitor = _api.MonitorOf(game);
 
-        foreach (var taskbar in GetTaskbars())
+        foreach (var taskbar in _api.GetTaskbars())
         {
-            var onGameMonitor = PInvoke.MonitorFromWindow(taskbar, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST) == gameMonitor;
+            var onGameMonitor = _api.MonitorOf(taskbar) == gameMonitor;
             var hiddenByUs = _hiddenTaskbars.Contains(taskbar);
 
-            if (onGameMonitor && !hiddenByUs && PInvoke.IsWindowVisible(taskbar))
+            if (onGameMonitor && _api.IsVisible(taskbar))
             {
-                PInvoke.ShowWindowAsync(taskbar, SHOW_WINDOW_CMD.SW_HIDE);
-                _hiddenTaskbars.Add(taskbar);
+                // Also when we hid it before: Explorer shows it again at times (a notification, a flash), and the
+                // regular re-check has to put it away again while the game is in the foreground
+                _api.HideAsync(taskbar);
+                if (!hiddenByUs)
+                {
+                    _hiddenTaskbars.Add(taskbar);
+                }
             }
             else if (!onGameMonitor && hiddenByUs)
             {
                 // The game moved to another display
-                PInvoke.ShowWindowAsync(taskbar, SHOW_WINDOW_CMD.SW_SHOWNA);
+                _api.ShowAsync(taskbar);
                 _hiddenTaskbars.Remove(taskbar);
             }
         }
@@ -269,9 +283,9 @@ internal sealed class ForegroundEffects
     {
         foreach (var taskbar in _hiddenTaskbars)
         {
-            // SHOWNA: show without activating, so the window the user switched to keeps the focus.
+            // Shown without activating, so the window the user switched to keeps the focus.
             // Harmless if Explorer was restarted meanwhile and the handle is gone.
-            PInvoke.ShowWindowAsync(taskbar, SHOW_WINDOW_CMD.SW_SHOWNA);
+            _api.ShowAsync(taskbar);
         }
 
         _hiddenTaskbars.Clear();
@@ -294,27 +308,16 @@ internal sealed class ForegroundEffects
         {
             if (state is null)
             {
-                Registry.CurrentUser.DeleteSubKeyTree(StateKeyPath, throwOnMissingSubKey: false);
+                _store.Clear();
             }
             else
             {
-                // Volatile: kept in memory only, gone after sign-out or restart (as are the effects themselves)
-                using var key = Registry.CurrentUser.CreateSubKey(StateKeyPath, writable: true, RegistryOptions.Volatile);
-                if (clip is null)
-                {
-                    key.DeleteValue(ClipValue, throwOnMissingValue: false);
-                }
-                else
-                {
-                    key.SetValue(ClipValue, clip);
-                }
-
-                key.SetValue(TaskbarsValue, taskbars, RegistryValueKind.MultiString);
+                _store.Write(clip, taskbars);
             }
 
             _recordedState = state;
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        catch (IOException)
         {
             // Only the crash clean-up depends on it; the effects themselves work without
         }
@@ -335,35 +338,6 @@ internal sealed class ForegroundEffects
 
         rect = new RECT(left, top, right, bottom);
         return true;
-    }
-
-    /// <summary>The main taskbar plus one "secondary" taskbar per additional display (if enabled).</summary>
-    private static List<HWND> GetTaskbars()
-    {
-        var result = new List<HWND>();
-
-        var main = PInvoke.FindWindow("Shell_TrayWnd", null);
-        if (!main.IsNull)
-        {
-            result.Add(main);
-        }
-
-        var secondary = HWND.Null;
-        while (!(secondary = PInvoke.FindWindowEx(HWND.Null, secondary, "Shell_SecondaryTrayWnd", null)).IsNull)
-        {
-            result.Add(secondary);
-        }
-
-        return result;
-    }
-
-    private static RECT VirtualScreen()
-    {
-        var x = PInvoke.GetSystemMetrics(SYSTEM_METRICS_INDEX.SM_XVIRTUALSCREEN);
-        var y = PInvoke.GetSystemMetrics(SYSTEM_METRICS_INDEX.SM_YVIRTUALSCREEN);
-        var width = PInvoke.GetSystemMetrics(SYSTEM_METRICS_INDEX.SM_CXVIRTUALSCREEN);
-        var height = PInvoke.GetSystemMetrics(SYSTEM_METRICS_INDEX.SM_CYVIRTUALSCREEN);
-        return new RECT(x, y, x + width, y + height);
     }
 
     private static bool Same(RECT a, RECT b) =>

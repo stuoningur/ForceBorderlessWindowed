@@ -18,7 +18,7 @@ namespace ForceBorderlessWindowed.Services;
 /// and a window whose thread doesn't answer for 5 s is replaced by Windows with a "not responding" ghost window.
 /// The methods only post to that thread, so they never block the caller.
 /// </summary>
-internal sealed class GameBackdrop : IDisposable
+internal sealed class GameBackdrop : IBackdrop
 {
     private const int WmDpiChanged = 0x02E0;
 

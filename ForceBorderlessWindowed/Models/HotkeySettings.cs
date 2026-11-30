@@ -13,6 +13,15 @@ public enum HotkeyAction
 
     /// <summary>Makes the window in the foreground borderless just once, without adding it to the games.</summary>
     ApplyToForeground,
+
+    /// <summary>Checks every game window right away and starts over after a fight pause, instead of waiting for the next check.</summary>
+    ReapplyNow,
+
+    /// <summary>Puts the foreground game's window back for now, or makes it borderless again if it was put back this way.</summary>
+    ToggleForegroundGame,
+
+    /// <summary>Moves the foreground game's window to the next display, for this session only (nothing is saved).</summary>
+    MoveToNextDisplay,
 }
 
 /// <summary>A key combination such as Ctrl+Alt+P. Stored as e.g. { "modifiers": "Control, Alt", "key": "P" }.</summary>
@@ -31,6 +40,12 @@ public sealed record HotkeySettings
     public Hotkey? AddForegroundGame { get; init; }
 
     public Hotkey? ApplyToForeground { get; init; }
+
+    public Hotkey? ReapplyNow { get; init; }
+
+    public Hotkey? ToggleForegroundGame { get; init; }
+
+    public Hotkey? MoveToNextDisplay { get; init; }
 
     // Settings window shortcuts can't be turned off, only changed. Same null handling as in AppSettings:
     // a missing key in an older settings.json must give the default, not null.
@@ -69,7 +84,7 @@ public sealed record HotkeySettings
     }
 
     public static bool IsGlobal(HotkeyAction action) =>
-        action is HotkeyAction.TogglePause or HotkeyAction.AddForegroundGame or HotkeyAction.ApplyToForeground;
+        action is not (HotkeyAction.Save or HotkeyAction.RemoveGame);
 
     public static Hotkey? GetDefault(HotkeyAction action) => action switch
     {
@@ -83,6 +98,9 @@ public sealed record HotkeySettings
         HotkeyAction.TogglePause => TogglePause,
         HotkeyAction.AddForegroundGame => AddForegroundGame,
         HotkeyAction.ApplyToForeground => ApplyToForeground,
+        HotkeyAction.ReapplyNow => ReapplyNow,
+        HotkeyAction.ToggleForegroundGame => ToggleForegroundGame,
+        HotkeyAction.MoveToNextDisplay => MoveToNextDisplay,
         HotkeyAction.Save => Save,
         _ => RemoveGame,
     };
@@ -93,6 +111,9 @@ public sealed record HotkeySettings
         HotkeyAction.TogglePause => this with { TogglePause = hotkey },
         HotkeyAction.AddForegroundGame => this with { AddForegroundGame = hotkey },
         HotkeyAction.ApplyToForeground => this with { ApplyToForeground = hotkey },
+        HotkeyAction.ReapplyNow => this with { ReapplyNow = hotkey },
+        HotkeyAction.ToggleForegroundGame => this with { ToggleForegroundGame = hotkey },
+        HotkeyAction.MoveToNextDisplay => this with { MoveToNextDisplay = hotkey },
         HotkeyAction.Save => this with { Save = hotkey ?? DefaultSave },
         _ => this with { RemoveGame = hotkey ?? DefaultRemoveGame },
     };

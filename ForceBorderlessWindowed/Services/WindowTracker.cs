@@ -76,6 +76,13 @@ internal sealed partial class WindowTracker(
     /// </summary>
     private readonly Dictionary<nint, uint> _oneOff = [];
 
+    /// <summary>
+    /// Game windows the user put back with the hotkey (see <see cref="ToggleRelease"/>): left alone until the hotkey is
+    /// pressed again, Pause, or the window closes. Not saved. With the process ID, like <see cref="_oneOff"/>: a reused
+    /// window number must not carry the request over to another program.
+    /// </summary>
+    private readonly Dictionary<nint, uint> _released = [];
+
     /// <summary>The "game" of one-off windows: never a real game's ID, so the UI shows no status for it.</summary>
     internal static readonly Guid OneOffId = new("0b1f0ff0-0000-4000-8000-000000000001");
 
@@ -158,7 +165,113 @@ internal sealed partial class WindowTracker(
     /// the foreground effects and the file of changed windows need updating.
     /// </summary>
     public bool ForgetDestroyed(nint handle) =>
-        _tracked.Remove(handle) | _ignored.Remove(handle) | _oneOff.Remove(handle);   // | on purpose: all must run
+        _tracked.Remove(handle) | _ignored.Remove(handle) | _oneOff.Remove(handle) | _released.Remove(handle);   // | on purpose: all must run
+
+    /// <summary>
+    /// The "put the game window back" hotkey: puts a changed game window back the way it was and leaves it alone, or
+    /// (when it was put back this way) lets the next check make it borderless again. Only for game windows we changed:
+    /// one-off windows have their own hotkey.
+    /// </summary>
+    public ReleaseResult ToggleRelease(nint handle, AppSettings current)
+    {
+        var processId = queries.GetProcessId(handle);
+
+        // The number belongs to another program's window by now: that old request is over
+        if (_released.TryGetValue(handle, out var releasedProcessId) && releasedProcessId != processId)
+        {
+            _released.Remove(handle);
+        }
+
+        if (current.IsPaused)
+        {
+            return ReleaseResult.Paused;
+        }
+
+        if (_released.Remove(handle))
+        {
+            var exe = Path.GetFileName(queries.GetExecutablePath(processId)) ?? "?";
+            LogReleaseUndone(exe);
+            return ReleaseResult.Reapplied;
+        }
+
+        if (!_tracked.TryGetValue(handle, out var tracked) || !tracked.WasChanged || _oneOff.ContainsKey(handle))
+        {
+            return _ignored.ContainsKey(handle) ? ReleaseResult.NoFrame : ReleaseResult.NotAGame;
+        }
+
+        _released[handle] = processId;
+        RestoreWhere(t => t.Handle == handle, "restore hotkey");
+        return ReleaseResult.Released;
+    }
+
+    /// <summary>
+    /// After the check that followed <see cref="ToggleRelease"/>: what really happened. A window Windows refused to
+    /// change is given up (it stays as it is, and is handled like before); one that is just not responding right now
+    /// stays pending and is put back as soon as it responds.
+    /// </summary>
+    public ReleaseResult ConfirmRelease(nint handle, ReleaseResult requested)
+    {
+        switch (requested)
+        {
+            case ReleaseResult.Released when _tracked.TryGetValue(handle, out var pending):
+                if (pending.LastRestoreResult == WindowChangeResult.NotResponding)
+                {
+                    return requested;   // put back later, as soon as the game responds
+                }
+
+                _released.Remove(handle);
+                return pending.LastRestoreResult == WindowChangeResult.AccessDenied ? ReleaseResult.AccessDenied : ReleaseResult.Failed;
+
+            case ReleaseResult.Reapplied:
+                if (!_tracked.TryGetValue(handle, out var tracked))
+                {
+                    return ReleaseResult.NoFrame;   // left alone by the check (no frame anymore) or closed
+                }
+
+                return tracked.LastResult switch
+                {
+                    WindowChangeResult.AccessDenied => ReleaseResult.AccessDenied,
+                    WindowChangeResult.Failed => ReleaseResult.Failed,
+                    _ => requested,
+                };
+
+            default:
+                return requested;
+        }
+    }
+
+    /// <summary>
+    /// The "next display" hotkey: the window goes to the display after the one it is on (in the order of
+    /// <see cref="IDisplayService.GetDisplays"/>), taking effect with the next check. Only for this window and only
+    /// until it is put back or closes: nothing in the settings changes.
+    /// </summary>
+    public MoveDisplayOutcome MoveToNextDisplay(nint handle, AppSettings current)
+    {
+        if (current.IsPaused)
+        {
+            return new MoveDisplayOutcome(MoveDisplayResult.Paused);
+        }
+
+        if (!_tracked.TryGetValue(handle, out var tracked) || !tracked.WasChanged || _released.ContainsKey(handle))
+        {
+            return new MoveDisplayOutcome(MoveDisplayResult.NotAGame);
+        }
+
+        if (_displays.Count < 2)
+        {
+            return new MoveDisplayOutcome(MoveDisplayResult.OnlyOneDisplay);
+        }
+
+        var onNow = display.GetMonitorForWindow(handle);
+        var index = _displays.ToList().FindIndex(d => d.Bounds == onNow);   // -1 (unknown) starts at the first one
+        var next = _displays[(index + 1) % _displays.Count];
+
+        tracked.SessionDisplayId = next.Id;
+        tracked.RecentApplies.Clear();   // the user asked for it: not a "fight" with the game
+        tracked.PausedUntil = default;
+        LogMovedToDisplay(tracked.ExecutableName, next.Number);
+        return new MoveDisplayOutcome(MoveDisplayResult.Moved, next.Number);
+    }
 
     /// <summary>
     /// The one-off hotkey: makes the window borderless with the default placement (taking effect with the next check),
@@ -407,8 +520,21 @@ internal sealed partial class WindowTracker(
             RestoreWhere(_ => true, "paused");
             _ignored.Clear();
             _oneOff.Clear();   // forgotten, not taken back on when resuming
+            _released.Clear();   // same: Pause ends what the hotkey did
             return gameProcesses;
         }
+
+        // Windows put back with the hotkey: forgotten once they are gone (or their number belongs to another program),
+        // and a restore that didn't work yet (not responding) is tried again
+        foreach (var (handle, processId) in _released.ToList())
+        {
+            if (!manipulator.Exists(handle) || queries.GetProcessId(handle) != processId)
+            {
+                _released.Remove(handle);
+            }
+        }
+
+        RestoreWhere(t => _released.ContainsKey(t.Handle), "restore hotkey");
 
         // Windows of games that were disabled or removed since we changed them, or whose filters (exe file, window
         // title) don't take the window anymore. Asked of each window instead of looking up its game by ID: a window
@@ -418,11 +544,16 @@ internal sealed partial class WindowTracker(
         var gameOf = new Dictionary<nint, GameProfile?>();
         foreach (var tracked in _tracked.Values)
         {
-            var game = FindGame(games, tracked.Handle, tracked.ProcessId);
+            // Within the same settings a window keeps its game: a title that changes while the game runs ("Loading...")
+            // must not make the window flip back and forth. The filters are asked again when the settings change.
+            var game = ReferenceEquals(tracked.MatchedIn, games) && games.ById.TryGetValue(tracked.ProfileId, out var kept)
+                ? kept
+                : FindGame(games, tracked.Handle, tracked.ProcessId);
             gameOf[tracked.Handle] = game;
             if (game is not null)
             {
                 tracked.ProfileId = game.Id;
+                tracked.MatchedIn = games;
             }
         }
 
@@ -565,18 +696,24 @@ internal sealed partial class WindowTracker(
         return _games;
     }
 
-    /// <summary>The enabled game that takes this window (exe name, exe file, title), or null; see GameMatcher.</summary>
+    /// <summary>The enabled game that takes this window (exe name, exe file, window class, title), or null; see GameMatcher.</summary>
     private GameProfile? FindGame(EnabledGames games, nint handle, uint processId)
     {
         var path = queries.GetExecutablePath(processId);
         var exe = Path.GetFileName(path);
         return exe is not null && games.ByExe.TryGetValue(exe, out var candidates)
-            ? GameMatcher.FindBest(candidates, exe, path, () => queries.GetWindowTitle(handle))
+            ? GameMatcher.FindBest(candidates, exe, path, () => queries.GetWindowTitle(handle), () => queries.GetWindowClass(handle))
             : null;
     }
 
     private void HandleWindow(GameWindow window, GameProfile game, PlacementSettings defaultPlacement)
     {
+        // Put back with the hotkey: stays as it is until the hotkey is pressed again
+        if (_released.ContainsKey(window.Handle))
+        {
+            return;
+        }
+
         if (!_tracked.TryGetValue(window.Handle, out var tracked))
         {
             // Agreed rule: only windows that still have a frame. Frameless ones are probably
@@ -613,6 +750,7 @@ internal sealed partial class WindowTracker(
         }
 
         tracked.ProfileId = game.Id;
+        tracked.MatchedIn = _games;   // taken by this game for as long as the settings stay the same, see CheckWindows
 
         var now = UtcNow;
         if (now < tracked.PausedUntil)
@@ -622,8 +760,11 @@ internal sealed partial class WindowTracker(
 
         // The game's own placement or the default, including which display
         var effective = game.Placement ?? defaultPlacement;
+        var target = tracked.SessionDisplayId is { } sessionDisplay
+            ? effective with { Display = DisplayTarget.Specific, DisplayId = sessionDisplay }
+            : effective;
         var (monitor, found) = PlacementCalculator.ResolveDisplay(
-            effective, _displays, display.GetMonitorForWindow(window.Handle));
+            target, _displays, display.GetMonitorForWindow(window.Handle));
 
         if (!found && effective.DisplayId is { } missingId && _missingDisplaysLogged.Add(missingId))
         {
@@ -918,6 +1059,15 @@ internal sealed partial class WindowTracker(
         /// <summary>The game it belongs to; Guid.Empty for a window taken over from the last run, until the first check.</summary>
         public Guid ProfileId { get; set; }
 
+        /// <summary>
+        /// The display the user sent this window to with the hotkey (see <see cref="MoveToNextDisplay"/>), instead of the
+        /// placement's own. Only for as long as the window is tracked: never saved.
+        /// </summary>
+        public string? SessionDisplayId { get; set; }
+
+        /// <summary>The enabled games (one per settings version) the window was last matched against, see CheckWindows.</summary>
+        public EnabledGames? MatchedIn { get; set; }
+
         /// <summary>Identifies this run of the game on disk (see ChangedWindowsStore); null = unknown, not stored then.</summary>
         public long? ProcessStartTime { get; } = processStartTime;
         public WindowSnapshot Original { get; } = original;
@@ -961,6 +1111,12 @@ internal sealed partial class WindowTracker(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Exe}: borderless once requested with the hotkey")]
     private partial void LogOneOffAdded(string exe);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Exe}: made borderless again with the hotkey")]
+    private partial void LogReleaseUndone(string exe);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Exe}: moved to display {DisplayNumber} with the hotkey, until it is put back or closes")]
+    private partial void LogMovedToDisplay(string exe, int displayNumber);
 
     // Screen coordinates in physical pixels, the display by its bounds: names aren't unique, and this is what was used
     [LoggerMessage(Level = LogLevel.Information, Message = "{Exe}: made borderless, {Width}x{Height} at {X},{Y} on the {DisplayWidth}x{DisplayHeight} display at {DisplayLeft},{DisplayTop}")]

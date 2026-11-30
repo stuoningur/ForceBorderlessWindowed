@@ -1,0 +1,79 @@
+namespace ForceBorderlessWindowed.Services;
+
+/// <summary>What the "re-apply now" hotkey did.</summary>
+public enum ReapplyResult
+{
+    /// <summary>Every game window was checked (and changed where it was needed).</summary>
+    Done,
+
+    /// <summary>Not possible: detection is paused.</summary>
+    Paused,
+
+    /// <summary>No game window is running: nothing to check.</summary>
+    NothingRunning,
+}
+
+/// <summary>What the "put the foreground game window back / make it borderless again" hotkey did.</summary>
+public enum ReleaseResult
+{
+    /// <summary>Put back the way it was; stays so until the hotkey is pressed again, Pause, or the window closes.</summary>
+    Released,
+
+    /// <summary>Was put back this way: borderless again.</summary>
+    Reapplied,
+
+    /// <summary>Not possible: detection is paused.</summary>
+    Paused,
+
+    /// <summary>Not a game window that we changed (not a game, or not changed yet).</summary>
+    NotAGame,
+
+    /// <summary>Not possible: the window has no frame (fullscreen or its own borderless mode), left as it is.</summary>
+    NoFrame,
+
+    /// <summary>Windows refused the change (the program probably runs as administrator).</summary>
+    AccessDenied,
+
+    /// <summary>The change failed for another reason; details in the log.</summary>
+    Failed,
+}
+
+/// <summary>What the "move to the next display" hotkey did.</summary>
+public enum MoveDisplayResult
+{
+    /// <summary>The window goes to the next display with the next check.</summary>
+    Moved,
+
+    /// <summary>Not possible: detection is paused.</summary>
+    Paused,
+
+    /// <summary>Not a game window that we changed (not a game, or not changed yet).</summary>
+    NotAGame,
+
+    /// <summary>Not possible: only one display is connected.</summary>
+    OnlyOneDisplay,
+}
+
+/// <param name="Result">What happened.</param>
+/// <param name="DisplayNumber">With <see cref="MoveDisplayResult.Moved"/>: the number Windows shows for the display it goes to.</param>
+public readonly record struct MoveDisplayOutcome(MoveDisplayResult Result, int DisplayNumber = 0);
+
+/// <summary>
+/// Commands on the game windows that hotkeys trigger (see <see cref="Models.HotkeyAction"/>), next to
+/// <see cref="IOneOffWindows"/>. Implemented by the watcher. Any thread; the work happens on the watcher thread, and
+/// the callback is called there with the result.
+/// </summary>
+public interface IGameWindowCommands
+{
+    /// <summary>Checks every game window right away and starts over after a fight pause.</summary>
+    void ReapplyNow(Action<ReapplyResult> done);
+
+    /// <summary>
+    /// Puts a game's window back for now, or makes it borderless again if it was put back this way. Not saved: the next
+    /// start, Pause, or closing the window ends it.
+    /// </summary>
+    void ToggleForegroundGame(nint windowHandle, Action<ReleaseResult> done);
+
+    /// <summary>Moves a game's window to the next display, until it is put back or closes. Not saved.</summary>
+    void MoveToNextDisplay(nint windowHandle, Action<MoveDisplayOutcome> done);
+}
