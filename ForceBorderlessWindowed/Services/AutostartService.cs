@@ -7,6 +7,8 @@ using System.Security.Principal;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
 
+using Windows.Win32.Foundation;
+
 namespace ForceBorderlessWindowed.Services;
 
 internal sealed partial class AutostartService : IAutostartService
@@ -15,8 +17,6 @@ internal sealed partial class AutostartService : IAutostartService
     // Task Manager's "Startup apps" page doesn't delete the Run value, it stores an enabled/disabled flag here
     private const string StartupApprovedKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
     private const string ValueName = "ForceBorderlessWindowed";
-
-    private const int ErrorCancelled = 1223;   // the user clicked "No" in the UAC prompt
 
     /// <summary>
     /// Command-line argument of both autostart registrations (Run key and elevated task): the app then starts
@@ -293,7 +293,7 @@ internal sealed partial class AutostartService : IAutostartService
                 await process.WaitForExitAsync(timeout.Token);
                 exitCode = process.ExitCode;
             }
-            catch (Win32Exception ex) when (ex.NativeErrorCode == ErrorCancelled)
+            catch (Win32Exception ex) when (ex.NativeErrorCode == (int)WIN32_ERROR.ERROR_CANCELLED)   // "No" in the UAC prompt
             {
                 LogUacDeclined();
                 return null;

@@ -3,12 +3,12 @@ using System.Diagnostics;
 
 using ForceBorderlessWindowed.Services;
 
+using Windows.Win32.Foundation;
+
 namespace ForceBorderlessWindowed;
 
 internal static class Program
 {
-    private const int ErrorCancelled = 1223;   // the user clicked "No" in the UAC prompt
-
     [STAThread]
     private static int Main(string[] args)
     {
@@ -126,7 +126,7 @@ internal static class Program
         {
             // UAC declined (or elevation failed some other way): we have already exited, so come back without admin
             // rights instead of vanishing. A failure other than the cancel goes into the crash file: no logger here.
-            if (ex.NativeErrorCode != ErrorCancelled)
+            if (ex.NativeErrorCode != (int)WIN32_ERROR.ERROR_CANCELLED)   // "No" in the UAC prompt
             {
                 LoggingSetup.TryWriteCrashFile(ex);
             }

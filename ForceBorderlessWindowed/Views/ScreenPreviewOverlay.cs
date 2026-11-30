@@ -23,8 +23,6 @@ internal sealed class ScreenPreviewOverlay : IScreenPreview
     private static readonly TimeSpan VisibleTime = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan FadeTime = TimeSpan.FromMilliseconds(400);
 
-    private const int WmDpiChanged = 0x02E0;
-
     private Window? _current;
 
     public void Show(MonitorBounds monitor, WindowRect placement, string label)
@@ -83,7 +81,7 @@ internal sealed class ScreenPreviewOverlay : IScreenPreview
             // make Windows suggest another size: ignored, the size is exactly what we set.
             HwndSource.FromHwnd(hwnd).AddHook((nint _, int msg, nint _, nint _, ref bool handled) =>
             {
-                handled = msg == WmDpiChanged;
+                handled = msg == (int)PInvoke.WM_DPICHANGED;
                 return 0;
             });
 

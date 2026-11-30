@@ -11,6 +11,11 @@ namespace ForceBorderlessWindowed.Services;
 /// <summary>Read-only Win32 helpers shared by the "Add a game" dialog, the hotkeys and the game window finder.</summary>
 internal static class WindowQueries
 {
+    /// <summary>The Windows folder with a trailing separator: programs below it are never games.</summary>
+    public static readonly string WindowsFolder =
+        System.IO.Path.TrimEndingDirectorySeparator(Environment.GetFolderPath(Environment.SpecialFolder.Windows))
+        + System.IO.Path.DirectorySeparatorChar;
+
     /// <summary>The longest path Windows supports (with long paths turned on), in characters.</summary>
     private const int MaxPathLength = 32767;
 

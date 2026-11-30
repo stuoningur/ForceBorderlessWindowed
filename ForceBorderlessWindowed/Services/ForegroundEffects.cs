@@ -296,6 +296,12 @@ internal sealed class ForegroundEffects : IForegroundEffects
     /// <summary>Writes what is applied to the registry, or removes the key when nothing is.</summary>
     private void RecordState()
     {
+        // The common case on the 500 ms ticks: nothing applied and nothing recorded, so nothing to build or compare
+        if (_clip is null && _hiddenTaskbars.Count == 0 && _recordedState is null)
+        {
+            return;
+        }
+
         var clip = _clip is { } c ? string.Create(CultureInfo.InvariantCulture, $"{c.left},{c.top},{c.right},{c.bottom}") : null;
         var taskbars = _hiddenTaskbars.Select(t => ((nint)t).ToString(CultureInfo.InvariantCulture)).ToArray();
         var state = clip is null && taskbars.Length == 0 ? null : $"{clip}|{string.Join(',', taskbars)}";

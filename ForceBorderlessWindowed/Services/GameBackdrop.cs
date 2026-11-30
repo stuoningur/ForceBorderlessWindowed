@@ -20,8 +20,6 @@ namespace ForceBorderlessWindowed.Services;
 /// </summary>
 internal sealed class GameBackdrop : IBackdrop
 {
-    private const int WmDpiChanged = 0x02E0;
-
     // POPUP: no frame. TOOLWINDOW: not in Alt+Tab / taskbar. NOACTIVATE: a click doesn't take the focus from the game.
     private const int Style = unchecked((int)WINDOW_STYLE.WS_POPUP);
     private const int ExStyle = (int)(WINDOW_EX_STYLE.WS_EX_TOOLWINDOW | WINDOW_EX_STYLE.WS_EX_NOACTIVATE);
@@ -86,7 +84,7 @@ internal sealed class GameBackdrop : IBackdrop
         // physical pixels ourselves, so that suggestion would only make it too small or too large.
         window.AddHook((nint _, int msg, nint _, nint _, ref bool handled) =>
         {
-            handled = msg == WmDpiChanged;
+            handled = msg == (int)PInvoke.WM_DPICHANGED;
             return 0;
         });
         return window;

@@ -157,12 +157,35 @@ public class PlacementPreview : FrameworkElement
             return;
         }
 
+        BeginAnimation(ProgressProperty, Transition);
+    }
+
+    /// <summary>The same glide every time: built once and frozen, so it can be shared.</summary>
+    private static readonly DoubleAnimationUsingKeyFrames Transition = CreateTransition();
+
+    private static DoubleAnimationUsingKeyFrames CreateTransition()
+    {
         var animation = new DoubleAnimationUsingKeyFrames { Duration = AnimationDuration };
         animation.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
         animation.KeyFrames.Add(new SplineDoubleKeyFrame(1, KeyTime.FromTimeSpan(AnimationDuration), ExistingElements));
         animation.Freeze();
-        BeginAnimation(ProgressProperty, animation);
+        return animation;
     }
+
+    private static readonly DashStyle Dashes = CreateDashes();
+
+    private static DashStyle CreateDashes()
+    {
+        var dashes = new DashStyle([3, 2], 0);
+        dashes.Freeze();
+        return dashes;
+    }
+
+    // Rendered about 60 times a second while gliding: the pen and the fill are only rebuilt when the colors change
+    private Pen? _pen;
+    private bool _penDashed;
+    private SolidColorBrush? _fill;
+    private Color _fillSourceColor;
 
     protected override void OnRender(DrawingContext drawingContext)
     {
@@ -210,13 +233,19 @@ public class PlacementPreview : FrameworkElement
         var outline = IsOverflow ? OverflowBrush : WindowBrush;
         // Centered vertically like the real window; one that is too tall (still being typed) hangs from the top
         var window = new Rect(screen.Left + (g.X * scale), screen.Top + (g.Y * scale), g.Width * scale, g.Height * scale);
-        var pen = new Pen(outline, 1.5);
-        if (SizeLabel is not null)
+        var dashed = SizeLabel is not null;
+        if (_pen is null || !ReferenceEquals(_pen.Brush, outline) || _penDashed != dashed)
         {
-            pen.DashStyle = new DashStyle([3, 2], 0);
+            _pen = new Pen(outline, 1.5);
+            if (dashed)
+            {
+                _pen.DashStyle = Dashes;
+            }
+
+            _penDashed = dashed;
         }
 
-        dc.DrawRectangle(Translucent(outline), pen, Inset(window, 0.75));
+        dc.DrawRectangle(Translucent(outline), _pen, Inset(window, 0.75));
 
         DrawSizeLabel(dc, window, _to);
     }
@@ -246,16 +275,21 @@ public class PlacementPreview : FrameworkElement
     private static Rect Inset(Rect rect, double amount) =>
         rect.Width > 2 * amount && rect.Height > 2 * amount ? Rect.Inflate(rect, -amount, -amount) : rect;
 
-    private static SolidColorBrush? Translucent(Brush? brush)
+    private SolidColorBrush? Translucent(Brush? brush)
     {
         if (brush is not SolidColorBrush solid)
         {
             return null;
         }
 
-        var fill = new SolidColorBrush(solid.Color) { Opacity = 0.3 };
-        fill.Freeze();
-        return fill;
+        if (_fill is null || _fillSourceColor != solid.Color)
+        {
+            _fill = new SolidColorBrush(solid.Color) { Opacity = 0.3 };
+            _fill.Freeze();
+            _fillSourceColor = solid.Color;
+        }
+
+        return _fill;
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => new PlacementPreviewAutomationPeer(this);

@@ -19,8 +19,8 @@ public partial class HotkeysViewModel : ObservableObject
     {
         _service = service;
         _saved = saved;
-        _showMessages = saved.ShowMessages;
-        _playSounds = saved.PlaySounds;
+        ShowMessages = saved.ShowMessages;
+        PlaySounds = saved.PlaySounds;
 
         Global =
         [
@@ -81,35 +81,17 @@ public partial class HotkeysViewModel : ObservableObject
         All.Aggregate(new HotkeySettings { ShowMessages = ShowMessages, PlaySounds = PlaySounds },
             (settings, editor) => settings.With(editor.Action, editor.Value));
 
-    private bool _playSounds;
-
     /// <summary>Sounds for the global hotkeys (see HotkeySounds). Saved with the hotkeys.</summary>
-    public bool PlaySounds
-    {
-        get => _playSounds;
-        set
-        {
-            if (SetProperty(ref _playSounds, value))
-            {
-                Changed?.Invoke(this, EventArgs.Empty);
-            }
-        }
-    }
+    [ObservableProperty]
+    public partial bool PlaySounds { get; set; }
 
-    private bool _showMessages;
+    partial void OnPlaySoundsChanged(bool value) => Changed?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Messages over the game for the global hotkeys (see IGameOverlay). Saved with the hotkeys.</summary>
-    public bool ShowMessages
-    {
-        get => _showMessages;
-        set
-        {
-            if (SetProperty(ref _showMessages, value))
-            {
-                Changed?.Invoke(this, EventArgs.Empty);
-            }
-        }
-    }
+    [ObservableProperty]
+    public partial bool ShowMessages { get; set; }
+
+    partial void OnShowMessagesChanged(bool value) => Changed?.Invoke(this, EventArgs.Empty);
 
     /// <summary>The first row that can't be saved, in the order shown, or null if all are fine.</summary>
     public InputErrorLocation? FindFirstInputError() =>

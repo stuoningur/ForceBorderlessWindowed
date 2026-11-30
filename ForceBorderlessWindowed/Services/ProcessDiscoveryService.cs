@@ -10,10 +10,6 @@ namespace ForceBorderlessWindowed.Services;
 
 internal sealed class ProcessDiscoveryService : IProcessDiscoveryService
 {
-    private static readonly string WindowsFolder =
-        Path.TrimEndingDirectorySeparator(Environment.GetFolderPath(Environment.SpecialFolder.Windows))
-        + Path.DirectorySeparatorChar;
-
     public IReadOnlyList<RunningProgram> GetRunningPrograms()
     {
         var seenProcessIds = new HashSet<uint>();
@@ -41,7 +37,7 @@ internal sealed class ProcessDiscoveryService : IProcessDiscoveryService
             }
 
             var path = GetExecutablePath(processId);
-            if (path is null || path.StartsWith(WindowsFolder, StringComparison.OrdinalIgnoreCase))
+            if (path is null || path.StartsWith(WindowQueries.WindowsFolder, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }

@@ -62,10 +62,7 @@ internal sealed partial class ChangedWindowsStore : IChangedWindowsStore
     private readonly string _filePath;
 
     public ChangedWindowsStore(ILogger<ChangedWindowsStore> logger)
-        : this(logger, Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "ForceBorderlessWindowed",
-            "changed-windows.json"))
+        : this(logger, Path.Combine(AppInfo.LocalDataFolder, "changed-windows.json"))
     {
     }
 

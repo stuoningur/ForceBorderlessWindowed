@@ -12,10 +12,7 @@ namespace ForceBorderlessWindowed.Services;
 
 internal static class LoggingSetup
 {
-    public static string LogFolder { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "ForceBorderlessWindowed",
-        "logs");
+    public static string LogFolder { get; } = Path.Combine(AppInfo.LocalDataFolder, "logs");
 
     private const long FileSizeLimitBytes = 10 * 1024 * 1024;
 

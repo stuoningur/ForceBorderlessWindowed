@@ -502,7 +502,8 @@ public partial class GamesViewModel : ObservableObject
             browsed.Icon = _icons.GetIcon(browsed.ExecutableName);
         }
 
-        OnChanged();
+        // The placement's numbers and checkboxes have nothing to do with which game wins a window or with exe names
+        OnChanged(refreshMatching: sender is GameProfileViewModel);
     }
 
     /// <summary>The warning below a game's filters when another game wins its running window, see <see cref="MatchConflicts"/>.</summary>
@@ -515,10 +516,14 @@ public partial class GamesViewModel : ObservableObject
         }
     }
 
-    private void OnChanged()
+    private void OnChanged(bool refreshMatching = true)
     {
-        UpdateMatchConflicts();
-        RefreshValidation();
+        if (refreshMatching)
+        {
+            UpdateMatchConflicts();
+            RefreshValidation();
+        }
+
         Changed?.Invoke(this, EventArgs.Empty);
     }
 

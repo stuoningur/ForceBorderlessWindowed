@@ -64,6 +64,7 @@ RegisterHotKey
 UnregisterHotKey
 MapVirtualKey
 GetKeyNameText
+WM_DPICHANGED
 WM_HOTKEY
 GetProcessTimes
 SetWindowsHookEx

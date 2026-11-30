@@ -25,10 +25,7 @@ public sealed record SavedWindowPlacement(int Left, int Top, int Right, int Bott
 internal sealed partial class WindowPlacementStore : IWindowPlacementStore
 {
     private readonly ILogger<WindowPlacementStore> _logger;
-    private readonly string _filePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "ForceBorderlessWindowed",
-        "window-placement.json");
+    private readonly string _filePath = Path.Combine(AppInfo.LocalDataFolder, "window-placement.json");
 
     private readonly Dictionary<string, SavedWindowPlacement> _placements;
 

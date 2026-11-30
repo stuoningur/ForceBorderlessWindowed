@@ -12,6 +12,10 @@ internal static class AppInfo
     /// <summary>"ForceBorderlessWindowed": the assembly's name, and the exe's unless the user renamed it.</summary>
     public static string AssemblyName { get; } = Assembly.GetName().Name!;
 
+    /// <summary>%LOCALAPPDATA%\ForceBorderlessWindowed: logs, recovery file and window positions (not the settings).</summary>
+    public static string LocalDataFolder { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ForceBorderlessWindowed");
+
     private static string Product { get; } = Assembly.GetCustomAttribute<AssemblyProductAttribute>()!.Product;
 
     /// <summary>

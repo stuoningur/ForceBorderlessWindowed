@@ -37,10 +37,6 @@ internal sealed class SystemHotkeySounds : IHotkeySounds
 
 internal sealed partial class ForegroundProgramFinder(ILogger<ForegroundProgramFinder> logger) : IForegroundProgramFinder
 {
-    private static readonly string WindowsFolder =
-        Path.TrimEndingDirectorySeparator(Environment.GetFolderPath(Environment.SpecialFolder.Windows))
-        + Path.DirectorySeparatorChar;
-
     public (nint Window, RunningProgram Program)? Find()
     {
         var foreground = PInvoke.GetForegroundWindow();
@@ -66,7 +62,7 @@ internal sealed partial class ForegroundProgramFinder(ILogger<ForegroundProgramF
             return null;
         }
 
-        if (path.StartsWith(WindowsFolder, StringComparison.OrdinalIgnoreCase))
+        if (path.StartsWith(WindowQueries.WindowsFolder, StringComparison.OrdinalIgnoreCase))
         {
             LogNoForegroundProgram("a Windows program");
             return null;
@@ -162,7 +158,7 @@ internal sealed partial class HotkeyActions(
             };
 
             // A game's window is handled anyway: no error sound for that
-            FinishCommand(string.Format(CultureInfo.CurrentCulture, message, name), kind);
+            FinishCommand(Format(message, name), kind);
         });
     }
 
@@ -201,7 +197,7 @@ internal sealed partial class HotkeyActions(
                 ReleaseResult.Failed => (Formats.Overlay_OneOffFailed, OverlayKind.Warning),
                 _ => (Formats.Overlay_OneOffPaused, OverlayKind.Warning),
             };
-            FinishCommand(string.Format(CultureInfo.CurrentCulture, message, name), kind);
+            FinishCommand(Format(message, name), kind);
         });
     }
 
@@ -221,8 +217,8 @@ internal sealed partial class HotkeyActions(
             {
                 MoveDisplayResult.Moved => (string.Format(CultureInfo.CurrentCulture, Formats.Overlay_MovedToDisplay, name, outcome.DisplayNumber), OverlayKind.Success),
                 MoveDisplayResult.OnlyOneDisplay => (Strings.Overlay_OnlyOneDisplay, OverlayKind.Warning),
-                MoveDisplayResult.NotAGame => (string.Format(CultureInfo.CurrentCulture, Formats.Overlay_NotAChangedGame, name), OverlayKind.Warning),
-                _ => (string.Format(CultureInfo.CurrentCulture, Formats.Overlay_OneOffPaused, name), OverlayKind.Warning),
+                MoveDisplayResult.NotAGame => (Format(Formats.Overlay_NotAChangedGame, name), OverlayKind.Warning),
+                _ => (Format(Formats.Overlay_OneOffPaused, name), OverlayKind.Warning),
             };
             FinishCommand(message, kind);
         });
