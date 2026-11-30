@@ -4,6 +4,18 @@ Every release gets a section here before its tag is pushed: the release workflow
 and stops if the section is missing. Newest first; the heading is `## [version] - date`, with the version exactly as
 in `<Version>` of `ForceBorderlessWindowed.csproj`.
 
+## [0.11.1-beta] - 2026-11-30
+
+### Fixed
+
+- A settings file or recovery journal that Windows briefly denies access to is no longer taken for a fresh install, so the next save can't replace your games with the defaults.
+- A damaged `settings.json` is backed up by streaming, so a huge file can't stop the app from starting.
+- After a restart with fewer rights, a changed game window whose exe path can't be read yet keeps its restore record instead of losing it.
+- A game with a title filter keeps its placement enforced after its title changes (for example to "Loading world").
+- The "add game" hotkey names the profile the watcher actually applies when several profiles match.
+- Settings reopens maximized after exiting while minimized from maximized.
+- A taskbar that Windows refused to show again when you leave a game is retried.
+
 ## [0.11.0-beta] - 2026-11-30
 
 ### Added
