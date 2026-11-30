@@ -41,8 +41,12 @@ internal sealed class FakeScreen : IShellApi
         return !ClipUnreadable;
     }
 
+    /// <summary>How often the mouse was confined or freed, to tell a steady state from one that is set again on every tick.</summary>
+    public int ClipCalls { get; private set; }
+
     public bool ClipCursor(RECT? rect)
     {
+        ClipCalls++;
         if (ClipRefused)
         {
             return false;

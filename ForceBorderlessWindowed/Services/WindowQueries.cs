@@ -146,7 +146,8 @@ internal static class WindowQueries
             return 0;
         }
 
-        return (long)(rect.right - rect.left) * (rect.bottom - rect.top);
+        // Widened before subtracting, and never negative: a broken rectangle counts as empty
+        return Math.Max(0, (long)rect.right - rect.left) * Math.Max(0, (long)rect.bottom - rect.top);
     }
 
     /// <summary>

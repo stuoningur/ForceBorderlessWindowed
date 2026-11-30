@@ -71,6 +71,23 @@ public class ForegroundEffectsTests
     }
 
     [Fact]
+    public void MouseLock_OfAWindowPartlyOffScreen_IsNotSetAgainOnEveryTick_ButFollowsTheWindow()
+    {
+        _shell.WindowRects[Game] = new RECT(-50, 0, 3000, 1500);   // clamped by Windows, so the clip never equals it
+
+        Foreground(lockCursor: true);
+        Foreground(lockCursor: true);
+        Foreground(lockCursor: true);
+
+        Assert.Equal(1, _shell.ClipCalls);
+
+        _shell.WindowRects[Game] = new RECT(-80, 0, 3000, 1500);
+        Foreground(lockCursor: true);
+
+        Assert.Equal(2, _shell.ClipCalls);   // it moved: set again
+    }
+
+    [Fact]
     public void MouseLock_FollowsTheWindow_WhenItMoves()
     {
         Foreground(lockCursor: true);

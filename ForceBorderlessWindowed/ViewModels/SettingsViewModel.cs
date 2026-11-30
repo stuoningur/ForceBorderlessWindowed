@@ -130,6 +130,7 @@ public partial class SettingsViewModel : ObservableObject
     {
         _settings.SettingsChanged -= OnSettingsChanged;
         Hotkeys.Detach();
+        HideSavedConfirmation();   // a pending "Saved" delay must not touch a closed window's state
 
         // End the theme preview: back to the saved theme (a no-op if the previewed one was saved)
         _shell.ApplyTheme(_settings.Current.Theme);
@@ -186,6 +187,9 @@ public partial class SettingsViewModel : ObservableObject
             _savedGames = current;
         }
 
+        // The service may have named the backup file of a broken settings.json since: the banner shows it
+        OnPropertyChanged(nameof(LoadProblemMessage));
+        OnPropertyChanged(nameof(HasLoadProblem));
         OnPropertyChanged(nameof(IsPaused));
         Games.SetDetectionPaused(IsPaused);
         OnPropertyChanged(nameof(SavedHotkeys));

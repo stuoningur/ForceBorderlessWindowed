@@ -33,6 +33,9 @@ internal sealed class ForegroundEffects : IForegroundEffects
     /// <summary>The clip rectangle we set, null if we don't confine the mouse right now.</summary>
     private RECT? _clip;
 
+    /// <summary>The window rectangle <see cref="_clip"/> was set for (the clip itself may be clamped to the screen).</summary>
+    private RECT? _clipRequested;
+
     private readonly List<HWND> _hiddenTaskbars = [];
 
     /// <summary>Created the first time a game wants it; its own thread, see <see cref="GameBackdrop"/>.</summary>
@@ -204,6 +207,13 @@ internal sealed class ForegroundEffects : IForegroundEffects
             return;
         }
 
+        // Our own clip, already set for this very window rectangle. A window partly off-screen is clamped by Windows, so
+        // the clip never equals the target: without this, every tick would set it again and read it back
+        if (_clip is { } ours && _clipRequested is { } requested && Same(current, ours) && Same(target, requested))
+        {
+            return;
+        }
+
         if (Same(current, target))
         {
             // Already in place. Ownership stays as it is: if the game confined the mouse to its window
@@ -223,6 +233,7 @@ internal sealed class ForegroundEffects : IForegroundEffects
                 // Windows clamps the rectangle to the virtual screen (a window partly off-screen): what is active
                 // then differs from target, and ReleaseCursor compares against what we keep. Read it back.
                 _clip = _api.TryGetClipCursor(out var actual) ? actual : target;
+                _clipRequested = target;
             }
         }
     }
@@ -250,6 +261,7 @@ internal sealed class ForegroundEffects : IForegroundEffects
         }
 
         _clip = null;
+        _clipRequested = null;
     }
 
     private void HideTaskbars(HWND game)

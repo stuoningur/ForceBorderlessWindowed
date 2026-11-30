@@ -34,8 +34,18 @@ internal sealed class GameBackdrop : IBackdrop
 
         var thread = new Thread(() =>
         {
-            dispatcher = Dispatcher.CurrentDispatcher;
-            ready.Set();
+            try
+            {
+                dispatcher = Dispatcher.CurrentDispatcher;
+
+                // An exception on this thread would end the whole app, for a cosmetic black rectangle
+                dispatcher.UnhandledException += (_, e) => e.Handled = true;
+            }
+            finally
+            {
+                ready.Set();   // the constructor must never wait for good
+            }
+
             Dispatcher.Run();
             _window?.Dispose();
         })

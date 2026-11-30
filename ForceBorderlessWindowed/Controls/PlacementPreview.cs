@@ -242,6 +242,11 @@ public class PlacementPreview : FrameworkElement
                 _pen.DashStyle = Dashes;
             }
 
+            if (_pen.CanFreeze)   // not with a brush that can still change (a theme brush in use)
+            {
+                _pen.Freeze();
+            }
+
             _penDashed = dashed;
         }
 

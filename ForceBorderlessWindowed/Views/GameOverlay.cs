@@ -211,15 +211,9 @@ internal sealed class GameOverlay(ISettingsService settings) : IGameOverlay
         content.Children.Add(badge);
         content.Children.Add(lines);
 
-        UIElement root = content;
-        if (contrast)
-        {
-            // Contrast theme: no acrylic and no shadow, and over a game with the window's own color its edge would be
-            // invisible. An outline in the text color
-            var outline = new Border { BorderThickness = new Thickness(1), Child = content };
-            outline.SetResourceReference(Border.BorderBrushProperty, SystemColors.WindowTextBrushKey);
-            root = outline;
-        }
+        // Transparent edge: ApplyBackdrop gives it a color when there is no acrylic (contrast theme, or DWM refused it),
+        // where over a game with the window's own color the overlay's edge would be invisible
+        var root = new Border { BorderThickness = new Thickness(1), Child = content };
 
         return new Window
         {
@@ -264,6 +258,12 @@ internal sealed class GameOverlay(ISettingsService settings) : IGameOverlay
         else
         {
             window.SetResourceReference(Control.BackgroundProperty, "SolidBackgroundFillColorBaseBrush");
+
+            // No acrylic and no shadow: an outline in the text color keeps the edge visible
+            if (window.Content is Border outline)
+            {
+                outline.SetResourceReference(Border.BorderBrushProperty, SystemColors.WindowTextBrushKey);
+            }
         }
     }
 

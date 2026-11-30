@@ -254,4 +254,39 @@ public class PlacementEditorViewModelTests
         own.GameMonitor = null;
         Assert.Equal(1920, own.Preview!.MonitorWidth);
     }
+
+    [Fact]
+    public void MarkSaved_OversizedValuesThatWereSaved_AreAWarningAgain_NotAnError()
+    {
+        var editor = EditorFor(new WindowPlacement(2560, 1440, 0));
+        editor.WidthText = "2561";
+        Assert.False(editor.IsValid);   // edited and too large: an error until it is saved
+
+        editor.MarkSaved();
+
+        Assert.True(editor.IsValid);
+        Assert.Null(editor.WidthError);
+        Assert.NotNull(editor.FitWarning);
+    }
+
+    [Fact]
+    public void MarkSaved_TakesOverTheDisplayNameOfTheNewlySavedDisplay()
+    {
+        var other = new MonitorBounds(1920, 0, 2560, 1440);
+        var editor = new PlacementEditorViewModel(
+            new PlacementSettings { Display = DisplayTarget.Specific, DisplayId = "a", DisplayName = "Name as saved" },
+            defaultEditor: null);
+        editor.SetDisplays([new DisplayInfo("a", "Renamed A", 1, FullHd, IsPrimary: true), new DisplayInfo("b", "B", 2, other, IsPrimary: false)], FullHd);
+
+        // The saved display keeps its saved name: a changed label alone is no edit
+        Assert.Equal("Name as saved", editor.ToSettings()!.DisplayName);
+
+        editor.SelectedDisplay = editor.DisplayOptions.Single(o => o.Id == "b");
+        Assert.Equal("B", editor.ToSettings()!.DisplayName);
+        editor.MarkSaved();
+
+        // B is the saved one now; going back to A uses A's current name, the old saved name is gone
+        editor.SelectedDisplay = editor.DisplayOptions.Single(o => o.Id == "a");
+        Assert.Equal("Renamed A", editor.ToSettings()!.DisplayName);
+    }
 }

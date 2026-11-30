@@ -29,15 +29,31 @@ internal static class SafeFileWriter
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         var tempPath = path + ".tmp";
         File.Delete(tempPath);
-        using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write))
+        try
         {
-            stream.Write(content);
+            using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write))
+            {
+                stream.Write(content);
 
-            // On disk before the move: otherwise a power cut right after it can leave an empty file under the
-            // new name (the rename is journaled, the content may not be written yet)
-            stream.Flush(flushToDisk: true);
+                // On disk before the move: otherwise a power cut right after it can leave an empty file under the
+                // new name (the rename is journaled, the content may not be written yet)
+                stream.Flush(flushToDisk: true);
+            }
+
+            File.Move(tempPath, path, overwrite: true);
         }
+        catch
+        {
+            // Not left behind: the next write would only delete it again. Best effort, the original error is what counts.
+            try
+            {
+                File.Delete(tempPath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+            }
 
-        File.Move(tempPath, path, overwrite: true);
+            throw;
+        }
     }
 }

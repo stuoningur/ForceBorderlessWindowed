@@ -502,8 +502,13 @@ public partial class GamesViewModel : ObservableObject
             browsed.Icon = _icons.GetIcon(browsed.ExecutableName);
         }
 
-        // The placement's numbers and checkboxes have nothing to do with which game wins a window or with exe names
-        OnChanged(refreshMatching: sender is GameProfileViewModel);
+        // Only what decides which game wins a window, or what an exe name check says: not the placement's numbers, nor
+        // the mouse, taskbar and background options
+        OnChanged(refreshMatching: sender is GameProfileViewModel
+            && e.PropertyName is nameof(GameProfileViewModel.ExecutableName) or nameof(GameProfileViewModel.DisplayName)
+                or nameof(GameProfileViewModel.ExecutablePath) or nameof(GameProfileViewModel.Enabled)
+                or nameof(GameProfileViewModel.MatchExecutablePath) or nameof(GameProfileViewModel.WindowTitleContains)
+                or nameof(GameProfileViewModel.WindowClassName));
     }
 
     /// <summary>The warning below a game's filters when another game wins its running window, see <see cref="MatchConflicts"/>.</summary>
