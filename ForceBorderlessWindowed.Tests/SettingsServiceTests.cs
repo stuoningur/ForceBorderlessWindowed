@@ -224,6 +224,33 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public void LockedFile_IsNotTakenForAFreshInstall_AndSaveDoesNotReplaceIt()
+    {
+        var path = Path.Combine(_folder, "settings.json");
+        File.WriteAllText(path, """{ "games": [ { "executableName": "game.exe" } ] }""");
+
+        SettingsService service;
+        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            service = Load();
+
+            Assert.NotNull(service.LoadProblem);
+            Assert.Throws<IOException>(() => service.Save(new AppSettings()));
+        }
+
+        Assert.Contains("game.exe", File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void MissingFile_IsAFreshInstall_WithoutAProblem()
+    {
+        var service = Load();
+
+        Assert.Null(service.LoadProblem);
+        Assert.Empty(service.Current.Games);
+    }
+
+    [Fact]
     public void Save_ThenLoad_GivesTheSameSettings()
     {
         var service = Load();

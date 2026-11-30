@@ -53,16 +53,21 @@ internal sealed partial class SettingsService : ISettingsService
 
         // The file couldn't be read at startup and no copy of it could be made: it may still hold every game (only
         // locked for a moment, by a virus scanner or backup tool). Never replaced before a copy exists.
-        if (_backupMissing && File.Exists(_filePath))
+        if (_backupMissing)
         {
-            if (BackUpUnreadableFile() is not { } fileName)
+            var fileName = BackUpUnreadableFile(out var gone);
+            if (fileName is null && !gone)
             {
                 throw new IOException(
                     $"Settings not saved: {_filePath} couldn't be read at startup and still can't be copied, so it is left as it is. " +
                     "Close the program that uses it, or move it out of the settings folder, then save again.");
             }
 
-            LoadProblem = new SettingsLoadProblem(fileName);
+            // Moved away meanwhile: nothing left to protect
+            if (fileName is not null)
+            {
+                LoadProblem = new SettingsLoadProblem(fileName);
+            }
         }
 
         _backupMissing = false;
@@ -105,17 +110,18 @@ internal sealed partial class SettingsService : ISettingsService
 
     private AppSettings Load()
     {
-        if (!File.Exists(_filePath))
-        {
-            return new AppSettings();
-        }
-
         for (var attempt = 1; ; attempt++)
         {
             try
             {
                 using var stream = File.OpenRead(_filePath);
                 return Repair(JsonSerializer.Deserialize(stream, SettingsJsonContext.Default.AppSettings) ?? new AppSettings());
+            }
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+            {
+                // Opened directly instead of File.Exists: that says false for a file Windows denies access to, and the
+                // defaults would then replace the real settings with the next save. Only really missing = fresh install.
+                return new AppSettings();
             }
             catch (Exception ex) when ((ex is IOException or UnauthorizedAccessException) && attempt < ReadAttempts)
             {
@@ -128,8 +134,8 @@ internal sealed partial class SettingsService : ISettingsService
                 // The next save would overwrite the file with the defaults, and every game in it would be lost.
                 // So keep a copy first, and let the settings window say what happened. No copy: Save tries again.
                 LogLoadFailed(ex, _filePath);
-                var backup = BackUpUnreadableFile();
-                _backupMissing = backup is null;
+                var backup = BackUpUnreadableFile(out var gone);
+                _backupMissing = backup is null && !gone;
                 LoadProblem = new SettingsLoadProblem(backup);
                 return new AppSettings();
             }
@@ -144,9 +150,13 @@ internal sealed partial class SettingsService : ISettingsService
 
     public SettingsLoadProblem? LoadProblem { get; private set; }
 
-    /// <summary>Copies settings.json under a new name next to it. Returns that name, or null if it failed.</summary>
-    private string? BackUpUnreadableFile()
+    /// <summary>
+    /// Copies settings.json under a new name next to it. Returns that name, or null if it failed;
+    /// <paramref name="gone"/> says the file doesn't exist (anymore), which is no failure.
+    /// </summary>
+    private string? BackUpUnreadableFile(out bool gone)
     {
+        gone = false;
         // Same rule as Save: as administrator, never write through a junction
         if (!ElevatedWriteGuard.IsSafeFolder(SettingsFolder))
         {
@@ -157,24 +167,25 @@ internal sealed partial class SettingsService : ISettingsService
         {
             // As administrator, read only from a handle that is checked to really be settings.json: a junction,
             // link or hard link there would otherwise copy a protected file into a backup the user can read
-            byte[] content;
-            using (var source = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            using var source = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (Environment.IsPrivilegedProcess)
             {
-                if (Environment.IsPrivilegedProcess)
-                {
-                    ElevatedWriteGuard.VerifyHandle(source.SafeFileHandle, Path.GetFullPath(_filePath));
-                }
-
-                content = new byte[source.Length];
-                source.ReadExactly(content);
+                ElevatedWriteGuard.VerifyHandle(source.SafeFileHandle, Path.GetFullPath(_filePath));
             }
 
             // A new name each time: a copy from an earlier failure is never overwritten
             var fileName = $"settings.broken-{DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}.json";
             using var stream = ElevatedWriteGuard.OpenForWrite(Path.Combine(SettingsFolder, fileName));
-            stream.Write(content);
+
+            // Streamed: a huge broken file must not need an array of its size while recovering from it
+            source.CopyTo(stream);
             LogBackedUp(fileName);
             return fileName;
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            gone = true;
+            return null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

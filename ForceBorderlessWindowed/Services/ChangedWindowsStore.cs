@@ -88,16 +88,17 @@ internal sealed partial class ChangedWindowsStore : IChangedWindowsStore
     {
         try
         {
-            if (!File.Exists(_filePath))
-            {
-                return [];
-            }
-
             using var stream = File.OpenRead(_filePath);
             var records = JsonSerializer.Deserialize(stream, SettingsJsonContext.Default.ListChangedWindowRecord) ?? [];
 
             // Hand-edited or broken entries are simply dropped
             return [.. records.Where(r => r is not null && !string.IsNullOrWhiteSpace(r.ExecutableName))];
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            // Opened directly instead of File.Exists, which says false for a file access is denied to: only a really
+            // missing file means there is nothing to recover
+            return [];
         }
         catch (JsonException ex)
         {
