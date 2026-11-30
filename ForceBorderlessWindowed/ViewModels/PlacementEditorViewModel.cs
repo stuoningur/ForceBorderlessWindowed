@@ -526,13 +526,9 @@ public partial class PlacementEditorViewModel : ObservableObject
                 return default;
             }
 
-            var widthFits = Width <= monitor.Width;
-            return (
-                WidthInputError is null && !widthFits ? Format(Formats.Placement_Error_WidthTooLarge, monitor.Width) : null,
-                HeightInputError is null && Height > monitor.Height ? Format(Formats.Placement_Error_HeightTooLarge, monitor.Height) : null,
-                UsesOffset && WidthInputError is null && OffsetXInputError is null && widthFits && OffsetX + Width > monitor.Width
-                    ? Format(Formats.Placement_Error_OffsetTooLarge, monitor.Width - Width)
-                    : null);
+            return PlacementFit.Errors(Width, Height, OffsetX, UsesOffset,
+                widthIsNumber: WidthInputError is null, heightIsNumber: HeightInputError is null,
+                offsetIsNumber: OffsetXInputError is null, monitor);
         }
     }
 
@@ -550,8 +546,7 @@ public partial class PlacementEditorViewModel : ObservableObject
         && (!UsesOffset || (OffsetXInputError is null && OffsetX == saved.OffsetX));
 
     /// <summary>Too large for <paramref name="monitor"/>: wider, taller, or (with an exact offset) too far right.</summary>
-    private bool DoesNotFit(MonitorBounds monitor) =>
-        Width > monitor.Width || Height > monitor.Height || (UsesOffset && OffsetX + Width > monitor.Width);
+    private bool DoesNotFit(MonitorBounds monitor) => PlacementFit.DoesNotFit(Width, Height, OffsetX, UsesOffset, monitor);
 
     /// <summary>
     /// Saved custom values that don't fit the display: the game window is shrunk to fit. Shown below the fields;
@@ -648,47 +643,12 @@ public partial class PlacementEditorViewModel : ObservableObject
             ? PlacementCalculator.CalculateAutomatic(other, SelectedAspectRatio.Ratio, KeepAspectRatio)
             : AutomaticPlacement;
 
-        var placement = Choice switch
-        {
-            PlacementChoice.UseDefault => null,
-            PlacementChoice.Custom => string.Format(CultureInfo.CurrentCulture, Formats.Placement_Summary_Custom, Width, Height, PositionText),
-            PlacementChoice.GameSize => string.Format(CultureInfo.CurrentCulture, Formats.Placement_Summary_GameSize, PositionText),
-            _ when automatic is not null =>
-                string.Format(CultureInfo.CurrentCulture, Formats.Placement_Summary_Automatic,
-                    SelectedAspectRatio.ShortLabel, automatic.Width, automatic.Height, PositionText),
-            _ => "",
-        };
+        var placement = PlacementSummary.Describe(
+            Choice, SelectedAspectRatio, automatic, Width, Height, OffsetX, EffectiveHorizontal, Vertical);
 
-        if (placement is null)
-        {
-            return DefaultEffectiveSummary;   // already includes the default's display
-        }
-
-        return SelectedDisplay is { } display
-            ? string.Format(CultureInfo.CurrentCulture, Formats.Placement_Summary_WithDisplay, placement, display.ShortLabel)
-            : placement;
-    }
-
-    /// <summary>The position part of the summary, e.g. "left", "X 100" or "centered, top".</summary>
-    private string PositionText
-    {
-        get
-        {
-            var horizontal = EffectiveHorizontal switch
-            {
-                HorizontalAnchor.Left => Strings.Placement_Position_Left,
-                HorizontalAnchor.Right => Strings.Placement_Position_Right,
-                HorizontalAnchor.Offset => Format(Formats.Placement_Position_Offset, OffsetX),
-                _ => Strings.Placement_Position_Centered,
-            };
-            var vertical = Vertical switch
-            {
-                VerticalAnchor.Top => Strings.Placement_Position_Top,
-                VerticalAnchor.Bottom => Strings.Placement_Position_Bottom,
-                _ => null,
-            };
-            return vertical is null ? horizontal : $"{horizontal}, {vertical}";   // a list, like the rest of the summary
-        }
+        return placement is null
+            ? DefaultEffectiveSummary   // already includes the default's display
+            : PlacementSummary.WithDisplay(placement, SelectedDisplay);
     }
 
     /// <summary>The default's summary as it applies to this game: on the same monitor as the preview.</summary>
@@ -710,7 +670,7 @@ public partial class PlacementEditorViewModel : ObservableObject
 
         // Keep the current choice (or the saved one on the first call) across rebuilds of the list
         var keep = SelectedDisplay is { } selected ? (selected.Target, selected.Id, selected.Name) : _savedDisplay;
-        var options = BuildOptions(displays, keep);
+        var options = PlacementDisplayOptions.Build(displays, keep);
 
         // Replacing the list makes the ComboBox clear its selection, then we select the matching new entry.
         // Neither is a choice by the user, so it must not reset the custom values (see OnSelectedDisplayChanged).
@@ -787,11 +747,11 @@ public partial class PlacementEditorViewModel : ObservableObject
     }
 
     // Typed text → the number (only if valid) and the field's error
-    partial void OnWidthTextChanged(string value) => WidthInputError = ParseField(value, minimum: 1, v => Width = v);
+    partial void OnWidthTextChanged(string value) => WidthInputError = PlacementInput.Parse(value, minimum: 1, v => Width = v);
 
-    partial void OnHeightTextChanged(string value) => HeightInputError = ParseField(value, minimum: 1, v => Height = v);
+    partial void OnHeightTextChanged(string value) => HeightInputError = PlacementInput.Parse(value, minimum: 1, v => Height = v);
 
-    partial void OnOffsetXTextChanged(string value) => OffsetXInputError = ParseField(value, minimum: 0, v => OffsetX = v);
+    partial void OnOffsetXTextChanged(string value) => OffsetXInputError = PlacementInput.Parse(value, minimum: 0, v => OffsetX = v);
 
     partial void OnWidthInputErrorChanged(string? value) => OnValidationChanged();
 
@@ -802,19 +762,19 @@ public partial class PlacementEditorViewModel : ObservableObject
     // Number set in code (loaded, or filled with the automatic values) → the field shows it
     partial void OnWidthChanged(int value)
     {
-        WidthText = SyncText(WidthText, value);
+        WidthText = PlacementInput.Sync(WidthText, value);
         OnValidationChanged();
     }
 
     partial void OnHeightChanged(int value)
     {
-        HeightText = SyncText(HeightText, value);
+        HeightText = PlacementInput.Sync(HeightText, value);
         OnValidationChanged();
     }
 
     partial void OnOffsetXChanged(int value)
     {
-        OffsetXText = SyncText(OffsetXText, value);
+        OffsetXText = PlacementInput.Sync(OffsetXText, value);
         OnValidationChanged();
     }
 
@@ -836,30 +796,6 @@ public partial class PlacementEditorViewModel : ObservableObject
         FitToDisplayCommand.NotifyCanExecuteChanged();
         ApplyPresetCommand.NotifyCanExecuteChanged();   // needs the monitor, which is set right before this
     }
-
-    /// <summary>Hands a valid number to <paramref name="apply"/>; returns the field's error, or null.</summary>
-    private static string? ParseField(string text, int minimum, Action<int> apply)
-    {
-        // long: "99999999999" is a number that's too big, not "not a number"
-        if (!long.TryParse(text, NumberStyles.Integer, CultureInfo.CurrentCulture, out var number))
-        {
-            return Strings.Placement_Error_NotANumber;
-        }
-
-        if (number < minimum || number > WindowPlacement.MaxCoordinate)
-        {
-            return string.Format(CultureInfo.CurrentCulture, Formats.Placement_Error_Range, minimum, WindowPlacement.MaxCoordinate);
-        }
-
-        apply((int)number);
-        return null;
-    }
-
-    /// <summary>Keeps the text as typed while it already means this number (e.g. " 1920"), otherwise formats it.</summary>
-    private static string SyncText(string text, int value) =>
-        int.TryParse(text, NumberStyles.Integer, CultureInfo.CurrentCulture, out var current) && current == value
-            ? text
-            : value.ToString(CultureInfo.CurrentCulture);
 
     /// <summary>Summary and preview describe the same thing, so they always change together.</summary>
     private void OnSummaryChanged()
@@ -937,7 +873,7 @@ public partial class PlacementEditorViewModel : ObservableObject
         // "The display the game is on": the settings window's monitor is only a guess, good for the preview but
         // not as a limit (moving this window to a smaller monitor would make saved values invalid). Values that
         // fit no connected display at all are still wrong; anything else the watcher fits to the game's monitor.
-        _fitMonitor = display.Target == DisplayTarget.Current ? LargestDisplay(_displays, windowMonitor)
+        _fitMonitor = display.Target == DisplayTarget.Current ? PlacementDisplayOptions.Largest(_displays, windowMonitor)
             : found ? monitor
             : null;
 
@@ -952,44 +888,6 @@ public partial class PlacementEditorViewModel : ObservableObject
             Prefill(automatic);
             _customValuesInitialized = true;
         }
-    }
-
-    /// <summary>The widest and the tallest connected display combined: the largest size any display allows.</summary>
-    private static MonitorBounds LargestDisplay(IReadOnlyList<DisplayInfo> displays, MonitorBounds fallback) =>
-        displays.Count == 0
-            ? fallback
-            : new MonitorBounds(0, 0, displays.Max(d => d.Bounds.Width), displays.Max(d => d.Bounds.Height));
-
-    private static List<DisplayOption> BuildOptions(
-        IReadOnlyList<DisplayInfo> displays, (DisplayTarget Target, string? Id, string? Name) keep)
-    {
-        var options = new List<DisplayOption>();
-
-        var primaryLabel = displays.FirstOrDefault(d => d.IsPrimary) is { } primary
-            ? string.Format(CultureInfo.CurrentCulture, Formats.Placement_Display_PrimaryOption,
-                primary.Name, primary.Bounds.Width, primary.Bounds.Height)
-            : Strings.Placement_Display_PrimaryShort;
-        options.Add(new DisplayOption(DisplayTarget.Primary, null, null, primaryLabel, Strings.Placement_Display_PrimaryShort));
-
-        options.Add(new DisplayOption(DisplayTarget.Current, null, null,
-            Strings.Placement_Display_Current, Strings.Placement_Display_CurrentShort));
-
-        foreach (var display in displays)
-        {
-            var label = string.Format(CultureInfo.CurrentCulture, Formats.Placement_Display_Option,
-                display.Number, display.Name, display.Bounds.Width, display.Bounds.Height);
-            options.Add(new DisplayOption(DisplayTarget.Specific, display.Id, display.Name, label, display.Name));
-        }
-
-        // A saved display that is unplugged right now stays selectable, so the setting isn't lost
-        if (keep.Target == DisplayTarget.Specific && !options.Any(o => o.Matches(keep.Target, keep.Id)))
-        {
-            var name = keep.Name ?? keep.Id ?? "?";
-            var label = string.Format(CultureInfo.CurrentCulture, Formats.Placement_Display_NotConnected, name);
-            options.Add(new DisplayOption(DisplayTarget.Specific, keep.Id, keep.Name, label, label));
-        }
-
-        return options;
     }
 
     /// <summary>
@@ -1022,12 +920,6 @@ public partial class PlacementEditorViewModel : ObservableObject
             }
         }
     }
-
-    private static string Format(CompositeFormat format, int width, int height, int offsetX) =>
-        string.Format(CultureInfo.CurrentCulture, format, width, height, offsetX);
-
-    private static string Format(CompositeFormat format, int value) =>
-        string.Format(CultureInfo.CurrentCulture, format, value);
 }
 
 /// <summary>A running game's window for "Show on display": the monitor it is on, and its inner size (null if unknown).</summary>
