@@ -49,7 +49,12 @@ public sealed class SafeFileWriterTests : IDisposable
         SafeFileWriter.Write(path, "new"u8);
 
         Assert.Equal("new", File.ReadAllText(path));
-        Assert.False(File.Exists(path + ".tmp"));
+
+        // As administrator the content is written in place: no temporary file is used, so a leftover one is not touched
+        if (!Environment.IsPrivilegedProcess)
+        {
+            Assert.False(File.Exists(path + ".tmp"));
+        }
     }
 
     [Fact]
