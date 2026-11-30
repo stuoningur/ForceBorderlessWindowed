@@ -4,6 +4,30 @@ Every release gets a section here before its tag is pushed: the release workflow
 and stops if the section is missing. Newest first; the heading is `## [version] - date`, with the version exactly as
 in `<Version>` of `ForceBorderlessWindowed.csproj`.
 
+## [0.11.2-beta] - 2026-11-30
+
+### Changed
+
+- Esc in a hotkey field ends recording but keeps the focus on the field, so Tab goes on from there instead of starting again at the top of the window.
+- Plain messages over the game (for example "Detection paused") use a neutral gray icon instead of your accent color, which could be red or green.
+- The settings file, the recovery journal and the saved window positions are written the same safe way: a temporary file first, then a rename. The window positions were written in place before.
+- The tray tooltip is never longer than Windows shows (127 characters); when several statuses are active, the first lines are dropped, not the end.
+
+### Fixed
+
+- A game that runs as administrator is reported as "Windows denied access" instead of "not responding" when the app runs without administrator rights.
+- A first start no longer shows "unsaved changes" right after the settings window opens.
+- The mouse lock is released again when the game window reaches past the edge of the screen.
+- As administrator, the settings file, the recovery journal and the window positions are only read after checking that they are not a link to somewhere else. The log file is closed when the app exits, so a restart as administrator can open it.
+- A `null` for the theme or another option in `settings.json` is repaired with the default instead of being treated as a damaged file.
+- After saving with the settings window still open, the saved custom sizes and the display name count as saved.
+- The pause hotkey plays its sound like the other hotkeys.
+- A failure while the theme is set up at start is reported like any other startup failure. Exiting always closes the log file and releases the mouse, and a restart that fails writes a crash file.
+- The "Open settings folder" button in the error bar no longer shares Alt+F with the "Only this exe file" option. The duplicate-filter hint mentions the window class. The tray tooltip, German wording ("randlos") and several texts were corrected.
+- Screen readers: the "Turn off" and "Reset to default" buttons of a hotkey name that hotkey, the position groups in the placement editor are labelled, and an info bar announces a change once.
+- Settings window: the two option cards on the Hotkeys tab no longer touch, a card only toggles when the click started on it, the "more actions" button is off while the list is empty, the "Add a game" dialog can't open twice, the "Saved" note respects the Windows animation setting, and message dialogs fit small screens.
+- High Contrast: the warning icon shows its exclamation mark, the placement preview draws its monitor, tabs and list items show an outline on hover, and the message over the game has no acrylic and a visible icon.
+
 ## [0.11.1-beta] - 2026-11-30
 
 ### Fixed
