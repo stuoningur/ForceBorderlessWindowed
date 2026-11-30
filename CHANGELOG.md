@@ -4,6 +4,32 @@ Every release gets a section here before its tag is pushed: the release workflow
 and stops if the section is missing. Newest first; the heading is `## [version] - date`, with the version exactly as
 in `<Version>` of `ForceBorderlessWindowed.csproj`.
 
+## [0.11.0-beta] - 2026-11-30
+
+### Added
+
+- Games can be told apart by their window class (for example `UnityWndClass`), next to the exe, the exe file and the window title. The class is a technical name the game gives its window: it stays the same while the game runs and in every language, so it also separates a launcher from the real window. There is a new optional "Window class" field in the Games tab with a "Use current class" button. Settings of older versions work as before.
+- Three global hotkeys, off until you set them on the Hotkeys tab. "Apply to all game windows now" checks every window at once and ends a pause after a game kept resetting its window. "Put the game window back or make it borderless again" works on the game in the foreground until you press it again, pause detection or the window closes. "Move the game window to the next display" moves one window for now and saves nothing. Each plays a sound and shows a message over the game.
+- Releases have a build provenance attestation: `gh attestation verify ForceBorderlessWindowed.exe --repo stuoningur/ForceBorderlessWindowed` shows that the exe was built by this repository's workflow. The repository has a security policy with private vulnerability reporting, a bug report template and a weekly CodeQL scan.
+
+### Changed
+
+- Esc in a hotkey field stops recording and leaves the hotkey as it was.
+- The hint for a game without a frame now says to look for the display mode in the game's settings and choose "Windowed", and that a game that only offers fullscreen can't be changed. The tray menu and the message of the "make the window in the foreground borderless" hotkey say to use the windowed mode too.
+- The README says that the app never connects to the internet.
+- Under the hood: the watcher, the mouse lock and taskbar hiding, and the hotkey actions can be tested without Windows, and the Games tab and the placement editor hand logic to smaller classes. The tests grew from 171 to 308.
+
+### Fixed
+
+- A game whose window title changes while it runs (for example to "Loading...") no longer gets its frame back and loses it again when a title filter is set.
+- A hidden taskbar that Explorer shows again while the game is in front is hidden again.
+- Pausing shows the taskbar again before the windows are put back, because their saved position depends on it.
+- A game whose window stalls for a moment while the app changes it is tried again later instead of making the app wait. Other games and the mouse lock no longer wait for it.
+- A message or screen preview that is replaced within a few seconds no longer leaves a timer behind that closes a window that is already closed.
+- If "Restart as administrator" fails for another reason than a cancelled UAC prompt, the app comes back without administrator rights and writes a crash file, instead of disappearing without a word.
+- A steady stream of window events, for example a game that keeps moving its window, can postpone the check for 2 seconds at most.
+- Old `crash-....txt` files in the log folder are cleaned up; the newest 10 stay.
+
 ## [0.10.2-beta] - 2026-11-27
 
 ### Changed
