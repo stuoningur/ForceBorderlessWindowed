@@ -58,6 +58,8 @@ public partial class SettingsWindow : Window
         // Recording a hotkey: pressing the current global combination must reach the field, not pause detection
         AddHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnFocusChanged), handledEventsToo: true);
         AddHandler(Keyboard.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnFocusChanged), handledEventsToo: true);
+        // Esc in a hotkey field ends recording while the field keeps the focus (see HotkeyBox)
+        AddHandler(HotkeyBox.RecordingChangedEvent, new RoutedEventHandler((_, _) => UpdateHotkeySuspension()));
         Closed += (_, _) => SetHotkeysSuspended(false);
 
         // Back in the window, e.g. after closing the program that had a hotkey: try the refused ones again
@@ -174,7 +176,7 @@ public partial class SettingsWindow : Window
     private void OnTabSwitchKey(object sender, KeyEventArgs e)
     {
         var modifiers = Keyboard.Modifiers;
-        var inHotkeyField = Keyboard.FocusedElement is HotkeyBox;
+        var inHotkeyField = Keyboard.FocusedElement is HotkeyBox { IsRecording: true };
         var step = e.Key switch
         {
             Key.Tab when modifiers == ModifierKeys.Control => 1,
@@ -317,8 +319,20 @@ public partial class SettingsWindow : Window
     }
 
     // Also when the window itself loses the focus (to another program): then the hotkeys must work again
-    private void OnFocusChanged(object sender, KeyboardFocusChangedEventArgs e) =>
-        SetHotkeysSuspended(e.NewFocus is HotkeyBox box && IsAncestorOf(box));
+    private void OnFocusChanged(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        // Moving from one field to another: the new field decides (no gap in between where the hotkeys are active)
+        if (e.RoutedEvent == Keyboard.LostKeyboardFocusEvent && e.NewFocus is HotkeyBox)
+        {
+            return;
+        }
+
+        UpdateHotkeySuspension();
+    }
+
+    /// <summary>The global hotkeys are off while a hotkey field of this window is recording, and only then.</summary>
+    private void UpdateHotkeySuspension() =>
+        SetHotkeysSuspended(Keyboard.FocusedElement is HotkeyBox { IsRecording: true } box && IsAncestorOf(box));
 
     private void SetHotkeysSuspended(bool suspended)
     {

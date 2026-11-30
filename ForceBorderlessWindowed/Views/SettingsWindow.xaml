@@ -700,7 +700,7 @@
                         <controls:SettingsCard Glyph="{Binding Glyph}" Header="{Binding Header}" Description="{Binding Description}"
                                                ToolTip="{Binding Details}"
                                                AlternateDescription="{x:Static res:Strings.Hotkeys_Box_Recording}"
-                                               IsAlternateDescriptionShown="{Binding IsKeyboardFocused, ElementName=Box}">
+                                               IsAlternateDescriptionShown="{Binding IsRecording, ElementName=Box, Mode=OneWay}">
                             <StackPanel Width="280">
                                 <!-- Field first, buttons after it (a Grid, not right-docked): tab and screen reader order.
                                      Only one of the two buttons is visible. -->
@@ -850,7 +850,8 @@
                 </StackPanel>
 
                 <StackPanel VerticalAlignment="Center">
-                    <controls:InfoBar HorizontalAlignment="Left" Padding="12,2"
+                    <!-- The bottom margin keeps it from touching the save-problem bar when both are open -->
+                    <controls:InfoBar HorizontalAlignment="Left" Padding="12,2" Margin="0,0,0,4"
                                       Message="{x:Static res:Strings.Settings_RestartRequired}"
                                       IsOpen="{Binding IsRestartRequired}">
                         <controls:InfoBar.ActionContent>

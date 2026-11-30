@@ -170,17 +170,22 @@ internal sealed class GameOverlay(ISettingsService settings) : IGameOverlay
         {
             OverlayKind.Success => ("", "SystemFillColorSuccessBrush"),
             OverlayKind.Warning => ("", "SystemFillColorCautionBrush"),
-            _ => ("", "AccentFillColorDefaultBrush"),
+            // Neutral, like the InfoBar: the accent color is the user's choice and can be red or green, which would
+            // make a plain note look like an error or a success
+            _ => ("", "SystemFillColorNeutralBrush"),
         };
 
         // Sizes: bigger than a Windows notification (14 px body text), so it reads at a glance over a game.
         // Badge: colored circle with the glyph cut into it, like the status badges in the Games list
         var circle = new FontIcon { Text = "", FontSize = 26, HorizontalAlignment = HorizontalAlignment.Center };
         circle.SetResourceReference(FrameworkElement.StyleProperty, "IconTextStyle");
-        circle.SetResourceReference(TextBlock.ForegroundProperty, colorKey);
+        // Contrast theme: Fluent's status brushes collapse into one system color and the glyph vanishes in its circle
+        // (see the InfoBar style). The text color for the circle, the window color for the glyph; the shape tells the kind.
+        var contrast = SystemParameters.HighContrast;
+        circle.SetResourceReference(TextBlock.ForegroundProperty, contrast ? SystemColors.WindowTextBrushKey : colorKey);
         var mark = new FontIcon { Text = glyph, FontSize = 26, HorizontalAlignment = HorizontalAlignment.Center };
         mark.SetResourceReference(FrameworkElement.StyleProperty, "IconTextStyle");
-        mark.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorInverseBrush");
+        mark.SetResourceReference(TextBlock.ForegroundProperty, contrast ? SystemColors.WindowBrushKey : "TextFillColorInverseBrush");
         var badge = new Grid { Width = 26, Height = 26, Margin = new Thickness(0, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center };
         badge.Children.Add(circle);
         badge.Children.Add(mark);
@@ -235,7 +240,9 @@ internal sealed class GameOverlay(ISettingsService settings) : IGameOverlay
         value = CornerRound;
         SetAttribute(hwnd, WindowCornerPreference, value);
         value = BackdropTransient;
-        if (SetAttribute(hwnd, SystemBackdropType, value))
+
+        // Contrast theme: no acrylic, the system's own window color instead (transparency would lower the contrast)
+        if (!SystemParameters.HighContrast && SetAttribute(hwnd, SystemBackdropType, value))
         {
             // The backdrop shows through where WPF draws nothing: transparent window and render target,
             // and DWM's frame extended over the whole window

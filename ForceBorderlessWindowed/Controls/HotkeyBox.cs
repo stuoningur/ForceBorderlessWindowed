@@ -11,9 +11,11 @@ namespace ForceBorderlessWindowed.Controls;
 /// <summary>
 /// Records a key combination: focus it, press e.g. Ctrl+Alt+P, and it shows "Ctrl + Alt + P".
 /// A read-only TextBox underneath, so it looks like the other fields and screen readers read the
-/// combination as its value. Tab and Shift+Tab still move the focus on. Esc stops recording: the focus leaves the
-/// field (the window then switches the global hotkeys on again) and the hotkey stays as it was. It doesn't close
+/// combination as its value. Tab and Shift+Tab still move the focus on. Esc stops recording (<see cref="IsRecording"/>
+/// is false, the window then switches the global hotkeys on again) and the hotkey stays as it was. The focus stays
+/// where it is, so Tab goes on from this field instead of starting over at the top of the window. It doesn't close
 /// the window, so a stray Esc doesn't throw the window's edits away; a second Esc does what it does anywhere else.
+/// Recording starts again when the field gets the focus or is clicked.
 /// Needs an explicit style (BasedOn the TextBox style): implicit styles only apply to their exact type.
 /// </summary>
 public class HotkeyBox : TextBox
@@ -21,6 +23,39 @@ public class HotkeyBox : TextBox
     public static readonly DependencyProperty HotkeyProperty = DependencyProperty.Register(
         nameof(Hotkey), typeof(Hotkey), typeof(HotkeyBox),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnHotkeyChanged));
+
+    private static readonly DependencyPropertyKey IsRecordingPropertyKey = DependencyProperty.RegisterReadOnly(
+        nameof(IsRecording), typeof(bool), typeof(HotkeyBox),
+        new PropertyMetadata(false, (d, _) => ((HotkeyBox)d).OnIsRecordingChanged()));
+
+    public static readonly DependencyProperty IsRecordingProperty = IsRecordingPropertyKey.DependencyProperty;
+
+    /// <summary>Raised when recording starts or stops while the field keeps the focus (not when the focus moves away).</summary>
+    public static readonly RoutedEvent RecordingChangedEvent = EventManager.RegisterRoutedEvent(
+        nameof(RecordingChanged), RoutingStrategy.Bubble, typeof(RoutedEventHandler), typeof(HotkeyBox));
+
+    public event RoutedEventHandler RecordingChanged
+    {
+        add => AddHandler(RecordingChangedEvent, value);
+        remove => RemoveHandler(RecordingChangedEvent, value);
+    }
+
+    /// <summary>
+    /// The field takes the pressed keys as the hotkey: true while it has the focus, until Esc. Not the same as the
+    /// focus, so Esc can end recording without the focus jumping to the window.
+    /// </summary>
+    public bool IsRecording => (bool)GetValue(IsRecordingProperty);
+
+    /// <summary>True while the focus leaves: the change of <see cref="IsRecording"/> is then part of the focus change.</summary>
+    private bool _focusLeaving;
+
+    private void OnIsRecordingChanged()
+    {
+        if (!_focusLeaving)
+        {
+            RaiseEvent(new RoutedEventArgs(RecordingChangedEvent, this));
+        }
+    }
 
     public HotkeyBox()
     {
@@ -56,6 +91,13 @@ public class HotkeyBox : TextBox
         };
         var modifiers = Keyboard.Modifiers;
 
+        // Not recording (after Esc): a normal read-only field, every key does what it does anywhere else
+        if (!IsRecording)
+        {
+            base.OnPreviewKeyDown(e);
+            return;
+        }
+
         // Keyboard navigation keeps working
         if (key == Key.Tab && (modifiers & ~ModifierKeys.Shift) == 0)
         {
@@ -69,7 +111,7 @@ public class HotkeyBox : TextBox
         // Esc: stop recording, see summary. Modifiers alone: wait for the actual key.
         if (key == Key.Escape && modifiers == ModifierKeys.None)
         {
-            Keyboard.ClearFocus();
+            SetValue(IsRecordingPropertyKey, false);
             return;
         }
 
@@ -94,6 +136,32 @@ public class HotkeyBox : TextBox
     protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
     {
         base.OnGotKeyboardFocus(e);
+        SetValue(IsRecordingPropertyKey, true);
         SelectAll();   // "press a combination to replace this", like a selected text field
+    }
+
+    protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    {
+        base.OnLostKeyboardFocus(e);
+        _focusLeaving = true;
+        try
+        {
+            SetValue(IsRecordingPropertyKey, false);
+        }
+        finally
+        {
+            _focusLeaving = false;
+        }
+    }
+
+    // Clicking the field again after Esc: it is focused already, so no focus event starts recording
+    protected override void OnPreviewMouseLeftButtonDown(MouseButtonEventArgs e)
+    {
+        base.OnPreviewMouseLeftButtonDown(e);
+        if (IsKeyboardFocused && !IsRecording)
+        {
+            SetValue(IsRecordingPropertyKey, true);
+            SelectAll();
+        }
     }
 }
