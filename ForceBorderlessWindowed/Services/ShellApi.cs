@@ -53,8 +53,14 @@ internal interface IShellApi
     /// <summary>Posts the request (never waits for the program that owns the window).</summary>
     void HideAsync(HWND window);
 
-    /// <summary>Shows without activating, so the window the user switched to keeps the focus. Posts the request.</summary>
-    void ShowAsync(HWND window);
+    /// <summary>
+    /// Shows without activating, so the window the user switched to keeps the focus. Posts the request; false if
+    /// Windows refused to post it.
+    /// </summary>
+    bool ShowAsync(HWND window);
+
+    /// <summary>False once the window is gone (Explorer restarted: its taskbars have new handles).</summary>
+    bool Exists(HWND window);
 }
 
 /// <summary>
@@ -114,7 +120,9 @@ internal sealed class Win32ShellApi : IShellApi
     // The taskbar belongs to Explorer: ShowWindowAsync only posts the request, so a hanging Explorer can't block the watcher thread.
     public void HideAsync(HWND window) => PInvoke.ShowWindowAsync(window, SHOW_WINDOW_CMD.SW_HIDE);
 
-    public void ShowAsync(HWND window) => PInvoke.ShowWindowAsync(window, SHOW_WINDOW_CMD.SW_SHOWNA);
+    public bool ShowAsync(HWND window) => PInvoke.ShowWindowAsync(window, SHOW_WINDOW_CMD.SW_SHOWNA);
+
+    public bool Exists(HWND window) => PInvoke.IsWindow(window);
 
     /// <summary>The main taskbar plus one "secondary" taskbar per additional display (if enabled).</summary>
     public static List<HWND> FindTaskbars()

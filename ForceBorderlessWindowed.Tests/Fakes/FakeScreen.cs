@@ -73,11 +73,22 @@ internal sealed class FakeScreen : IShellApi
         Visible.Remove(window);
     }
 
-    public void ShowAsync(HWND window)
+    /// <summary>Windows refuses to post the show request.</summary>
+    public bool ShowRefused { get; set; }
+
+    public bool ShowAsync(HWND window)
     {
         Requests.Add(("show", window));
+        if (ShowRefused)
+        {
+            return false;
+        }
+
         Visible.Add(window);
+        return true;
     }
+
+    public bool Exists(HWND window) => Taskbars.Contains(window);
 }
 
 internal sealed class FakeStateStore : IEffectsStateStore

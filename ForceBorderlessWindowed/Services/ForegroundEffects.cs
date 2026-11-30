@@ -273,23 +273,23 @@ internal sealed class ForegroundEffects : IForegroundEffects
             else if (!onGameMonitor && hiddenByUs)
             {
                 // The game moved to another display
-                _api.ShowAsync(taskbar);
-                _hiddenTaskbars.Remove(taskbar);
+                if (TryShow(taskbar))
+                {
+                    _hiddenTaskbars.Remove(taskbar);
+                }
             }
         }
     }
 
     private void ShowHiddenTaskbars()
     {
-        foreach (var taskbar in _hiddenTaskbars)
-        {
-            // Shown without activating, so the window the user switched to keeps the focus.
-            // Harmless if Explorer was restarted meanwhile and the handle is gone.
-            _api.ShowAsync(taskbar);
-        }
-
-        _hiddenTaskbars.Clear();
+        // Shown without activating, so the window the user switched to keeps the focus. One that Windows refused to
+        // post the request for stays recorded and is tried again with the next update.
+        _hiddenTaskbars.RemoveAll(TryShow);
     }
+
+    /// <returns>True when there is nothing left to do for the taskbar: shown, or gone (Explorer restarted).</returns>
+    private bool TryShow(HWND taskbar) => _api.ShowAsync(taskbar) || !_api.Exists(taskbar);
 
     /// <summary>Writes what is applied to the registry, or removes the key when nothing is.</summary>
     private void RecordState()

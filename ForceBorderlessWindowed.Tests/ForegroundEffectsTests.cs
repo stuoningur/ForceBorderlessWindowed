@@ -154,6 +154,34 @@ public class ForegroundEffectsTests
     }
 
     [Fact]
+    public void Taskbar_WhoseShowRequestWasRefused_StaysRecorded_AndIsShownOnTheNextUpdate()
+    {
+        Foreground(hideTaskbar: true);
+        _shell.ShowRefused = true;
+
+        NoGame();
+        Assert.True(_effects.IsActive);   // still ours: the next update tries again
+
+        _shell.ShowRefused = false;
+        NoGame();
+
+        Assert.Contains(Taskbar1, _shell.Visible);
+        Assert.False(_effects.IsActive);
+    }
+
+    [Fact]
+    public void Taskbar_ThatIsGone_IsNotKeptForRetry()
+    {
+        Foreground(hideTaskbar: true);
+        _shell.ShowRefused = true;
+        _shell.Taskbars.Remove(Taskbar1);   // Explorer restarted
+
+        NoGame();
+
+        Assert.False(_effects.IsActive);
+    }
+
+    [Fact]
     public void Taskbar_ThatExplorerShowsAgain_IsHiddenAgain_OnTheNextCheck()
     {
         Foreground(hideTaskbar: true);
