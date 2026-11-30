@@ -311,6 +311,13 @@
                         <Trigger Property="Content" Value="{x:Null}">
                             <Setter TargetName="ExtraContent" Property="Visibility" Value="Collapsed" />
                         </Trigger>
+                        <!-- Contrast theme: Fluent's status brushes all collapse into the same system color, so the
+                             glyph vanished in its own circle. Circle in the text color, glyph in the window color;
+                             the shape of the glyph still carries the severity. Last, so it wins over the severity triggers. -->
+                        <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True">
+                            <Setter TargetName="IconBackground" Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+                            <Setter TargetName="IconGlyph" Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
+                        </DataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -506,6 +513,18 @@
         <Setter Property="WindowBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
         <Setter Property="OverflowBrush" Value="{DynamicResource SystemFillColorCautionBrush}" />
         <Setter Property="TextBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Style.Triggers>
+            <!-- Contrast theme: Fluent's fills collapse into the page color, which left only the window rectangle.
+                 Monitor in the text color around a screen in the window color, the same pair every contrast theme has. -->
+            <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True">
+                <Setter Property="BezelBrush" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+                <Setter Property="ScreenBrush" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
+                <Setter Property="TaskbarBrush" Value="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+                <Setter Property="WindowBrush" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
+                <Setter Property="OverflowBrush" Value="{DynamicResource {x:Static SystemColors.HotTrackBrushKey}}" />
+                <Setter Property="TextBrush" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
+            </DataTrigger>
+        </Style.Triggers>
     </Style>
 
     <!-- Grey tile with a generic game glyph, only while the game has no icon of its own.

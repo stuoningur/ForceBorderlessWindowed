@@ -6,6 +6,7 @@
         xmlns:vm="clr-namespace:ForceBorderlessWindowed.ViewModels"
         xmlns:views="clr-namespace:ForceBorderlessWindowed.Views"
         xmlns:controls="clr-namespace:ForceBorderlessWindowed.Controls"
+        xmlns:models="clr-namespace:ForceBorderlessWindowed.Models"
         xmlns:res="clr-namespace:ForceBorderlessWindowed.Resources"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}"
@@ -323,15 +324,15 @@
                                                 <Setter TargetName="IconArea" Property="Opacity" Value="0.45" />
                                                 <Setter TargetName="TitleText" Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
                                             </DataTrigger>
-                                            <DataTrigger Binding="{Binding StatusSeverity}" Value="{x:Static controls:InfoBarSeverity.Success}">
+                                            <DataTrigger Binding="{Binding StatusSeverity}" Value="{x:Static models:InfoBarSeverity.Success}">
                                                 <Setter TargetName="BadgeBackground" Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
                                                 <Setter TargetName="BadgeGlyph" Property="Text" Value="&#xF13E;" />
                                             </DataTrigger>
-                                            <DataTrigger Binding="{Binding StatusSeverity}" Value="{x:Static controls:InfoBarSeverity.Warning}">
+                                            <DataTrigger Binding="{Binding StatusSeverity}" Value="{x:Static models:InfoBarSeverity.Warning}">
                                                 <Setter TargetName="BadgeBackground" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
                                                 <Setter TargetName="BadgeGlyph" Property="Text" Value="&#xF13C;" />
                                             </DataTrigger>
-                                            <DataTrigger Binding="{Binding StatusSeverity}" Value="{x:Static controls:InfoBarSeverity.Error}">
+                                            <DataTrigger Binding="{Binding StatusSeverity}" Value="{x:Static models:InfoBarSeverity.Error}">
                                                 <Setter TargetName="BadgeBackground" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
                                                 <Setter TargetName="BadgeGlyph" Property="Text" Value="&#xF13D;" />
                                             </DataTrigger>
@@ -363,6 +364,16 @@
                             <Button x:Name="MoreActionsButton" MinWidth="0" Padding="9,6" Margin="0,0,0,8" Click="OnMoreActionsClick"
                                     ToolTip="{x:Static res:Strings.Games_MoreActions}"
                                     AutomationProperties.Name="{x:Static res:Strings.Games_MoreActions}">
+                                <!-- Its only action needs games: with an empty list the menu would just show a disabled item -->
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsEmpty}" Value="True">
+                                                <Setter Property="IsEnabled" Value="False" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
                                 <Button.ContextMenu>
                                     <!-- Takes the button's DataContext (the Games ViewModel), like any ContextMenu set on an element -->
                                     <ContextMenu>
@@ -746,7 +757,7 @@
                             <!-- What the in-use check can't see, and that the hotkey takes the keys away from the game -->
                             <TextBlock Margin="0,8,0,0" Style="{StaticResource SecondaryTextStyle}" TextWrapping="Wrap"
                                        Text="{x:Static res:Strings.Hotkeys_Section_Global_Limits}" />
-                            <controls:SettingsCard Margin="0,8,0,0" Glyph="&#xE8BD;"
+                            <controls:SettingsCard Margin="0,8,0,4" Glyph="&#xE8BD;"
                                                    Header="{x:Static res:Strings.Hotkeys_ShowMessages}"
                                                    Description="{x:Static res:Strings.Hotkeys_ShowMessages_Description}">
                                 <CheckBox MinWidth="0" Padding="0" IsChecked="{Binding ShowMessages}" />
@@ -789,8 +800,13 @@
                             <StackPanel.Style>
                                 <Style TargetType="StackPanel">
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsSavedConfirmationVisible}" Value="True">
-                                            <DataTrigger.EnterActions>
+                                        <!-- Only with animations on in Windows (Settings > Accessibility > Visual effects): otherwise it just appears -->
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding IsSavedConfirmationVisible}" Value="True" />
+                                                <Condition Binding="{Binding Path=(SystemParameters.ClientAreaAnimation)}" Value="True" />
+                                            </MultiDataTrigger.Conditions>
+                                            <MultiDataTrigger.EnterActions>
                                                 <BeginStoryboard x:Name="SavedConfirmationFade">
                                                     <Storyboard>
                                                         <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity">
@@ -801,11 +817,11 @@
                                                         </DoubleAnimationUsingKeyFrames>
                                                     </Storyboard>
                                                 </BeginStoryboard>
-                                            </DataTrigger.EnterActions>
-                                            <DataTrigger.ExitActions>
+                                            </MultiDataTrigger.EnterActions>
+                                            <MultiDataTrigger.ExitActions>
                                                 <RemoveStoryboard BeginStoryboardName="SavedConfirmationFade" />
-                                            </DataTrigger.ExitActions>
-                                        </DataTrigger>
+                                            </MultiDataTrigger.ExitActions>
+                                        </MultiDataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </StackPanel.Style>

@@ -50,7 +50,6 @@ public partial class App : Application, IAppShell
         builder.Services.AddSingleton<IForegroundEffects>(_ => new ForegroundEffects());
         builder.Services.AddSingleton<GameWindowWatcher>();
         builder.Services.AddSingleton<IGameStatusProvider>(sp => sp.GetRequiredService<GameWindowWatcher>());
-        builder.Services.AddSingleton<IOneOffWindows>(sp => sp.GetRequiredService<GameWindowWatcher>());
         builder.Services.AddSingleton<IGameWindowCommands>(sp => sp.GetRequiredService<GameWindowWatcher>());
         builder.Services.AddSingleton<IScreenPreview, ScreenPreviewOverlay>();
         builder.Services.AddSingleton<IGameOverlay, GameOverlay>();

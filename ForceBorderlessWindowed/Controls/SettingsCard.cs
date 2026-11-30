@@ -113,12 +113,30 @@ public class SettingsCard : ContentControl
         }
     }
 
+    /// <summary>The button went down on this card: only then its release is a click (not a drag that ended here).</summary>
+    private bool _pressedHere;
+
+    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+    {
+        base.OnMouseLeftButtonDown(e);
+        _pressedHere = true;
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        _pressedHere = false;
+    }
+
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonUp(e);
 
+        var wasPressedHere = _pressedHere;
+        _pressedHere = false;
+
         // Clicks on the CheckBox itself are handled by the CheckBox
-        if (e.Handled || Content is not ToggleButton toggle || !toggle.IsEnabled || IsInside(e.OriginalSource, toggle))
+        if (!wasPressedHere || e.Handled || Content is not ToggleButton toggle || !toggle.IsEnabled || IsInside(e.OriginalSource, toggle))
         {
             return;
         }

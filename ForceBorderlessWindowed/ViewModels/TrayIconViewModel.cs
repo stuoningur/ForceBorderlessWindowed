@@ -232,8 +232,7 @@ public partial class TrayIconViewModel : ObservableObject
             var waiting = statuses.Count(s => s == GameWindowStatus.NotResponding);
             // A game without a frame of its own (fullscreen or its own borderless mode) is left alone on purpose, and one
             // that isn't responding is usually loading: no problem
-            var problems = statuses.Count(s => s is not (GameWindowStatus.Borderless or GameWindowStatus.NoFrame
-                or GameWindowStatus.NotResponding));
+            var problems = statuses.Count(s => s.IsProblem());
 
             var lines = new List<string>(4);
             if (borderless > 0)
@@ -319,8 +318,7 @@ public partial class TrayIconViewModel : ObservableObject
         {
             var statuses = _statusProvider.GetStatuses();
             return _settings.Current.Games
-                .Where(g => statuses.TryGetValue(g.Id, out var s)
-                    && s is GameWindowStatus.FightPaused or GameWindowStatus.Failed or GameWindowStatus.AccessDenied)
+                .Where(g => statuses.TryGetValue(g.Id, out var s) && s.IsProblem())
                 .Select(g => (Guid?)g.Id)
                 .FirstOrDefault();
         }

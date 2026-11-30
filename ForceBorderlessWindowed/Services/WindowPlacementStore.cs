@@ -112,8 +112,8 @@ internal sealed partial class WindowPlacementStore : IWindowPlacementStore
         try
         {
             // Creates the folder too; as administrator through no junction, even one created after the check above
-            using var stream = ElevatedWriteGuard.OpenForWrite(_filePath);
-            JsonSerializer.Serialize(stream, _placements, SettingsJsonContext.Default.DictionaryStringSavedWindowPlacement);
+            SafeFileWriter.Write(_filePath,
+                JsonSerializer.SerializeToUtf8Bytes(_placements, SettingsJsonContext.Default.DictionaryStringSavedWindowPlacement));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

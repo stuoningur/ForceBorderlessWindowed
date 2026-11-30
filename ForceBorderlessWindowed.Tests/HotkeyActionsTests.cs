@@ -39,7 +39,7 @@ public class HotkeyActionsTests
     }
 
     /// <summary>The watcher's commands, answering at once with what a test says.</summary>
-    private sealed class FakeCommands : IOneOffWindows, IGameWindowCommands
+    private sealed class FakeCommands : IGameWindowCommands
     {
         public OneOffResult OneOff { get; set; } = OneOffResult.Added;
 
@@ -98,7 +98,7 @@ public class HotkeyActionsTests
     public HotkeyActionsTests() => _actions = Build(_settings);
 
     private HotkeyActions Build(ISettingsService settings) =>
-        new(settings, new NoIcons(), _commands, _commands, _overlay, _sounds, _foreground, NullLogger<HotkeyActions>.Instance);
+        new(settings, new NoIcons(), _commands, _overlay, _sounds, _foreground, NullLogger<HotkeyActions>.Instance);
 
     private void Use(AppSettings settings)
     {

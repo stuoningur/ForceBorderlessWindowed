@@ -554,25 +554,41 @@ public partial class SettingsWindow : Window
     /// "Add a game": the running programs' windows to pick from, plus a file dialog or typing it in by hand.
     /// The adding itself stays with the ViewModel.
     /// </summary>
+    /// <summary>True from the click until the dialog is closed: a double click (or Enter held down) must not open two.</summary>
+    private bool _addGameBusy;
+
     private async void OnAddGameClick(object sender, RoutedEventArgs e)
     {
-        // Up to date when the dialog opens: a game started a moment ago should be in it. While it is open, the
-        // 3-second refresh keeps it current.
-        var games = _viewModel.Games;
-        await games.RefreshRunningAsync();
-
-        var (choice, item) = AddGameDialog.Show(this, games);
-        switch (choice)
+        if (_addGameBusy)
         {
-            case AddGameChoice.RunningProgram when item is not null:
-                games.AddRunningCommand.Execute(item);
-                break;
-            case AddGameChoice.FromFile:
-                AddFromFile();
-                break;
-            case AddGameChoice.Manually:
-                AddManually();
-                break;
+            return;
+        }
+
+        _addGameBusy = true;
+        try
+        {
+            // Up to date when the dialog opens: a game started a moment ago should be in it. While it is open, the
+            // 3-second refresh keeps it current.
+            var games = _viewModel.Games;
+            await games.RefreshRunningAsync();
+
+            var (choice, item) = AddGameDialog.Show(this, games);
+            switch (choice)
+            {
+                case AddGameChoice.RunningProgram when item is not null:
+                    games.AddRunningCommand.Execute(item);
+                    break;
+                case AddGameChoice.FromFile:
+                    AddFromFile();
+                    break;
+                case AddGameChoice.Manually:
+                    AddManually();
+                    break;
+            }
+        }
+        finally
+        {
+            _addGameBusy = false;
         }
     }
 

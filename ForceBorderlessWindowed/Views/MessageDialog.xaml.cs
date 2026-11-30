@@ -75,7 +75,8 @@ public partial class MessageDialog : Window
         {
             // Wide enough for the usual 80-character lines; the text to read, not a side note, so primary color
             dialog.Width = 680;
-            dialog.DetailsText.MaxHeight = 420;
+            // Not taller than the screen has room for next to the title and the buttons (small screens, high scaling)
+            dialog.DetailsText.MaxHeight = Math.Max(120, Math.Min(420, SystemParameters.WorkArea.Height - 240));
             dialog.DetailsText.SetResourceReference(Control.ForegroundProperty, "TextFillColorPrimaryBrush");
         }
 
@@ -86,7 +87,8 @@ public partial class MessageDialog : Window
             AutomationProperties.SetLabeledBy(dialog.DetailsText, dialog.TitleText);
         }
 
-        if (owner is { IsVisible: true })
+        // A minimized owner has no usable position (the dialog would open at its minimized stub, off screen)
+        if (owner is { IsVisible: true, WindowState: not WindowState.Minimized })
         {
             dialog.Owner = owner;
         }

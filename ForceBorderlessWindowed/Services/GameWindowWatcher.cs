@@ -25,7 +25,7 @@ internal sealed partial class GameWindowWatcher(
     WindowTracker tracker,
     IForegroundEffects foregroundEffects,
     ILogger<GameWindowWatcher> logger,
-    TimeSpan? pollInterval = null) : IHostedService, IGameStatusProvider, IOneOffWindows, IGameWindowCommands
+    TimeSpan? pollInterval = null) : IHostedService, IGameStatusProvider, IGameWindowCommands
 {
     /// <summary>Safety net only: the window events normally trigger a check much earlier.</summary>
     private static readonly TimeSpan DefaultPollInterval = TimeSpan.FromSeconds(5);

@@ -24,16 +24,3 @@ public enum OneOffResult
     /// <summary>The change or the restore failed for another reason; details in the log.</summary>
     Failed,
 }
-
-/// <summary>
-/// Windows made borderless just once with a hotkey, without adding their program to the games (see
-/// <see cref="Models.HotkeyAction.ApplyToForeground"/>). Implemented by the watcher.
-/// </summary>
-public interface IOneOffWindows
-{
-    /// <summary>
-    /// Makes the window borderless, or puts it back if it already is one. Any thread; the work happens on the watcher
-    /// thread, and <paramref name="done"/> is called there with the result.
-    /// </summary>
-    void ToggleOneOff(nint windowHandle, Action<OneOffResult> done);
-}

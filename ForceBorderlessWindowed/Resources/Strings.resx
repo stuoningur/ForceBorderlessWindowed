@@ -202,7 +202,7 @@
     <value>Global hotkeys</value>
   </data>
   <data name="Hotkeys_Section_Global_Description" xml:space="preserve">
-    <value>Work in any program, also while you're playing. Off until you set one.</value>
+    <value>Work in any program, even while you're playing. Off until you set one.</value>
   </data>
   <data name="Hotkeys_Section_Window" xml:space="preserve">
     <value>Settings window</value>
@@ -1045,7 +1045,7 @@
     <value>Apply to all game windows now</value>
   </data>
   <data name="Hotkeys_ReapplyNow_Description" xml:space="preserve">
-    <value>Checks every game window right away, also when a game keeps resetting its window and the app is waiting a moment.</value>
+    <value>Checks every game window right away, even when a game keeps resetting its window and the app is waiting a moment.</value>
   </data>
   <data name="Hotkeys_ToggleForegroundGame" xml:space="preserve">
     <value>Put the game window back or make it borderless again</value>

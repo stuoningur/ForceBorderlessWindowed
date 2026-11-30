@@ -59,12 +59,18 @@ public enum MoveDisplayResult
 public readonly record struct MoveDisplayOutcome(MoveDisplayResult Result, int DisplayNumber = 0);
 
 /// <summary>
-/// Commands on the game windows that hotkeys trigger (see <see cref="Models.HotkeyAction"/>), next to
-/// <see cref="IOneOffWindows"/>. Implemented by the watcher. Any thread; the work happens on the watcher thread, and
+/// Commands on the game windows that hotkeys trigger (see <see cref="Models.HotkeyAction"/>). Implemented by the watcher. Any thread; the work happens on the watcher thread, and
 /// the callback is called there with the result.
 /// </summary>
 public interface IGameWindowCommands
 {
+    /// <summary>
+    /// Makes a window borderless just once, without adding its program to the games (see
+    /// <see cref="Models.HotkeyAction.ApplyToForeground"/>), or puts it back if it already is one. The work happens on
+    /// the watcher thread, and <paramref name="done"/> is called there with the result.
+    /// </summary>
+    void ToggleOneOff(nint windowHandle, Action<OneOffResult> done);
+
     /// <summary>Checks every game window right away and starts over after a fight pause.</summary>
     void ReapplyNow(Action<ReapplyResult> done);
 

@@ -4,7 +4,6 @@ using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using ForceBorderlessWindowed.Controls;
 using ForceBorderlessWindowed.Models;
 using ForceBorderlessWindowed.Resources;
 using ForceBorderlessWindowed.Services;

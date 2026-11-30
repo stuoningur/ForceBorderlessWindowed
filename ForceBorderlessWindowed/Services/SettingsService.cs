@@ -72,34 +72,9 @@ internal sealed partial class SettingsService : ISettingsService
 
         _backupMissing = false;
 
-        if (Environment.IsPrivilegedProcess)
-        {
-            // As administrator: written in place, the folder and file created without following any junction
-            // (see ElevatedWriteGuard). The temp file + move below can't be done that way (the move looks up the
-            // target path again). Trade-off: a crash in the middle of this write leaves a broken file, and the next
-            // start uses the defaults.
-            using var stream = ElevatedWriteGuard.OpenForWrite(_filePath);
-            JsonSerializer.Serialize(stream, settings, SettingsJsonContext.Default.AppSettings);
-            stream.Flush(flushToDisk: true);
-        }
-        else
-        {
-            // Temp file + move: settings.json is always either the old or the new version, never half written.
-            // CreateNew: a fresh file, never one someone else has prepared under that name
-            Directory.CreateDirectory(SettingsFolder);
-            var tempPath = _filePath + ".tmp";
-            File.Delete(tempPath);
-            using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write))
-            {
-                JsonSerializer.Serialize(stream, settings, SettingsJsonContext.Default.AppSettings);
-
-                // On disk before the move: otherwise a power cut right after it can leave an empty settings.json
-                // under the new name (the rename is journaled, the content may not be written yet)
-                stream.Flush(flushToDisk: true);
-            }
-
-            File.Move(tempPath, _filePath, overwrite: true);
-        }
+        // Built in memory first: as administrator the file is emptied when it is opened, and a settings object that
+        // fails to serialize must not leave it empty
+        SafeFileWriter.Write(_filePath, JsonSerializer.SerializeToUtf8Bytes(settings, SettingsJsonContext.Default.AppSettings));
 
         Current = settings;
         LogSaved();

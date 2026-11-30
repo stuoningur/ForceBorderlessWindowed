@@ -24,3 +24,14 @@ public enum GameWindowStatus
     /// <summary>The game runs as administrator, Windows doesn't let us change its window.</summary>
     AccessDenied,
 }
+
+public static class GameWindowStatusExtensions
+{
+    /// <summary>
+    /// Something the user may have to act on: the game keeps resetting its window, a change failed, or access is denied.
+    /// Not a problem: borderless, a window left alone on purpose (no frame), and a game that is only busy loading.
+    /// One definition for the tray tooltip, the "Show details" entry and the badge.
+    /// </summary>
+    public static bool IsProblem(this GameWindowStatus status) =>
+        status is GameWindowStatus.FightPaused or GameWindowStatus.Failed or GameWindowStatus.AccessDenied;
+}

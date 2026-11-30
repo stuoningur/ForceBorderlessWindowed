@@ -89,7 +89,6 @@ internal sealed partial class ForegroundProgramFinder(ILogger<ForegroundProgramF
 internal sealed partial class HotkeyActions(
     ISettingsService settings,
     IGameIconService icons,
-    IOneOffWindows oneOffWindows,
     IGameWindowCommands gameWindows,
     IGameOverlay overlay,
     IHotkeySounds sounds,
@@ -148,7 +147,7 @@ internal sealed partial class HotkeyActions(
         }
 
         var name = GameNames.GetFriendlyName(program.ExecutablePath) ?? program.ExecutableName;
-        oneOffWindows.ToggleOneOff(window, result =>
+        gameWindows.ToggleOneOff(window, result =>
         {
             LogOneOff(program.ExecutableName, result);
             var (message, kind) = result switch

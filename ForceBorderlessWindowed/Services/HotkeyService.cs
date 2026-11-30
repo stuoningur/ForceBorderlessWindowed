@@ -26,9 +26,8 @@ internal sealed partial class HotkeyService(
     HotkeyActions actions,
     ILogger<HotkeyService> logger) : IHotkeyService, IDisposable
 {
-    private static readonly HotkeyAction[] GlobalActions =
-        [HotkeyAction.TogglePause, HotkeyAction.AddForegroundGame, HotkeyAction.ApplyToForeground,
-         HotkeyAction.ReapplyNow, HotkeyAction.ToggleForegroundGame, HotkeyAction.MoveToNextDisplay];
+    /// <summary>Derived from <see cref="HotkeySettings.IsGlobal"/>: a new global action needs no second list to update.</summary>
+    private static readonly HotkeyAction[] GlobalActions = [.. Enum.GetValues<HotkeyAction>().Where(HotkeySettings.IsGlobal)];
 
     /// <summary>
     /// Hotkey id for <see cref="IsAvailable"/>: the last one an app may use (0x0000–0xBFFF), far from the

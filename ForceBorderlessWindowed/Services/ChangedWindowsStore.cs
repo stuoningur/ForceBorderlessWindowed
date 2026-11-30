@@ -130,30 +130,7 @@ internal sealed partial class ChangedWindowsStore : IChangedWindowsStore
 
         try
         {
-            if (Environment.IsPrivilegedProcess)
-            {
-                // Never File.Delete or move: as administrator anything by path would follow a junction, the guard only
-                // opens files. The guard creates the folder too, and refuses any junction or link on the way.
-                // Trade-off: a crash during this single write leaves a broken file (counted as empty at the next start).
-                using var stream = ElevatedWriteGuard.OpenForWrite(_filePath);
-                stream.Write(content);
-                stream.Flush(flushToDisk: true);
-            }
-            else
-            {
-                // Temp file + move: the file is always either the old or the new list, never half written
-                // (same as settings.json). CreateNew: a fresh file, never one someone else has prepared under that name.
-                Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);
-                var tempPath = _filePath + ".tmp";
-                File.Delete(tempPath);
-                using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write))
-                {
-                    stream.Write(content);
-                    stream.Flush(flushToDisk: true);
-                }
-
-                File.Move(tempPath, _filePath, overwrite: true);
-            }
+            SafeFileWriter.Write(_filePath, content);
 
             _writeFailureLogged = false;
             return true;

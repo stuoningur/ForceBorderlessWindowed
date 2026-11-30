@@ -1046,7 +1046,7 @@
     <value>Spielfenster zurücksetzen oder wieder randlos machen</value>
   </data>
   <data name="Hotkeys_ToggleForegroundGame_Description" xml:space="preserve">
-    <value>Für das Spiel im Vordergrund, bis du es erneut drückst. Es wird nichts gespeichert.</value>
+    <value>Für das Spiel im Vordergrund, bis du das Tastenkürzel erneut drückst. Es wird nichts gespeichert.</value>
   </data>
   <data name="Hotkeys_ToggleForegroundGame_Details" xml:space="preserve">
     <value>Das Fenster bekommt seinen Rahmen und seine alte Position zurück und bleibt unverändert, bis du das Tastenkürzel erneut drückst, die Erkennung pausiert wird oder das Fenster geschlossen wird.</value>
@@ -1055,10 +1055,10 @@
     <value>Spielfenster auf den nächsten Bildschirm verschieben</value>
   </data>
   <data name="Hotkeys_MoveToNextDisplay_Description" xml:space="preserve">
-    <value>Für das Spiel im Vordergrund, mit jedem Druck auf den nächsten Bildschirm. Es wird nichts gespeichert.</value>
+    <value>Für das Spiel im Vordergrund, bei jedem Drücken auf den nächsten Bildschirm. Es wird nichts gespeichert.</value>
   </data>
   <data name="Hotkeys_MoveToNextDisplay_Details" xml:space="preserve">
-    <value>Die Platzierung des Spiels bleibt wie sie ist, nur der Bildschirm ändert sich, bis das Fenster zurückgesetzt oder geschlossen wird. Um einen Bildschirm zu speichern, wähle ihn in der Platzierung des Spiels.</value>
+    <value>Die Platzierung des Spiels bleibt, wie sie ist, nur der Bildschirm ändert sich, bis das Fenster zurückgesetzt oder geschlossen wird. Um einen Bildschirm zu speichern, wähle ihn in der Platzierung des Spiels.</value>
   </data>
   <data name="Games_WindowClass" xml:space="preserve">
     <value>Fensterk_lasse (optional)</value>

@@ -274,34 +274,50 @@ internal sealed class SingleInstance : IDisposable
     /// </summary>
     private static (int ProcessId, string ExePath)? FindRunningInstance()
     {
-        using var self = Process.GetCurrentProcess();
         (int, string)? found = null;
 
-        foreach (var name in new[] { self.ProcessName, AppInfo.AssemblyName }.Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var other in OtherProcessesInSession())
         {
-            foreach (var other in Process.GetProcessesByName(name))
+            using (other)
             {
-                using (other)
+                if (WindowQueries.GetExecutablePath((uint)other.Id) is not { } path
+                    || AppInfo.GetVersionOfCopy(path) is null)
                 {
-                    if (other.Id == self.Id
-                        || other.SessionId != self.SessionId
-                        || WindowQueries.GetExecutablePath((uint)other.Id) is not { } path
-                        || AppInfo.GetVersionOfCopy(path) is null)
-                    {
-                        continue;
-                    }
-
-                    if (found is not null)
-                    {
-                        return null;
-                    }
-
-                    found = (other.Id, path);
+                    continue;
                 }
+
+                if (found is not null)
+                {
+                    return null;
+                }
+
+                found = (other.Id, path);
             }
         }
 
         return found;
+    }
+
+    /// <summary>
+    /// The other processes in this session that have this app's name or the original one (this exe may be renamed, the
+    /// admin autostart copy never is). The caller disposes each one.
+    /// </summary>
+    private static IEnumerable<Process> OtherProcessesInSession()
+    {
+        using var self = Process.GetCurrentProcess();
+        foreach (var name in new[] { self.ProcessName, AppInfo.AssemblyName }.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            foreach (var other in Process.GetProcessesByName(name))
+            {
+                if (other.Id == self.Id || other.SessionId != self.SessionId)
+                {
+                    other.Dispose();
+                    continue;
+                }
+
+                yield return other;
+            }
+        }
     }
 
     /// <summary>
@@ -326,19 +342,11 @@ internal sealed class SingleInstance : IDisposable
     /// </summary>
     private static void AllowFirstInstanceToForeground()
     {
-        // Both names, like FindRunningInstance: this exe may be renamed, the admin autostart copy never is
-        using var self = Process.GetCurrentProcess();
-        foreach (var name in new[] { self.ProcessName, AppInfo.AssemblyName }.Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var other in OtherProcessesInSession())
         {
-            foreach (var other in Process.GetProcessesByName(name))
+            using (other)
             {
-                using (other)
-                {
-                    if (other.Id != self.Id && other.SessionId == self.SessionId)
-                    {
-                        PInvoke.AllowSetForegroundWindow((uint)other.Id);
-                    }
-                }
+                PInvoke.AllowSetForegroundWindow((uint)other.Id);
             }
         }
     }

@@ -69,7 +69,7 @@ internal sealed partial class WindowTracker(
         Dictionary<Guid, GameProfile> ById, List<GameProfile> InOrder, Dictionary<string, List<GameProfile>> ByExe);
 
     /// <summary>
-    /// Windows made borderless with the one-off hotkey, not as a game (see IOneOffWindows). Handled like a game window
+    /// Windows made borderless with the one-off hotkey, not as a game (see IGameWindowCommands.ToggleOneOff). Handled like a game window
     /// with the default placement until closed, Pause, exit, or the hotkey again; never taken back on by itself.
     /// With the window's process ID: Windows reuses the numbers of closed windows, and with a missed "destroyed"
     /// event the request must not carry over to another program's window (see <see cref="IsOneOffGone"/>).

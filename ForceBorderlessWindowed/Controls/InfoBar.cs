@@ -3,16 +3,11 @@ using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Threading;
+
+using ForceBorderlessWindowed.Models;
 
 namespace ForceBorderlessWindowed.Controls;
-
-public enum InfoBarSeverity
-{
-    Informational,
-    Success,
-    Warning,
-    Error,
-}
 
 /// <summary>
 /// In-page status message modelled after the WinUI InfoBar: severity icon + title + message,
@@ -130,6 +125,29 @@ public class InfoBar : ContentControl
     /// The UIA notification event makes Narrator/NVDA read the message without moving the focus.
     /// </summary>
     private void Announce()
+    {
+        // Title, message and IsOpen usually change in one go (one binding update each): announced once, afterwards,
+        // with all of them in place, instead of once per property with half-updated text
+        if (_announcePending)
+        {
+            return;
+        }
+
+        _announcePending = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.DataBind, () =>
+        {
+            _announcePending = false;
+            if (IsOpen)
+            {
+                RaiseAnnouncement();
+            }
+        });
+    }
+
+    private bool _announcePending;
+
+    /// <summary>The UIA notification itself; a seam for tests, which count how often it is raised.</summary>
+    internal virtual void RaiseAnnouncement()
     {
         if (!IsLoaded || string.IsNullOrEmpty(AccessibleText))
         {
