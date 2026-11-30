@@ -183,6 +183,24 @@ public class HotkeyActionsTests
     }
 
     [Fact]
+    public void AddForegroundGame_WithTwoProfilesTakingIt_NamesTheOneTheWatcherApplies()
+    {
+        Use(new AppSettings
+        {
+            Games =
+            [
+                new GameProfile { ExecutableName = "game.exe", DisplayName = "General" },
+                new GameProfile { ExecutableName = "game.exe", DisplayName = "Specific", WindowClassName = "GLFW30" },
+            ],
+        });
+        ForegroundIs(Program("game.exe", windowClass: "GLFW30"));
+
+        _actions.Run(HotkeyAction.AddForegroundGame);
+
+        Assert.Equal((Text(Formats.Overlay_AlreadyAdded, "Specific"), OverlayKind.Info), _overlay.Last);
+    }
+
+    [Fact]
     public void AddForegroundGame_ForTheSameExeWithAnotherWindowClass_IsANewGame()
     {
         Use(new AppSettings { Games = [new GameProfile { ExecutableName = "javaw.exe", WindowClassName = "SunAwtFrame" }] });

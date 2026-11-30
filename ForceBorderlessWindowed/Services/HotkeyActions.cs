@@ -244,8 +244,11 @@ internal sealed partial class HotkeyActions(
         // A game with the same exe name but other filters (another exe file, window class or title) doesn't count.
         // The "it worked" sound: the game is in the list, which is what the user wanted; the message says the rest.
         var current = settings.Current;
-        if (current.Games.FirstOrDefault(g => GameMatcher.Matches(g, program.ExecutableName, program.ExecutablePath, program.WindowTitle, program.WindowClassName))
-            is { } existing)
+        // The one the watcher applies (most specific of the turned-on games); else any that takes it, turned off ones too
+        var existing = GameMatcher.FindBest(current.Games.Where(g => g.Enabled), program.ExecutableName, program.ExecutablePath,
+                () => program.WindowTitle, () => program.WindowClassName)
+            ?? current.Games.FirstOrDefault(g => GameMatcher.Matches(g, program.ExecutableName, program.ExecutablePath, program.WindowTitle, program.WindowClassName));
+        if (existing is not null)
         {
             LogAlreadyAdded(program.ExecutableName);
             PlaySuccess();
