@@ -259,10 +259,12 @@ internal sealed class GameOverlay(ISettingsService settings) : IGameOverlay
         {
             window.SetResourceReference(Control.BackgroundProperty, "SolidBackgroundFillColorBaseBrush");
 
-            // No acrylic and no shadow: an outline in the text color keeps the edge visible
+            // No acrylic and no shadow: an outline keeps the edge visible. The card stroke follows the shown theme
+            // (the contrast theme's text color, a subtle line in light and dark); the system text color doesn't
+            // follow the app's dark mode and would be black on dark grey.
             if (window.Content is Border outline)
             {
-                outline.SetResourceReference(Border.BorderBrushProperty, SystemColors.WindowTextBrushKey);
+                outline.SetResourceReference(Border.BorderBrushProperty, "AppCardStrokeBrush");
             }
         }
     }

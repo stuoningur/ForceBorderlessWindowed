@@ -280,9 +280,23 @@ public partial class App : Application, IAppShell
 
         // Windows sends a preference change for many unrelated settings, and the settings window applies the theme on
         // every close: the colors and the tray menu are only rebuilt (and listeners told) when the shown theme differs
-        if (_appColors is not null && variant == _shownVariant)
+        // A contrast theme is the same variant for every contrast theme, but its brushes hold the system colors from
+        // load time: switching to another contrast theme (Aquatic to Desert) has to reload them too
+        var signature = variant == "HighContrast"
+            ? $"{variant}:{SystemColors.WindowColor}:{SystemColors.WindowTextColor}"
+            : variant;
+        if (_appColors is not null && signature == _shownVariant)
         {
             return;
+        }
+
+        // Contrast theme to another contrast theme: Fluent's own contrast dictionary keeps the system colors it was
+        // loaded with, so text and fills would no longer match the new colors. Setting the theme mode again loads it anew.
+        if (_shownVariant?.StartsWith("HighContrast", StringComparison.Ordinal) == true && variant == "HighContrast")
+        {
+            var mode = ThemeMode;
+            ThemeMode = ThemeMode.None;
+            ThemeMode = mode;
         }
 
         var colors = new ResourceDictionary
@@ -298,7 +312,7 @@ public partial class App : Application, IAppShell
 
         merged.Add(colors);
         _appColors = colors;
-        _shownVariant = variant;
+        _shownVariant = signature;
 
         ShownTheme = variant switch
         {

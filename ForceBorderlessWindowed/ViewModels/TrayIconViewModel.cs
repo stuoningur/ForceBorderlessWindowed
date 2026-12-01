@@ -138,8 +138,8 @@ public partial class TrayIconViewModel : ObservableObject
     /// <summary>Same colors and glyphs as the Games list, plus grey ones for running games with nothing to report.</summary>
     private static TrayBadge Badge(bool enabled, bool running, bool paused, GameWindowStatus? status) =>
         !running ? TrayBadge.None
-        : paused ? TrayBadge.Paused
         : !enabled ? TrayBadge.Neutral
+        : paused ? TrayBadge.Paused
         : status switch
         {
             GameWindowStatus.Borderless => TrayBadge.Success,

@@ -202,6 +202,21 @@ public class TrayIconViewModelTests
     }
 
     [Fact]
+    public void Badge_DisabledRunningGameWhilePaused_StaysNeutral()
+    {
+        var off = Game("b.exe", "Beta", enabled: false);
+        var settings = new FakeSettingsService(new AppSettings { Games = [off], IsPaused = true });
+        var vm = Create(settings);
+
+        _statuses.Statuses[off.Id] = GameWindowStatus.Borderless;
+        _statuses.Raise();
+
+        var item = vm.Games.Single(g => g.Id == off.Id);
+        Assert.Equal(TrayBadge.Neutral, item.Badge);
+        Assert.Equal(Strings.Tray_GameStatus_Off, item.StatusText);
+    }
+
+    [Fact]
     public async Task RefreshRunning_MarksAGameRunningThatHasNoStatus()
     {
         var game = Game("a.exe", "Alpha");
