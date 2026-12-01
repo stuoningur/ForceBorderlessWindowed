@@ -31,12 +31,13 @@ public sealed class TrayGameItem
     private readonly Action<TrayGameItem, bool>? _toggle;
 
     internal TrayGameItem(
-        Guid id, string title, string? titleFilter, ImageSource? icon, string? statusText, TrayBadge badge, bool enabled,
+        Guid id, string title, string? titleFilter, string? windowClass, ImageSource? icon, string? statusText, TrayBadge badge, bool enabled,
         Action<TrayGameItem, bool> toggle)
     {
         Id = id;
         Title = title;
         TitleFilter = titleFilter;
+        WindowClass = windowClass;
         Icon = icon;
         StatusText = statusText;
         Badge = badge;
@@ -64,10 +65,22 @@ public sealed class TrayGameItem
     /// </summary>
     public string? TitleFilter { get; }
 
-    /// <summary>The filter in quotes, as in the Games list; null = none.</summary>
-    public string? TitleFilterText => TitleFilter is null
-        ? null
-        : string.Format(CultureInfo.CurrentCulture, Formats.Games_ListTitleFilter, TitleFilter);
+    /// <summary>The game's "window class", null = any. Like the title filter, it tells games with the same exe apart.</summary>
+    public string? WindowClass { get; }
+
+    /// <summary>The class and the title filter as in the Games list's second line; null = neither.</summary>
+    public string? FilterText
+    {
+        get
+        {
+            var parts = new[]
+            {
+                WindowClass is null ? null : string.Format(CultureInfo.CurrentCulture, Formats.Games_ListClassFilter, WindowClass),
+                TitleFilter is null ? null : string.Format(CultureInfo.CurrentCulture, Formats.Games_ListTitleFilter, TitleFilter),
+            }.Where(part => part is not null);
+            return parts.Any() ? string.Join(" · ", parts) : null;
+        }
+    }
 
     /// <summary>
     /// What a screen reader says for the item, e.g. "StarCraft II, No frame". Without it, it read the class name.
@@ -76,6 +89,7 @@ public sealed class TrayGameItem
     public string AccessibleName => string.Join(", ", new[]
     {
         Title,
+        WindowClass is null ? null : string.Format(CultureInfo.CurrentCulture, Formats.Games_Accessible_ClassFilter, WindowClass),
         TitleFilter is null ? null : string.Format(CultureInfo.CurrentCulture, Formats.Games_Accessible_TitleFilter, TitleFilter),
         StatusText,
     }.Where(part => !string.IsNullOrEmpty(part)));

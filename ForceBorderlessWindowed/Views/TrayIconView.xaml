@@ -88,18 +88,18 @@
                                             </Grid>
                                         </Grid>
                                         <TextBlock VerticalAlignment="Center" Text="{Binding Title}" />
-                                        <!-- The title filter, which tells games with the same exe and name apart.
+                                        <!-- The class and title filter, which tell games with the same exe and name apart.
                                              Width-limited like the Add menu: a window title can be long. -->
                                         <TextBlock x:Name="TitleFilterText" Margin="6,0,0,0" MaxWidth="180"
                                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                   Text="{Binding TitleFilterText}" ToolTip="{Binding TitleFilter}" />
+                                                   Text="{Binding FilterText}" ToolTip="{Binding FilterText}" />
                                     </StackPanel>
                                     <DataTemplate.Triggers>
                                         <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
                                             <Setter TargetName="GenericIcon" Property="Visibility" Value="Visible" />
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding TitleFilter}" Value="{x:Null}">
+                                        <DataTrigger Binding="{Binding FilterText}" Value="{x:Null}">
                                             <Setter TargetName="TitleFilterText" Property="Visibility" Value="Collapsed" />
                                         </DataTrigger>
                                         <!-- Off: only the icon fades, like in the Games list (the text says "Off") -->

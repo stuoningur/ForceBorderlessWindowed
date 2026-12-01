@@ -217,6 +217,23 @@ public class TrayIconViewModelTests
     }
 
     [Fact]
+    public void Games_WithTheSameExeAndDifferentWindowClass_AreToldApart()
+    {
+        var plain = Game("javaw.exe", "Minecraft");
+        var swing = Game("javaw.exe", "Minecraft") with { WindowClassName = " SunAwtFrame " };
+        var vm = Create(new FakeSettingsService(new AppSettings { Games = [plain, swing] }));
+
+        var withClass = vm.Games.Single(g => g.Id == swing.Id);
+        var without = vm.Games.Single(g => g.Id == plain.Id);
+
+        Assert.Equal("SunAwtFrame", withClass.WindowClass);
+        Assert.Contains("SunAwtFrame", withClass.FilterText);
+        Assert.Contains("SunAwtFrame", withClass.AccessibleName);
+        Assert.Null(without.FilterText);
+        Assert.DoesNotContain("SunAwtFrame", without.AccessibleName);
+    }
+
+    [Fact]
     public async Task RefreshRunning_MarksAGameRunningThatHasNoStatus()
     {
         var game = Game("a.exe", "Alpha");

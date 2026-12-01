@@ -110,6 +110,7 @@ public partial class TrayIconViewModel : ObservableObject
                 entry.Game.Id,
                 entry.Title,
                 entry.Filter,
+                GameMatcher.NormalizeClass(entry.Game.WindowClassName),
                 _icons.GetIcon(entry.Game.ExecutableName.Trim()),
                 ItemText(entry.Game.Enabled, entry.Running, paused, entry.Status),
                 Badge(entry.Game.Enabled, entry.Running, paused, entry.Status),
