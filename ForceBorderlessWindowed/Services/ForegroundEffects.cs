@@ -62,6 +62,8 @@ internal sealed class ForegroundEffects : IForegroundEffects
         _createBackdrop = createBackdrop;
     }
 
+    private bool _awake;
+
     /// <summary>True while anything is applied. The cursor clip needs regular re-checking then.</summary>
     public bool IsActive
     {
@@ -75,11 +77,19 @@ internal sealed class ForegroundEffects : IForegroundEffects
     }
 
     /// <param name="gameWindow">The foreground game window, or 0 if no (configured) game is in the foreground.</param>
-    public void Update(nint gameWindow, bool lockCursor, bool hideTaskbar, bool blackBackground)
+    public void Update(nint gameWindow, bool lockCursor, bool hideTaskbar, bool blackBackground, bool preventSleep = false)
     {
         lock (_lock)
         {
             var hwnd = _stopped ? HWND.Null : new HWND(gameWindow);
+
+            // Only on a change: the request is a call into Windows, and this runs on every foreground event and tick
+            var keepAwake = preventSleep && !hwnd.IsNull;
+            if (keepAwake != _awake)
+            {
+                _api.KeepAwake(keepAwake);
+                _awake = keepAwake;
+            }
 
             if (lockCursor && !hwnd.IsNull)
             {
@@ -118,7 +128,7 @@ internal sealed class ForegroundEffects : IForegroundEffects
         lock (_lock)
         {
             _stopped = true;
-            Update(0, lockCursor: false, hideTaskbar: false, blackBackground: false);
+            Update(0, lockCursor: false, hideTaskbar: false, blackBackground: false, preventSleep: false);
             _backdrop?.Dispose();
             _backdrop = null;
         }

@@ -112,7 +112,8 @@ internal sealed partial class HotkeyActions(
     IGameOverlay overlay,
     IHotkeySounds sounds,
     IForegroundProgramFinder foreground,
-    ILogger<HotkeyActions> logger)
+    ILogger<HotkeyActions> logger,
+    IAppShell? shell = null)
 {
     /// <summary>Runs the action of a global hotkey. UI thread; the results of commands arrive on the watcher's thread.</summary>
     public void Run(HotkeyAction action)
@@ -148,7 +149,27 @@ internal sealed partial class HotkeyActions(
                 break;
 
             case HotkeyAction.MoveToNextDisplay:
-                MoveToNextDisplay();
+                MoveToDisplay(previous: false);
+                break;
+
+            case HotkeyAction.MoveToPreviousDisplay:
+                MoveToDisplay(previous: true);
+                break;
+
+            case HotkeyAction.OpenSettings:
+                shell?.ShowSettingsWindow();
+                break;
+
+            case HotkeyAction.ToggleLockCursor:
+                ToggleEffect(GameEffect.LockCursor, Strings.Overlay_Effect_LockCursor_On, Strings.Overlay_Effect_LockCursor_Off);
+                break;
+
+            case HotkeyAction.ToggleHideTaskbar:
+                ToggleEffect(GameEffect.HideTaskbar, Strings.Overlay_Effect_HideTaskbar_On, Strings.Overlay_Effect_HideTaskbar_Off);
+                break;
+
+            case HotkeyAction.ToggleBlackBackground:
+                ToggleEffect(GameEffect.BlackBackground, Strings.Overlay_Effect_BlackBackground_On, Strings.Overlay_Effect_BlackBackground_Off);
                 break;
         }
     }
@@ -232,7 +253,8 @@ internal sealed partial class HotkeyActions(
     }
 
     /// <summary>Moves the foreground game window to the next display until it is put back or closes.</summary>
-    private void MoveToNextDisplay()
+    /// <summary>Turns one effect of the foreground game on or off for now; the message says which way it went.</summary>
+    private void ToggleEffect(GameEffect effect, string onText, string offText)
     {
         if (foreground.Find() is not var (window, program))
         {
@@ -241,7 +263,29 @@ internal sealed partial class HotkeyActions(
         }
 
         var name = GameNames.GetFriendlyName(program.ExecutablePath) ?? program.ExecutableName;
-        gameWindows.MoveToNextDisplay(window, outcome =>
+        gameWindows.ToggleEffect(window, effect, outcome =>
+        {
+            var (message, kind) = outcome.Result switch
+            {
+                EffectToggleResult.Toggled => (string.Format(CultureInfo.CurrentCulture, Formats.Overlay_Effect, name, outcome.IsOn ? onText : offText), OverlayKind.Success),
+                EffectToggleResult.NotAGame => (Format(Formats.Overlay_NotAChangedGame, name), OverlayKind.Warning),
+                _ => (Format(Formats.Overlay_OneOffPaused, name), OverlayKind.Warning),
+            };
+            FinishCommand(message, kind);
+        });
+    }
+
+    private void MoveToDisplay(bool previous)
+    {
+        if (foreground.Find() is not var (window, program))
+        {
+            NoProgram();
+            return;
+        }
+
+        var name = GameNames.GetFriendlyName(program.ExecutablePath) ?? program.ExecutableName;
+        Action<nint, Action<MoveDisplayOutcome>> move = previous ? gameWindows.MoveToPreviousDisplay : gameWindows.MoveToNextDisplay;
+        move(window, outcome =>
         {
             var (message, kind) = outcome.Result switch
             {

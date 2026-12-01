@@ -158,6 +158,48 @@ public partial class App : Application, IAppShell
 
     public void ExitApplication() => RunOnUiThread(async () => await RequestExitAsync());
 
+    /// <summary>A command another start of the exe sent (see CliCommands). Called on a thread-pool thread.</summary>
+    public void RunCommand(CliCommand command) => RunOnUiThread(() =>
+    {
+        if (IsShuttingDown)
+        {
+            return;
+        }
+
+        var settings = _host.Services.GetRequiredService<ISettingsService>();
+        try
+        {
+            switch (command)
+            {
+                case CliCommand.Pause:
+                    settings.Update(current => current with { IsPaused = true });
+                    break;
+                case CliCommand.Resume:
+                    settings.Update(current => current with { IsPaused = false });
+                    break;
+                case CliCommand.TogglePause:
+                    settings.Update(current => current with { IsPaused = !current.IsPaused });
+                    break;
+                case CliCommand.Reapply:
+                    _host.Services.GetRequiredService<IGameWindowCommands>().ReapplyNow(_ => { });
+                    break;
+                case CliCommand.OpenSettings:
+                    ShowSettingsWindowCore();
+                    break;
+                case CliCommand.Exit:
+                    _ = RequestExitAsync();
+                    break;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LogCommandFailed(command, ex);   // settings.json locked or refused: the command is lost, said in the log
+        }
+    });
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Command {Command} from the command line failed")]
+    private partial void LogCommandFailed(CliCommand command, Exception ex);
+
     /// <summary>
     /// A newer version was started and asks this one to exit (see SingleInstance). Same as Exit in the tray menu,
     /// so unsaved changes are asked about first. If the user cancels, <paramref name="onDeclined"/> tells the newer

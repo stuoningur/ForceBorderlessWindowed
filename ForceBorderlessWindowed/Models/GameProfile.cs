@@ -73,6 +73,21 @@ public sealed record GameProfile
     /// </summary>
     public string? WindowClassName { get; init; }
 
+    /// <summary>
+    /// Windows whose title contains any of these texts (separated by ";", case-insensitive) are not this game's: a
+    /// launcher, a crash reporter or a splash screen that shares the exe with the game. null = no exclusion.
+    /// </summary>
+    public string? WindowTitleExcludes { get; init; }
+
+    /// <summary>Windows of exactly one of these window classes (separated by ";") are not this game's; null = none.</summary>
+    public string? WindowClassExcludes { get; init; }
+
+    /// <summary>
+    /// Handle every window this game takes, not only the largest one of each process: games with several clients or
+    /// viewports in one process. Off by default: a launcher or a splash screen next to the game's window is left alone.
+    /// </summary>
+    public bool ApplyToAllWindows { get; init; }
+
     [JsonIgnore]
     public bool Enabled { get; init; } = true;
 
@@ -97,6 +112,9 @@ public sealed record GameProfile
 
     /// <summary>Cover the rest of the game's display in black while the game is in the foreground.</summary>
     public bool BlackBackground { get; init; }
+
+    /// <summary>Keep the display (and the PC) awake while the game is in the foreground: for games played with a gamepad.</summary>
+    public bool PreventDisplaySleep { get; init; }
 
     /// <summary>null = use <see cref="AppSettings.DefaultPlacement"/>.</summary>
     public PlacementSettings? Placement { get; init; }

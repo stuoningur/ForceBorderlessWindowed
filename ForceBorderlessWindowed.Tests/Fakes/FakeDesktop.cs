@@ -242,6 +242,7 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
         IReadOnlyDictionary<nint, Guid>? retainedProfiles = null)
     {
         var best = new Dictionary<uint, (FakeWindow Window, long Area, bool Resized, Guid ProfileId)>();
+        var every = new List<GameWindow>();
 
         foreach (var w in _windows.Where(w => w.Exists && w.Visible))
         {
@@ -254,6 +255,12 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
                 continue;
             }
 
+            if (game.ApplyToAllWindows)
+            {
+                every.Add(new GameWindow(w.Handle, (int)w.ProcessId, w.ExecutableName, game.Id));
+                continue;
+            }
+
             var (area, resized) = MainWindowRanking.Measure(w.Handle, w.Area, originalAreas);
             if (!best.TryGetValue(w.ProcessId, out var current)
                 || MainWindowRanking.Beats((area, resized), (current.Area, current.Resized)))
@@ -262,7 +269,7 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
             }
         }
 
-        return [.. best.Values.Select(b => new GameWindow(b.Window.Handle, (int)b.Window.ProcessId, b.Window.ExecutableName, b.ProfileId))];
+        return [.. best.Values.Select(b => new GameWindow(b.Window.Handle, (int)b.Window.ProcessId, b.Window.ExecutableName, b.ProfileId)), .. every];
     }
 
     // ---- IDisplayService ----

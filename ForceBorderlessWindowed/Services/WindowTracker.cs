@@ -292,7 +292,12 @@ internal sealed partial class WindowTracker(
     /// <see cref="IDisplayService.GetDisplays"/>), taking effect with the next check. Only for this window and only
     /// until it is put back or closes: nothing in the settings changes.
     /// </summary>
-    public MoveDisplayOutcome MoveToNextDisplay(nint handle, AppSettings current)
+    public MoveDisplayOutcome MoveToNextDisplay(nint handle, AppSettings current) => MoveDisplay(handle, current, step: 1);
+
+    /// <summary>Like <see cref="MoveToNextDisplay"/>, to the display before the one the window is on.</summary>
+    public MoveDisplayOutcome MoveToPreviousDisplay(nint handle, AppSettings current) => MoveDisplay(handle, current, step: -1);
+
+    private MoveDisplayOutcome MoveDisplay(nint handle, AppSettings current, int step)
     {
         if (current.IsPaused)
         {
@@ -312,8 +317,10 @@ internal sealed partial class WindowTracker(
         // Left to right, then top to bottom: the order the displays are arranged in, not Windows' display numbers
         var ordered = _displays.OrderBy(d => d.Bounds.Left).ThenBy(d => d.Bounds.Top).ToList();
         var onNow = display.GetMonitorForWindow(handle);
-        var index = ordered.FindIndex(d => d.Bounds == onNow);   // -1 (unknown) starts at the first one
-        var next = ordered[(index + 1) % ordered.Count];
+        var index = ordered.FindIndex(d => d.Bounds == onNow);   // -1 (unknown) starts at the first one, or the last one backwards
+        var next = index < 0
+            ? ordered[step > 0 ? 0 : ordered.Count - 1]
+            : ordered[(index + step + ordered.Count) % ordered.Count];
 
         tracked.SessionDisplayId = next.Id;
         tracked.RecentApplies.Clear();   // the user asked for it: not a "fight" with the game
@@ -321,6 +328,55 @@ internal sealed partial class WindowTracker(
         LogMovedToDisplay(tracked.ExecutableName, next.Number);
         return new MoveDisplayOutcome(MoveDisplayResult.Moved, next.Number);
     }
+
+    /// <summary>
+    /// Flips one effect of the foreground game for this window (see <see cref="IGameWindowCommands.ToggleEffect"/>): the game's
+    /// own setting stays, the window gets the opposite until it closes or is restored.
+    /// </summary>
+    public EffectToggleOutcome ToggleEffect(nint handle, GameEffect effect, AppSettings current)
+    {
+        if (current.IsPaused)
+        {
+            return new EffectToggleOutcome(EffectToggleResult.Paused);
+        }
+
+        if (!_tracked.TryGetValue(handle, out var tracked) || !tracked.WasChanged || _released.ContainsKey(handle)
+            || GetEnabledGames(current).ById.GetValueOrDefault(tracked.ProfileId) is not { } game)
+        {
+            return new EffectToggleOutcome(EffectToggleResult.NotAGame);
+        }
+
+        switch (effect)
+        {
+            case GameEffect.LockCursor:
+                tracked.FlipLockCursor = !tracked.FlipLockCursor;
+                break;
+            case GameEffect.HideTaskbar:
+                tracked.FlipHideTaskbar = !tracked.FlipHideTaskbar;
+                break;
+            default:
+                tracked.FlipBlackBackground = !tracked.FlipBlackBackground;
+                break;
+        }
+
+        var now = WithOverrides(game, tracked);
+        return new EffectToggleOutcome(EffectToggleResult.Toggled, effect switch
+        {
+            GameEffect.LockCursor => now.LockCursor,
+            GameEffect.HideTaskbar => now.HideTaskbar,
+            _ => now.BlackBackground,
+        });
+    }
+
+    private static GameProfile WithOverrides(GameProfile game, TrackedWindow tracked) =>
+        !tracked.FlipLockCursor && !tracked.FlipHideTaskbar && !tracked.FlipBlackBackground
+            ? game
+            : game with
+            {
+                LockCursor = game.LockCursor ^ tracked.FlipLockCursor,
+                HideTaskbar = game.HideTaskbar ^ tracked.FlipHideTaskbar,
+                BlackBackground = game.BlackBackground ^ tracked.FlipBlackBackground,
+            };
 
     /// <summary>
     /// The one-off hotkey: makes the window borderless with the default placement (taking effect with the next check),
@@ -432,7 +488,7 @@ internal sealed partial class WindowTracker(
             && tracked.LastResult is WindowChangeResult.Applied or WindowChangeResult.NoChange
             && !queries.IsMinimized(foreground))
         {
-            return GetEnabledGames(current).ById.GetValueOrDefault(tracked.ProfileId);
+            return GetEnabledGames(current).ById.GetValueOrDefault(tracked.ProfileId) is { } game ? WithOverrides(game, tracked) : null;
         }
 
         return null;
@@ -1290,6 +1346,13 @@ internal sealed partial class WindowTracker(
         public Queue<DateTime> RecentApplies { get; } = new();
 
         public DateTime PausedUntil { get; set; }
+
+        // Effects turned the other way for this window by a hotkey (see ToggleEffect)
+        public bool FlipLockCursor { get; set; }
+
+        public bool FlipHideTaskbar { get; set; }
+
+        public bool FlipBlackBackground { get; set; }
 
         /// <summary>The fight limit was hit: the next check finds out whether the game now fills its monitor itself.</summary>
         public bool FightSuspected { get; set; }

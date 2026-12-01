@@ -219,10 +219,12 @@ internal sealed partial class SettingsService : ISettingsService
     /// Those would otherwise reach the watcher and Win32. Each one is replaced by what the window would use
     /// and logged; the file itself is fixed with the next save.
     /// </summary>
+    public AppSettings Sanitize(AppSettings settings) => Repair(settings);
+
     private AppSettings Repair(AppSettings settings)
     {
         var games = new List<GameProfile>();
-        var seen = new HashSet<(string, string?, string?, string?)>();
+        var seen = new HashSet<(string, string?, string?, string?, string?, string?)>();
         var ids = new HashSet<Guid>();
 
         // The deserializer doesn't enforce nullability: a null entry or a missing exe name is possible

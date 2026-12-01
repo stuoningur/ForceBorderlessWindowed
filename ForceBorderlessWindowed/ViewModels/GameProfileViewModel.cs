@@ -21,8 +21,8 @@ public partial class GameProfileViewModel : ObservableObject
     /// </summary>
     public static bool IsEdit(string? propertyName) => propertyName is
         nameof(ExecutableName) or nameof(DisplayName) or nameof(ExecutablePath) or nameof(Enabled)
-        or nameof(LockCursor) or nameof(HideTaskbar) or nameof(BlackBackground) or nameof(MatchExecutablePath)
-        or nameof(WindowTitleContains) or nameof(WindowClassName);
+        or nameof(LockCursor) or nameof(HideTaskbar) or nameof(BlackBackground) or nameof(PreventDisplaySleep) or nameof(ApplyToAllWindows) or nameof(MatchExecutablePath)
+        or nameof(WindowTitleContains) or nameof(WindowClassName) or nameof(WindowTitleExcludes) or nameof(WindowClassExcludes);
 
     /// <param name="defaultPlacement">The editor of the global default, for "Use default (currently: ...)".</param>
     public GameProfileViewModel(GameProfile profile, PlacementEditorViewModel defaultPlacement)
@@ -34,10 +34,14 @@ public partial class GameProfileViewModel : ObservableObject
         MatchExecutablePath = profile.MatchExecutablePath;
         WindowTitleContains = profile.WindowTitleContains;
         WindowClassName = profile.WindowClassName;
+        WindowTitleExcludes = profile.WindowTitleExcludes;
+        WindowClassExcludes = profile.WindowClassExcludes;
         Enabled = profile.Enabled;
         LockCursor = profile.LockCursor;
         HideTaskbar = profile.HideTaskbar;
         BlackBackground = profile.BlackBackground;
+        PreventDisplaySleep = profile.PreventDisplaySleep;
+        ApplyToAllWindows = profile.ApplyToAllWindows;
         Placement = new PlacementEditorViewModel(profile.Placement, defaultPlacement);
     }
 
@@ -94,6 +98,14 @@ public partial class GameProfileViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(UseCurrentTitleCommand))]
     [NotifyPropertyChangedFor(nameof(NotRunningText), nameof(HeaderStatusText), nameof(AccessibleName))]
     public partial string? CurrentWindowTitle { get; set; }
+
+    /// <summary>"Skip windows with this in the title", see <see cref="GameProfile.WindowTitleExcludes"/>.</summary>
+    [ObservableProperty]
+    public partial string? WindowTitleExcludes { get; set; }
+
+    /// <summary>"Skip windows of this class", see <see cref="GameProfile.WindowClassExcludes"/>.</summary>
+    [ObservableProperty]
+    public partial string? WindowClassExcludes { get; set; }
 
     /// <summary>"Window class", see <see cref="GameProfile.WindowClassName"/>. Empty = any class.</summary>
     [ObservableProperty]
@@ -161,11 +173,12 @@ public partial class GameProfileViewModel : ObservableObject
     internal bool Matches(RunningProgram program) => GameMatcher.Matches(
         ExecutableName, MatchExecutablePath ? PathForMatching : null, WindowTitleContains,
         program.ExecutableName, program.ExecutablePath, program.WindowTitle,
-        WindowClassName, program.WindowClassName);
+        WindowClassName, program.WindowClassName, WindowTitleExcludes, WindowClassExcludes);
 
     /// <summary>What makes two games the same for the duplicate check, with the exe name Save would store.</summary>
-    internal (string Exe, string? Path, string? Class, string? Title) DuplicateKey(string savedExecutableName) =>
-        GameMatcher.Key(savedExecutableName, MatchExecutablePath ? PathForMatching : null, WindowTitleContains, WindowClassName);
+    internal (string Exe, string? Path, string? Class, string? Title, string? TitleExcludes, string? ClassExcludes) DuplicateKey(string savedExecutableName) =>
+        GameMatcher.Key(savedExecutableName, MatchExecutablePath ? PathForMatching : null, WindowTitleContains, WindowClassName,
+            WindowTitleExcludes, WindowClassExcludes);
 
     [ObservableProperty]
     public partial bool LockCursor { get; set; }
@@ -175,6 +188,12 @@ public partial class GameProfileViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool BlackBackground { get; set; }
+
+    [ObservableProperty]
+    public partial bool PreventDisplaySleep { get; set; }
+
+    [ObservableProperty]
+    public partial bool ApplyToAllWindows { get; set; }
 
     /// <summary>The program's icon, null = unknown (the list then shows a generic one). Not saved.</summary>
     [ObservableProperty]
@@ -362,10 +381,14 @@ public partial class GameProfileViewModel : ObservableObject
         MatchExecutablePath = MatchExecutablePath && CanMatchExecutablePath,
         WindowTitleContains = GameMatcher.NormalizeTitle(WindowTitleContains),
         WindowClassName = GameMatcher.NormalizeClass(WindowClassName),
+        WindowTitleExcludes = string.IsNullOrWhiteSpace(WindowTitleExcludes) ? null : WindowTitleExcludes.Trim(),
+        WindowClassExcludes = string.IsNullOrWhiteSpace(WindowClassExcludes) ? null : WindowClassExcludes.Trim(),
         Enabled = Enabled,
         LockCursor = LockCursor,
         HideTaskbar = HideTaskbar,
         BlackBackground = BlackBackground,
+        PreventDisplaySleep = PreventDisplaySleep,
+        ApplyToAllWindows = ApplyToAllWindows,
         Placement = Placement.ToSettings(),
     };
 }

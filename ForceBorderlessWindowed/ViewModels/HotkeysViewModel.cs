@@ -36,6 +36,16 @@ public partial class HotkeysViewModel : ObservableObject
                 "\uE7A7", saved.ToggleForegroundGame, Strings.Hotkeys_ToggleForegroundGame_Details),   // Undo
             new(HotkeyAction.MoveToNextDisplay, Strings.Hotkeys_MoveToNextDisplay, Strings.Hotkeys_MoveToNextDisplay_Description,
                 "\uE7F4", saved.MoveToNextDisplay, Strings.Hotkeys_MoveToNextDisplay_Details),   // TVMonitor
+            new(HotkeyAction.MoveToPreviousDisplay, Strings.Hotkeys_MoveToPreviousDisplay, Strings.Hotkeys_MoveToPreviousDisplay_Description,
+                "\uE7F4", saved.MoveToPreviousDisplay),   // TVMonitor
+            new(HotkeyAction.ToggleLockCursor, Strings.Hotkeys_ToggleLockCursor, Strings.Hotkeys_ToggleLockCursor_Description,
+                "\uE8D7", saved.ToggleLockCursor),   // Lock
+            new(HotkeyAction.ToggleHideTaskbar, Strings.Hotkeys_ToggleHideTaskbar, Strings.Hotkeys_ToggleHideTaskbar_Description,
+                "\uE7C4", saved.ToggleHideTaskbar),   // TaskView
+            new(HotkeyAction.ToggleBlackBackground, Strings.Hotkeys_ToggleBlackBackground, Strings.Hotkeys_ToggleBlackBackground_Description,
+                "\uE7F4", saved.ToggleBlackBackground),
+            new(HotkeyAction.OpenSettings, Strings.Hotkeys_OpenSettings, Strings.Hotkeys_OpenSettings_Description,
+                "\uE713", saved.OpenSettings),   // Settings
         ];
         WindowShortcuts =
         [

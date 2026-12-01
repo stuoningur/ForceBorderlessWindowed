@@ -54,6 +54,28 @@ public enum MoveDisplayResult
     OnlyOneDisplay,
 }
 
+/// <summary>An effect of a game that a hotkey can turn on or off for now (see <see cref="IGameWindowCommands.ToggleEffect"/>).</summary>
+public enum GameEffect
+{
+    LockCursor,
+    HideTaskbar,
+    BlackBackground,
+}
+
+public enum EffectToggleResult
+{
+    /// <summary>Turned on or off; <see cref="EffectToggleOutcome.IsOn"/> says which.</summary>
+    Toggled,
+
+    /// <summary>Not possible: detection is paused.</summary>
+    Paused,
+
+    /// <summary>Not a game window that we changed (not a game, or not changed yet).</summary>
+    NotAGame,
+}
+
+public readonly record struct EffectToggleOutcome(EffectToggleResult Result, bool IsOn = false);
+
 /// <param name="Result">What happened.</param>
 /// <param name="DisplayNumber">With <see cref="MoveDisplayResult.Moved"/>: the number Windows shows for the display it goes to.</param>
 public readonly record struct MoveDisplayOutcome(MoveDisplayResult Result, int DisplayNumber = 0);
@@ -91,6 +113,15 @@ public interface IGameWindowCommands
 
     /// <summary>Moves a game's window to the next display, until it is put back or closes. Not saved.</summary>
     void MoveToNextDisplay(nint windowHandle, Action<MoveDisplayOutcome> done);
+
+    /// <summary>Like <see cref="MoveToNextDisplay"/>, the other way around.</summary>
+    void MoveToPreviousDisplay(nint windowHandle, Action<MoveDisplayOutcome> done);
+
+    /// <summary>
+    /// Turns an effect (mouse lock, taskbar hiding, black background) of the foreground game on or off, as long as its
+    /// window lives. Not saved; the game's own setting is flipped for this window only.
+    /// </summary>
+    void ToggleEffect(nint windowHandle, GameEffect effect, Action<EffectToggleOutcome> done);
 }
 
 /// <summary>What the "make the window in the foreground borderless" hotkey did.</summary>

@@ -59,6 +59,11 @@ internal sealed class SingleInstance : IDisposable
     /// </summary>
     private static readonly TimeSpan HandoverGracePeriod = TimeSpan.FromSeconds(10);
 
+    private static string CommandEventName(CliCommand command) => $@"Local\{Id}-Command-{command}";
+
+    private readonly Dictionary<CliCommand, EventWaitHandle> _commandEvents = [];
+    private readonly List<RegisteredWaitHandle> _commandRegistrations = [];
+
     private readonly Mutex _mutex;
     private readonly EventWaitHandle _activateEvent;
     private readonly EventWaitHandle _exitEvent;
@@ -122,7 +127,26 @@ internal sealed class SingleInstance : IDisposable
                 throw;
             }
 
-            return new SingleInstance(mutex, created[0], created[1], created[2]);
+            var instance = new SingleInstance(mutex, created[0], created[1], created[2]);
+            try
+            {
+                foreach (var command in Enum.GetValues<CliCommand>())
+                {
+                    instance._commandEvents[command] = CreateEvent(CommandEventName(command), user);
+                }
+            }
+            catch
+            {
+                // The commands are an extra: without them the app still runs, a second start just can't control it
+                foreach (var created2 in instance._commandEvents.Values)
+                {
+                    created2.Dispose();
+                }
+
+                instance._commandEvents.Clear();
+            }
+
+            return instance;
         }
         catch (UnauthorizedAccessException)
         {
@@ -138,6 +162,45 @@ internal sealed class SingleInstance : IDisposable
         security.AddAccessRule(new EventWaitHandleAccessRule(
             user, EventWaitHandleRights.Synchronize | EventWaitHandleRights.Modify, AccessControlType.Allow));
         return EventWaitHandleAcl.Create(false, EventResetMode.AutoReset, name, out _, security);
+    }
+
+    /// <summary>
+    /// Asks the running instance to do <paramref name="command"/>. False if it can't be reached: an older version without
+    /// commands, or one running as administrator while this one doesn't.
+    /// </summary>
+    public static bool TrySendCommand(CliCommand command)
+    {
+        try
+        {
+            if (!EventWaitHandle.TryOpenExisting(CommandEventName(command), out var commandEvent))
+            {
+                return false;
+            }
+
+            using (commandEvent)
+            {
+                if (command == CliCommand.OpenSettings)
+                {
+                    AllowFirstInstanceToForeground();
+                }
+
+                return commandEvent.Set();
+            }
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Calls <paramref name="onCommand"/> (on a thread-pool thread) for every command another start sends.</summary>
+    public void ListenForCommands(Action<CliCommand> onCommand)
+    {
+        foreach (var (command, signal) in _commandEvents)
+        {
+            var asked = command;
+            _commandRegistrations.Add(Listen(signal, () => onCommand(asked)));
+        }
     }
 
     public static void SignalFirstInstance()
@@ -381,6 +444,8 @@ internal sealed class SingleInstance : IDisposable
     {
         _activateRegistration?.Unregister(null);
         _exitRegistration?.Unregister(null);
+        _commandRegistrations.ForEach(r => r.Unregister(null));
+        _commandEvents.Values.ToList().ForEach(e => e.Dispose());
         _activateEvent.Dispose();
         _exitEvent.Dispose();
         _exitDeclinedEvent.Dispose();

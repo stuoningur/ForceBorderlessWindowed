@@ -35,8 +35,8 @@ public class ForegroundEffectsTests
 
     private static bool Same(RECT a, RECT b) => (a.left, a.top, a.right, a.bottom) == (b.left, b.top, b.right, b.bottom);
 
-    private void Foreground(bool lockCursor = false, bool hideTaskbar = false, bool blackBackground = false) =>
-        _effects.Update(GameHandle, lockCursor, hideTaskbar, blackBackground);
+    private void Foreground(bool lockCursor = false, bool hideTaskbar = false, bool blackBackground = false, bool preventSleep = false) =>
+        _effects.Update(GameHandle, lockCursor, hideTaskbar, blackBackground, preventSleep);
 
     private void NoGame() => _effects.Update(0, false, false, false);
 
@@ -253,6 +253,36 @@ public class ForegroundEffectsTests
         NoGame();
 
         Assert.Empty(_shell.Requests);
+    }
+
+    // ---- keep awake ----
+
+    [Fact]
+    public void KeepAwake_IsOnWhileTheGameIsInTheForeground_AndOffWhenItLeaves()
+    {
+        Foreground(preventSleep: true);
+        Assert.True(_shell.Awake);
+
+        NoGame();
+        Assert.False(_shell.Awake);
+    }
+
+    [Fact]
+    public void KeepAwake_IsNotRequestedForAGameThatDidNotAskForIt()
+    {
+        Foreground(lockCursor: true);
+
+        Assert.False(_shell.Awake);
+    }
+
+    [Fact]
+    public void KeepAwake_IsGivenBackOnStop()
+    {
+        Foreground(preventSleep: true);
+
+        _effects.Stop();
+
+        Assert.False(_shell.Awake);
     }
 
     // ---- black background ----

@@ -2,6 +2,7 @@ using Microsoft.Win32;
 
 using Windows.Win32;
 using Windows.Win32.Foundation;
+using Windows.Win32.System.Power;
 using Windows.Win32.Graphics.Gdi;
 using Windows.Win32.UI.WindowsAndMessaging;
 
@@ -17,7 +18,7 @@ internal interface IForegroundEffects
     bool IsActive { get; }
 
     /// <param name="gameWindow">The foreground game window, or 0 if no (configured) game is in the foreground.</param>
-    void Update(nint gameWindow, bool lockCursor, bool hideTaskbar, bool blackBackground);
+    void Update(nint gameWindow, bool lockCursor, bool hideTaskbar, bool blackBackground, bool preventSleep = false);
 
     /// <summary>Releases everything for good (app exit). Any thread.</summary>
     void Stop();
@@ -32,6 +33,12 @@ internal interface IShellApi
     bool TryGetWindowRect(HWND window, out RECT rect);
 
     bool TryGetClipCursor(out RECT clip);
+
+    /// <summary>
+    /// Asks Windows not to turn the display off or sleep (on) or takes the request back (off). The request belongs to the
+    /// calling thread and ends with it, so a crash never leaves it behind.
+    /// </summary>
+    void KeepAwake(bool on);
 
     /// <summary>Confines the mouse to the rectangle; null frees it. False if Windows refused.</summary>
     bool ClipCursor(RECT? rect);
@@ -94,6 +101,10 @@ internal sealed class Win32ShellApi : IShellApi
     public bool TryGetClipCursor(out RECT clip) => PInvoke.GetClipCursor(out clip);
 
     public bool ClipCursor(RECT? rect) => PInvoke.ClipCursor(rect);
+
+    public void KeepAwake(bool on) => PInvoke.SetThreadExecutionState(
+        on ? EXECUTION_STATE.ES_CONTINUOUS | EXECUTION_STATE.ES_DISPLAY_REQUIRED | EXECUTION_STATE.ES_SYSTEM_REQUIRED
+           : EXECUTION_STATE.ES_CONTINUOUS);
 
     public RECT VirtualScreen()
     {

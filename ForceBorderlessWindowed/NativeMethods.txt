@@ -97,3 +97,5 @@ GetStockObject
 WNDCLASSEXW
 WNDPROC
 DestroyWindow
+SetThreadExecutionState
+EXECUTION_STATE

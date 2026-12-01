@@ -161,6 +161,77 @@ public class WindowTrackerTests
     }
 
     [Fact]
+    public void TwoWindowsOfOneProcess_OnlyTheLargestIsHandled_UnlessTheGameTakesAllWindows()
+    {
+        var first = _desktop.AddWindow(1, 100, GameExe);
+        var second = _desktop.AddWindow(2, 100, GameExe);
+        first.Rect = (0, 0, 800, 600);
+        second.Rect = (0, 0, 400, 300);
+        Check();
+        Assert.False(first.HasFrame);
+        Assert.True(second.HasFrame);   // the smaller one is a launcher or a dialog: left alone
+
+        _settings = _settings with { Games = [_settings.Games[0] with { ApplyToAllWindows = true }] };
+        Check();
+
+        Assert.False(first.HasFrame);
+        Assert.False(second.HasFrame);
+    }
+
+    [Fact]
+    public void ToggleEffect_FlipsTheGamesSettingForThatWindowOnly_AndBack()
+    {
+        _settings = _settings with { Games = [_settings.Games[0] with { LockCursor = true }] };
+        _desktop.AddWindow(1, 100, GameExe);
+        Check();
+        Assert.True(_tracker.GetForegroundGame(1, _settings)!.LockCursor);
+
+        var off = _tracker.ToggleEffect(1, GameEffect.LockCursor, _settings);
+
+        Assert.Equal(new EffectToggleOutcome(EffectToggleResult.Toggled, false), off);
+        Assert.False(_tracker.GetForegroundGame(1, _settings)!.LockCursor);
+        Assert.True(_settings.Games[0].LockCursor);   // the saved game is untouched
+
+        var on = _tracker.ToggleEffect(1, GameEffect.LockCursor, _settings);
+        Assert.Equal(new EffectToggleOutcome(EffectToggleResult.Toggled, true), on);
+    }
+
+    [Fact]
+    public void ToggleEffect_TurnsOnWhatTheGameDoesNotHave()
+    {
+        _desktop.AddWindow(1, 100, GameExe);
+        Check();
+
+        var outcome = _tracker.ToggleEffect(1, GameEffect.BlackBackground, _settings);
+
+        Assert.Equal(new EffectToggleOutcome(EffectToggleResult.Toggled, true), outcome);
+        Assert.True(_tracker.GetForegroundGame(1, _settings)!.BlackBackground);
+    }
+
+    [Fact]
+    public void ToggleEffect_NeedsAChangedGameWindow_AndNoPause()
+    {
+        Assert.Equal(EffectToggleResult.NotAGame, _tracker.ToggleEffect(9, GameEffect.HideTaskbar, _settings).Result);
+
+        _desktop.AddWindow(1, 100, GameExe);
+        Check();
+        Assert.Equal(EffectToggleResult.Paused, _tracker.ToggleEffect(1, GameEffect.HideTaskbar, _settings with { IsPaused = true }).Result);
+    }
+
+    [Fact]
+    public void MoveToPreviousDisplay_GoesTheOtherWay_AndWrapsAround()
+    {
+        _desktop.Displays.Add(new DisplayInfo("monitor-2", "Monitor 2", 2, SecondMonitor, IsPrimary: false));
+        _tracker.RefreshDisplays();
+        _desktop.AddWindow(1, 100, GameExe);
+        Check();   // on the first display (left)
+
+        var outcome = _tracker.MoveToPreviousDisplay(1, _settings);
+
+        Assert.Equal(new MoveDisplayOutcome(MoveDisplayResult.Moved, 2), outcome);   // before the first is the last
+    }
+
+    [Fact]
     public void GameUndoingTheChange_HitsTheFightLimit_AndIsTriedAgainLater()
     {
         var window = _desktop.AddWindow(1, 100, GameExe);

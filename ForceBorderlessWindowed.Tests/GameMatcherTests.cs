@@ -128,4 +128,52 @@ public class GameMatcherTests
         Assert.NotEqual(a, c);
         Assert.NotEqual(a, GameMatcher.Key(Game("None")));
     }
+
+    [Fact]
+    public void TitleExcludes_RefuseTheLauncherWindow_ButNotTheGame()
+    {
+        var game = new GameProfile { ExecutableName = "java.exe", WindowTitleExcludes = "Launcher; Crash Report" };
+
+        Assert.False(GameMatcher.Matches(game, "java.exe", null, "My Launcher", null));
+        Assert.False(GameMatcher.Matches(game, "java.exe", null, "crash report", null));
+        Assert.True(GameMatcher.Matches(game, "java.exe", null, "My Game", null));
+    }
+
+    [Fact]
+    public void ClassExcludes_RefuseThoseClassesExactly()
+    {
+        var game = new GameProfile { ExecutableName = "game.exe", WindowClassExcludes = "SplashClass" };
+
+        Assert.False(GameMatcher.Matches(game, "game.exe", null, "x", "splashclass"));
+        Assert.True(GameMatcher.Matches(game, "game.exe", null, "x", "SplashClassic"));
+        Assert.True(GameMatcher.Matches(game, "game.exe", null, "x", null));   // class unknown: nothing to exclude by
+    }
+
+    [Fact]
+    public void FindBest_ReadsTheTitle_ForAnExcludeOnlyProfile()
+    {
+        var game = new GameProfile { ExecutableName = "game.exe", WindowTitleExcludes = "Launcher" };
+
+        Assert.Null(GameMatcher.FindBest([game], "game.exe", null, () => "Game Launcher"));
+        Assert.Same(game, GameMatcher.FindBest([game], "game.exe", null, () => "Game"));
+    }
+
+    [Fact]
+    public void Excludes_MakeProfilesDifferent_SoTheyAreNotDuplicates()
+    {
+        var plain = new GameProfile { ExecutableName = "game.exe" };
+        var excluding = plain with { Id = Guid.NewGuid(), WindowTitleExcludes = "Launcher" };
+
+        Assert.NotEqual(GameMatcher.Key(plain), GameMatcher.Key(excluding));
+        Assert.Equal(GameMatcher.Key(excluding), GameMatcher.Key(excluding with { WindowTitleExcludes = "launcher ; " }));
+    }
+
+    [Fact]
+    public void WithEqualFilters_TheProfileWithExcludesWins()
+    {
+        var plain = new GameProfile { ExecutableName = "game.exe", Id = new Guid(1, 0, 0, new byte[8]) };
+        var excluding = new GameProfile { ExecutableName = "game.exe", WindowTitleExcludes = "Launcher", Id = new Guid(2, 0, 0, new byte[8]) };
+
+        Assert.Same(excluding, GameMatcher.FindBest([plain, excluding], "game.exe", null, () => "Game"));
+    }
 }

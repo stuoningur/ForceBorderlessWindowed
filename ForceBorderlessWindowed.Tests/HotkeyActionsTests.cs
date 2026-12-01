@@ -66,6 +66,16 @@ public class HotkeyActionsTests
 
         public void ReapplyNow(Action<ReapplyResult> done) => done(Reapply);
 
+        public EffectToggleOutcome Effect { get; set; } = new(EffectToggleResult.Toggled, true);
+
+        public void MoveToPreviousDisplay(nint windowHandle, Action<MoveDisplayOutcome> done) => done(Move);
+
+        public void ToggleEffect(nint windowHandle, GameEffect effect, Action<EffectToggleOutcome> done)
+        {
+            Windows.Add(windowHandle);
+            done(Effect);
+        }
+
         public void ReleaseGame(Guid gameId, Action<ReleaseResult> done) => done(Release);
 
         public void ReapplyGame(Guid gameId, Action<ReapplyResult> done) => done(Reapply);
@@ -241,6 +251,10 @@ public class HotkeyActionsTests
     [InlineData(HotkeyAction.ApplyToForeground)]
     [InlineData(HotkeyAction.ToggleForegroundGame)]
     [InlineData(HotkeyAction.MoveToNextDisplay)]
+    [InlineData(HotkeyAction.MoveToPreviousDisplay)]
+    [InlineData(HotkeyAction.ToggleLockCursor)]
+    [InlineData(HotkeyAction.ToggleHideTaskbar)]
+    [InlineData(HotkeyAction.ToggleBlackBackground)]
     public void WithoutAUsableForegroundWindow_ItSaysSo_WithTheFailureSound(HotkeyAction action)
     {
         _foreground.Current = null;

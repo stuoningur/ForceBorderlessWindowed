@@ -25,6 +25,12 @@ public interface ISettingsService
     void Save(AppSettings settings);
 
     /// <summary>
+    /// The settings with everything the app wouldn't have saved put right (see the repairs when settings.json is loaded):
+    /// for settings that come from somewhere else, such as imported games. Nothing is saved.
+    /// </summary>
+    AppSettings Sanitize(AppSettings settings) => settings;
+
+    /// <summary>
     /// Changes the saved settings as one step: <paramref name="change"/> gets the settings that are current at that very
     /// moment and its result is saved, with no other save in between. For the small changes (pause, one game's
     /// "enabled", a game added by hotkey): they never overwrite what another save has changed meanwhile.

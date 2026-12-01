@@ -41,6 +41,8 @@ public partial class SettingsViewModel : ObservableObject
         IGameWindowCommands? gameWindows = null)
     {
         _gameWindows = gameWindows;
+        _statusProvider = statusProvider;
+        _hotkeyService = hotkeys;
         _settings = settings;
         _autostart = autostart;
         _display = display;
@@ -493,6 +495,27 @@ public partial class SettingsViewModel : ObservableObject
     private void RestartAsAdmin() => _shell.RestartApplication(asAdministrator: true);
 
     private readonly IGameWindowCommands? _gameWindows;
+    private readonly IGameStatusProvider? _statusProvider;
+    private readonly IHotkeyService? _hotkeyService;
+
+    [RelayCommand]
+    private void OpenLogFolder() => _shell.OpenLogFolder();
+
+    /// <summary>Games from a file, put right like the ones in settings.json (see <see cref="ISettingsService.Sanitize"/>).</summary>
+    public IReadOnlyList<GameProfile> SanitizeGames(IReadOnlyList<GameProfile> games) =>
+        _settings.Sanitize(new AppSettings { Games = [.. games] }).Games;
+
+    /// <summary>The text for a bug report (see <see cref="DiagnosticReport"/>); the window puts it on the clipboard.</summary>
+    public string BuildDiagnosticReport()
+    {
+        var statuses = _statusProvider?.GetStatuses() ?? new Dictionary<Guid, GameWindowStatus>();
+        var current = _settings.Current;
+        return DiagnosticReport.Build(
+            AppInfo.DisplayVersion, Environment.OSVersion.Version.ToString(), Environment.IsPrivilegedProcess,
+            current.Language, current.IsPaused, _display.GetDisplays(),
+            [.. current.Games.Select(g => (g.ExecutableName, g.Enabled, statuses.TryGetValue(g.Id, out var s) ? (GameWindowStatus?)s : null))],
+            _hotkeyService?.FailedHotkeys ?? new HashSet<HotkeyAction>());
+    }
 
     /// <summary>
     /// "Reapply now" in a running game's status bar: checks the windows now, ends a fight pause and a "restore window".

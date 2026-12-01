@@ -33,6 +33,10 @@ internal sealed class FakeScreen : IShellApi
     /// <summary>"hide" / "show" and the window, in the order Windows was asked.</summary>
     public List<(string Request, HWND Window)> Requests { get; } = [];
 
+    public bool Awake { get; private set; }
+
+    public void KeepAwake(bool on) => Awake = on;
+
     public bool TryGetWindowRect(HWND window, out RECT rect) => WindowRects.TryGetValue(window, out rect);
 
     public bool TryGetClipCursor(out RECT clip)

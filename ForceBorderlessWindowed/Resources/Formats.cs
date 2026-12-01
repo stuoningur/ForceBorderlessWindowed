@@ -126,6 +126,15 @@ internal static class Formats
     public static CompositeFormat Placement_Error_OffsetYTooLarge =>
         field ??= CompositeFormat.Parse(Strings.Placement_Error_OffsetYTooLarge);
 
+    public static CompositeFormat Games_Import_Conflicts =>
+        field ??= CompositeFormat.Parse(Strings.Games_Import_Conflicts);
+
+    public static CompositeFormat Games_Import_Done =>
+        field ??= CompositeFormat.Parse(Strings.Games_Import_Done);
+
+    public static CompositeFormat Overlay_Effect =>
+        field ??= CompositeFormat.Parse(Strings.Overlay_Effect);
+
     public static CompositeFormat Overlay_AlreadyAddedOff =>
         field ??= CompositeFormat.Parse(Strings.Overlay_AlreadyAddedOff);
 

@@ -1238,4 +1238,139 @@
   <data name="Placement_UseWorkArea" xml:space="preserve">
     <value>Die Taskleiste frei lassen (nur den Platz nutzen, den sie übrig lässt)</value>
   </data>
+  <data name="Games_PreventSleep" xml:space="preserve">
+    <value>Bildschirm wach halten</value>
+  </data>
+  <data name="Games_PreventSleep_Hint" xml:space="preserve">
+    <value>Solange dieses Spiel im Vordergrund ist, schaltet Windows den Bildschirm nicht aus und startet keinen Bildschirmschoner. Für Spiele mit Gamepad, bei denen lange keine Taste gedrückt wird.</value>
+  </data>
+  <data name="Settings_Section_Troubleshooting" xml:space="preserve">
+    <value>Fehlerbehebung</value>
+  </data>
+  <data name="Settings_Diagnostics_Header" xml:space="preserve">
+    <value>Protokolle und Diagnosezusammenfassung</value>
+  </data>
+  <data name="Settings_Diagnostics_Description" xml:space="preserve">
+    <value>Für einen Fehlerbericht. Die Zusammenfassung enthält Version, Windows, Bildschirme sowie Exe-Name und Status jedes Spiels; keine Ordner, keinen Benutzernamen und keine Fenstertitel.</value>
+  </data>
+  <data name="Settings_Diagnostics_LogFolder" xml:space="preserve">
+    <value>Logordner öffnen</value>
+  </data>
+  <data name="Settings_Diagnostics_SettingsFolder" xml:space="preserve">
+    <value>Einstellungsordner öffnen</value>
+  </data>
+  <data name="Settings_Diagnostics_Copy" xml:space="preserve">
+    <value>Zusammenfassung kopieren</value>
+  </data>
+  <data name="Settings_Diagnostics_Copied" xml:space="preserve">
+    <value>Kopiert</value>
+  </data>
+  <data name="Games_Export" xml:space="preserve">
+    <value>Spiele exportieren…</value>
+  </data>
+  <data name="Games_Import" xml:space="preserve">
+    <value>Spiele importieren…</value>
+  </data>
+  <data name="Games_ExchangeFilter" xml:space="preserve">
+    <value>Spiele (*.json)|*.json|Alle Dateien (*.*)|*.*</value>
+  </data>
+  <data name="Games_Export_Paths_Title" xml:space="preserve">
+    <value>Programmpfade mitnehmen?</value>
+  </data>
+  <data name="Games_Export_Paths_Message" xml:space="preserve">
+    <value>Ein Pfad sagt, wo ein Spiel auf diesem PC installiert ist. Lass ihn für eine Datei weg, die du weitergibst.</value>
+  </data>
+  <data name="Games_Export_Paths_Without" xml:space="preserve">
+    <value>Ohne Pfade</value>
+  </data>
+  <data name="Games_Export_Paths_With" xml:space="preserve">
+    <value>Mit Pfaden</value>
+  </data>
+  <data name="Games_Exchange_WriteFailed" xml:space="preserve">
+    <value>Die Datei konnte nicht geschrieben werden.</value>
+  </data>
+  <data name="Games_Exchange_ReadFailed" xml:space="preserve">
+    <value>Die Datei konnte nicht gelesen werden.</value>
+  </data>
+  <data name="Games_Import_NotAGamesFile" xml:space="preserve">
+    <value>In dieser Datei sind keine Spiele, oder sie ist keine Spieledatei dieser App.</value>
+  </data>
+  <data name="Games_Import_Conflicts" xml:space="preserve">
+    <value>{0} der {1} Spiele erfassen dieselben Fenster wie ein Spiel in deiner Liste. Diese ersetzen oder überspringen?</value>
+  </data>
+  <data name="Games_Import_Replace" xml:space="preserve">
+    <value>Ersetzen</value>
+  </data>
+  <data name="Games_Import_Skip" xml:space="preserve">
+    <value>Überspringen</value>
+  </data>
+  <data name="Games_Import_Done" xml:space="preserve">
+    <value>{0} hinzugefügt, {1} ersetzt, {2} übersprungen. Wähle „Speichern &amp; übernehmen“, um sie zu verwenden.</value>
+  </data>
+  <data name="Games_TitleExcludes" xml:space="preserve">
+    <value>Fenster auslassen, deren Titel enthält (optional)</value>
+  </data>
+  <data name="Games_ClassExcludes" xml:space="preserve">
+    <value>Fenster dieser Klasse auslassen (optional)</value>
+  </data>
+  <data name="Games_Excludes_Hint" xml:space="preserve">
+    <value>Für einen Launcher, einen Absturzmelder oder einen Startbildschirm, die dieselbe Programmdatei wie das Spiel nutzen. Mehrere Einträge mit „;“ trennen.</value>
+  </data>
+  <data name="Games_ApplyToAll" xml:space="preserve">
+    <value>Alle Fenster des Spiels erfassen</value>
+  </data>
+  <data name="Games_ApplyToAll_Hint" xml:space="preserve">
+    <value>Nicht nur das größte Fenster: jedes Fenster, das dieses Spiel erfasst, bekommt die Platzierung. Für Spiele mit mehreren Clients oder Ansichten. Auch ein Launcher neben dem Spiel würde geändert; dafür die Ausschlussfelder oben verwenden.</value>
+  </data>
+  <data name="Hotkeys_MoveToPreviousDisplay" xml:space="preserve">
+    <value>Spielfenster auf den vorherigen Bildschirm verschieben</value>
+  </data>
+  <data name="Hotkeys_MoveToPreviousDisplay_Description" xml:space="preserve">
+    <value>Wie die Tastenkombination für den nächsten Bildschirm, nur in die andere Richtung. Nichts wird gespeichert.</value>
+  </data>
+  <data name="Hotkeys_ToggleLockCursor" xml:space="preserve">
+    <value>Mausbegrenzung vorübergehend ein- oder ausschalten</value>
+  </data>
+  <data name="Hotkeys_ToggleLockCursor_Description" xml:space="preserve">
+    <value>Für das Spiel im Vordergrund, um einen anderen Monitor zu erreichen, ohne das Spiel zu verlassen. Nichts wird gespeichert.</value>
+  </data>
+  <data name="Hotkeys_ToggleHideTaskbar" xml:space="preserve">
+    <value>Taskleiste vorübergehend aus- oder einblenden</value>
+  </data>
+  <data name="Hotkeys_ToggleHideTaskbar_Description" xml:space="preserve">
+    <value>Für das Spiel im Vordergrund, bis sein Fenster geschlossen wird. Nichts wird gespeichert.</value>
+  </data>
+  <data name="Hotkeys_ToggleBlackBackground" xml:space="preserve">
+    <value>Schwarzen Hintergrund vorübergehend ein- oder ausschalten</value>
+  </data>
+  <data name="Hotkeys_ToggleBlackBackground_Description" xml:space="preserve">
+    <value>Für das Spiel im Vordergrund, bis sein Fenster geschlossen wird. Nichts wird gespeichert.</value>
+  </data>
+  <data name="Hotkeys_OpenSettings" xml:space="preserve">
+    <value>Einstellungsfenster öffnen</value>
+  </data>
+  <data name="Hotkeys_OpenSettings_Description" xml:space="preserve">
+    <value>Holt das Fenster dieser App in den Vordergrund.</value>
+  </data>
+  <data name="Overlay_Effect" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Overlay_Effect_LockCursor_On" xml:space="preserve">
+    <value>Maus im Fenster gefangen</value>
+  </data>
+  <data name="Overlay_Effect_LockCursor_Off" xml:space="preserve">
+    <value>Maus freigegeben</value>
+  </data>
+  <data name="Overlay_Effect_HideTaskbar_On" xml:space="preserve">
+    <value>Taskleiste ausgeblendet</value>
+  </data>
+  <data name="Overlay_Effect_HideTaskbar_Off" xml:space="preserve">
+    <value>Taskleiste eingeblendet</value>
+  </data>
+  <data name="Overlay_Effect_BlackBackground_On" xml:space="preserve">
+    <value>schwarzer Hintergrund an</value>
+  </data>
+  <data name="Overlay_Effect_BlackBackground_Off" xml:space="preserve">
+    <value>schwarzer Hintergrund aus</value>
+  </data>
 </root>

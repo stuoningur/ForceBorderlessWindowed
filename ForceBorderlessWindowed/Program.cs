@@ -25,10 +25,31 @@ internal static class Program
         // Windows autostart passes this: start in the tray only. Started by the user: show the window.
         var startedAtSignIn = args.Contains(AutostartService.StartedAtSignInArgument, StringComparer.OrdinalIgnoreCase);
 
+        var command = CliCommands.Parse(args);
+
         var instance = SingleInstance.TryAcquire();
         Version? replacedVersion = null;
+
+        // A command for the running instance (a launcher, a script): sent, and this start ends. Exit code 0 = it was
+        // asked, 1 = nothing runs to ask, 2 = it can't be reached (an older version, or one that runs as administrator).
+        if (command is { } asked && asked != CliCommand.OpenSettings)
+        {
+            if (instance is not null)
+            {
+                instance.Dispose();
+                return 1;
+            }
+
+            return SingleInstance.TrySendCommand(asked) ? 0 : 2;
+        }
+
         if (instance is null)
         {
+            if (command == CliCommand.OpenSettings && SingleInstance.TrySendCommand(CliCommand.OpenSettings))
+            {
+                return 0;
+            }
+
             // Already running. An autostart just quits.
             if (startedAtSignIn)
             {
@@ -73,6 +94,7 @@ internal static class Program
 
             // Called on thread-pool threads; the App methods move themselves to the UI thread
             instance.ListenForActivation(app.ShowSettingsWindow);
+            instance.ListenForCommands(app.RunCommand);
             instance.ListenForExitRequest(() =>
                 app.ExitForNewerVersion(instance.DeclineExit, SingleInstance.IsNewerVersionWaiting));
 

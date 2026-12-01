@@ -397,6 +397,25 @@ public partial class SettingsWindow : Window
         }
     }
 
+    /// <summary>Puts the diagnostic summary on the clipboard, and says so on the button for a moment.</summary>
+    private async void OnCopyDiagnosticsClick(object sender, RoutedEventArgs e)
+    {
+        var button = (Button)sender;
+        try
+        {
+            Clipboard.SetText(_viewModel.BuildDiagnosticReport());
+        }
+        catch (System.Runtime.InteropServices.COMException)
+        {
+            return;   // another program holds the clipboard right now: nothing was copied, the button stays as it is
+        }
+
+        var text = button.Content;
+        button.Content = Strings.Settings_Diagnostics_Copied;
+        await Task.Delay(2000);
+        button.Content = text;
+    }
+
     /// <summary>The General tab, where the default placement is edited ("Edit the default placement" in a game's editor).</summary>
     public void ShowDefaultPlacement() => Tabs.SelectedIndex = (int)SettingsTab.General;
 
@@ -481,6 +500,88 @@ public partial class SettingsWindow : Window
         {
             ArgumentList = { "/select," + path },
         });
+    }
+
+    /// <summary>Writes the games of the list (as edited) to a file, with or without the exe paths.</summary>
+    private void OnExportGamesClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Filter = Strings.Games_ExchangeFilter,
+            DefaultExt = ".json",
+            FileName = "games.json",
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        var withPaths = MessageDialog.Show(this, Strings.Games_Export_Paths_Title, Strings.Games_Export_Paths_Message,
+            Strings.Games_Export_Paths_Without, Strings.Games_Export_Paths_With, Strings.Common_Cancel);
+        if (withPaths == MessageDialogResult.Close)
+        {
+            return;
+        }
+
+        try
+        {
+            System.IO.File.WriteAllBytes(dialog.FileName,
+                ProfileExchange.Export(_viewModel.Games.ToProfiles(), includePaths: withPaths == MessageDialogResult.Secondary));
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            MessageDialog.Show(this, Strings.Games_Export, Strings.Games_Exchange_WriteFailed, Strings.Common_Close, details: ex.Message);
+        }
+    }
+
+    /// <summary>Takes games from a file into the list; asks what to do with games that are in the list already.</summary>
+    private void OnImportGamesClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = Strings.Games_ExchangeFilter };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        IReadOnlyList<ForceBorderlessWindowed.Models.GameProfile>? games;
+        try
+        {
+            using var file = System.IO.File.OpenRead(dialog.FileName);
+            games = ProfileExchange.TryRead(file);
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            MessageDialog.Show(this, Strings.Games_Import, Strings.Games_Exchange_ReadFailed, Strings.Common_Close, details: ex.Message);
+            return;
+        }
+
+        if (games is null)
+        {
+            MessageDialog.Show(this, Strings.Games_Import, Strings.Games_Import_NotAGamesFile, Strings.Common_Close);
+            return;
+        }
+
+        // Checked like a settings file: what the app would never save is put right before it reaches the list
+        games = _viewModel.SanitizeGames(games);
+        var conflicts = _viewModel.Games.CountConflicts(games);
+        var replace = false;
+        if (conflicts > 0)
+        {
+            var answer = MessageDialog.Show(this, Strings.Games_Import,
+                string.Format(System.Globalization.CultureInfo.CurrentCulture, Formats.Games_Import_Conflicts, conflicts, games.Count),
+                Strings.Games_Import_Replace, Strings.Games_Import_Skip, Strings.Common_Cancel);
+            if (answer == MessageDialogResult.Close)
+            {
+                return;
+            }
+
+            replace = answer == MessageDialogResult.Primary;
+        }
+
+        var result = _viewModel.Games.ImportGames(games, replace);
+        MessageDialog.Show(this, Strings.Games_Import,
+            string.Format(System.Globalization.CultureInfo.CurrentCulture, Formats.Games_Import_Done, result.Added, result.Replaced, result.Skipped),
+            Strings.Common_Close);
     }
 
     /// <summary>Asks, then empties the games list (applied with Save, like Remove).</summary>

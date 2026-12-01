@@ -438,6 +438,28 @@ internal sealed partial class GameWindowWatcher(
         done(outcome);
     });
 
+    public void MoveToPreviousDisplay(nint windowHandle, Action<MoveDisplayOutcome> done) => Post(() =>
+    {
+        var outcome = tracker.MoveToPreviousDisplay(windowHandle, settings.Current);
+        if (outcome.Result == MoveDisplayResult.Moved)
+        {
+            ReconcileGameWindows();
+        }
+
+        done(outcome);
+    });
+
+    public void ToggleEffect(nint windowHandle, GameEffect effect, Action<EffectToggleOutcome> done) => Post(() =>
+    {
+        var outcome = tracker.ToggleEffect(windowHandle, effect, settings.Current);
+        if (outcome.Result == EffectToggleResult.Toggled)
+        {
+            UpdateForegroundEffects();   // right away: the user is waiting for it
+        }
+
+        done(outcome);
+    });
+
     public event EventHandler? StatusesChanged;
 
     private void ReconcileGameWindows()
@@ -478,7 +500,7 @@ internal sealed partial class GameWindowWatcher(
         var game = tracker.GetForegroundGame(foreground, settings.Current);
 
         _effects.Update(game is null ? 0 : foreground, game?.LockCursor == true, game?.HideTaskbar == true,
-            game?.BlackBackground == true);
+            game?.BlackBackground == true, game?.PreventDisplaySleep == true);
 
         // Windows resets the mouse clip now and then (e.g. UAC prompt, some games): re-check while active
         if (_effectsTimer is not null)

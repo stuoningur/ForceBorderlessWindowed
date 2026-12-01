@@ -25,7 +25,8 @@ internal static class GameMatcher
     public static bool Matches(
         string executableName, string? requiredPath, string? titleContains,
         string programExe, string? programPath, string? programTitle,
-        string? requiredClass = null, string? programClass = null)
+        string? requiredClass = null, string? programClass = null,
+        string? titleExcludes = null, string? classExcludes = null)
     {
         if (!string.Equals(executableName.Trim(), programExe, StringComparison.OrdinalIgnoreCase))
         {
@@ -43,13 +44,32 @@ internal static class GameMatcher
             return false;
         }
 
+        // A window the game says it doesn't want (a launcher, a splash screen). Unknown title or class: nothing to exclude by.
+        if (programTitle is not null && ExcludeList(titleExcludes).Any(text => programTitle.Contains(text, StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        if (programClass is not null
+            && ExcludeList(classExcludes).Any(name => string.Equals(name, programClass.Trim(), StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
         var title = NormalizeTitle(titleContains);
         return title is null || (programTitle?.Contains(title, StringComparison.OrdinalIgnoreCase) ?? false);
     }
 
+    /// <summary>The entries of a ";" list, trimmed, without empty ones.</summary>
+    public static string[] ExcludeList(string? list) =>
+        list is null ? [] : [.. list.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+
+    private static string? NormalizeList(string? list) =>
+        ExcludeList(list) is { Length: > 0 } entries ? string.Join(';', entries.Select(e => e.ToUpperInvariant()).Order()) : null;
+
     public static bool Matches(GameProfile game, string programExe, string? programPath, string? programTitle, string? programClass = null) =>
         Matches(game.ExecutableName, RequiredPath(game), game.WindowTitleContains, programExe, programPath, programTitle,
-            game.WindowClassName, programClass);
+            game.WindowClassName, programClass, game.WindowTitleExcludes, game.WindowClassExcludes);
 
     /// <summary>
     /// The most specific profile that takes the program, or null. An exact exe file counts more than a window class,
@@ -73,13 +93,13 @@ internal static class GameMatcher
 
         foreach (var game in games)
         {
-            if (NormalizeTitle(game.WindowTitleContains) is not null && !titleRead)
+            if ((NormalizeTitle(game.WindowTitleContains) is not null || ExcludeList(game.WindowTitleExcludes).Length > 0) && !titleRead)
             {
                 title = programTitle();
                 titleRead = true;
             }
 
-            if (NormalizeClass(game.WindowClassName) is not null && !classRead)
+            if ((NormalizeClass(game.WindowClassName) is not null || ExcludeList(game.WindowClassExcludes).Length > 0) && !classRead)
             {
                 windowClass = programClass?.Invoke();
                 classRead = true;
@@ -103,10 +123,20 @@ internal static class GameMatcher
             return bySpecificity > 0;
         }
 
+        // Equally specific: the one that says what it doesn't want has thought about the other windows of the program
+        var byExcludes = HasExcludes(game).CompareTo(HasExcludes(other));
+        if (byExcludes != 0)
+        {
+            return byExcludes > 0;
+        }
+
         var byTitleLength = (NormalizeTitle(game.WindowTitleContains)?.Length ?? 0)
             .CompareTo(NormalizeTitle(other.WindowTitleContains)?.Length ?? 0);
         return byTitleLength != 0 ? byTitleLength > 0 : game.Id.CompareTo(other.Id) < 0;
     }
+
+    private static bool HasExcludes(GameProfile game) =>
+        ExcludeList(game.WindowTitleExcludes).Length > 0 || ExcludeList(game.WindowClassExcludes).Length > 0;
 
     /// <summary>The path a profile insists on: only with the box ticked and a path that belongs to the exe name.</summary>
     public static string? RequiredPath(GameProfile game) =>
@@ -122,15 +152,19 @@ internal static class GameMatcher
     /// What makes two profiles the same game: they would take exactly the same windows, so only the first one would
     /// ever be used. Compare with <see cref="StringComparer.OrdinalIgnoreCase"/>-like rules: the parts are lowercased.
     /// </summary>
-    public static (string Exe, string? Path, string? Class, string? Title) Key(
-        string executableName, string? requiredPath, string? titleContains, string? windowClass = null) =>
+    public static (string Exe, string? Path, string? Class, string? Title, string? TitleExcludes, string? ClassExcludes) Key(
+        string executableName, string? requiredPath, string? titleContains, string? windowClass = null,
+        string? titleExcludes = null, string? classExcludes = null) =>
         (executableName.Trim().ToUpperInvariant(),
          requiredPath is null ? null : NormalizePath(requiredPath).ToUpperInvariant(),
          NormalizeClass(windowClass)?.ToUpperInvariant(),
-         NormalizeTitle(titleContains)?.ToUpperInvariant());
+         NormalizeTitle(titleContains)?.ToUpperInvariant(),
+         NormalizeList(titleExcludes),
+         NormalizeList(classExcludes));
 
-    public static (string Exe, string? Path, string? Class, string? Title) Key(GameProfile game) =>
-        Key(game.ExecutableName, RequiredPath(game), game.WindowTitleContains, game.WindowClassName);
+    public static (string Exe, string? Path, string? Class, string? Title, string? TitleExcludes, string? ClassExcludes) Key(GameProfile game) =>
+        Key(game.ExecutableName, RequiredPath(game), game.WindowTitleContains, game.WindowClassName,
+            game.WindowTitleExcludes, game.WindowClassExcludes);
 
     /// <summary>Trimmed, or null when empty: an empty filter means "any title".</summary>
     public static string? NormalizeTitle(string? title) => string.IsNullOrWhiteSpace(title) ? null : title.Trim();

@@ -441,6 +441,59 @@ public partial class GamesViewModel : ObservableObject
 
     private bool CanResetPlacement() => SelectedProfile is { Placement.CanUseDefault: true };
 
+    /// <summary>What <see cref="ImportGames"/> did.</summary>
+    public readonly record struct ImportResult(int Added, int Replaced, int Skipped);
+
+    /// <summary>The games in <paramref name="games"/> that take the same windows as a game in the list (same program and filters).</summary>
+    public int CountConflicts(IEnumerable<GameProfile> games)
+    {
+        var keys = Profiles.Select(p => GameMatcher.Key(p.ToProfile())).ToHashSet();
+        return games.Count(g => keys.Contains(GameMatcher.Key(g)));
+    }
+
+    /// <summary>
+    /// Takes games from a file into the list (applied with Save, like any edit). A game that takes the same windows as one
+    /// in the list replaces it, or is skipped: two with the same program and filters can't both be used.
+    /// </summary>
+    public ImportResult ImportGames(IEnumerable<GameProfile> games, bool replaceExisting)
+    {
+        int added = 0, replaced = 0, skipped = 0;
+        GameProfileViewModel? last = null;
+
+        foreach (var game in games)
+        {
+            var key = GameMatcher.Key(game);
+            var existing = Profiles.FirstOrDefault(p => GameMatcher.Key(p.ToProfile()) == key);
+            if (existing is not null && !replaceExisting)
+            {
+                skipped++;
+                continue;
+            }
+
+            if (existing is not null)
+            {
+                RemoveProfile(existing);
+                replaced++;
+            }
+            else
+            {
+                added++;
+            }
+
+            // Its own id: the one in the file may be a game of this list (an export of this very list), or of another PC's
+            var profile = new GameProfileViewModel(game with { Id = Guid.NewGuid() }, _defaultPlacement);
+            AddProfile(profile);
+            last = profile;
+        }
+
+        if (last is not null)
+        {
+            SelectedProfile = last;
+        }
+
+        return new ImportResult(added, replaced, skipped);
+    }
+
     [RelayCommand]
     private void AddManually()
     {

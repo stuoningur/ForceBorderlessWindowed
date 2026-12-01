@@ -23,7 +23,7 @@ public sealed class GameWindowWatcherTests : IAsyncDisposable
 
         public bool IsActive => false;
 
-        public void Update(nint gameWindow, bool lockCursor, bool hideTaskbar, bool blackBackground)
+        public void Update(nint gameWindow, bool lockCursor, bool hideTaskbar, bool blackBackground, bool preventSleep = false)
         {
         }
 

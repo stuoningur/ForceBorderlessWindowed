@@ -1246,4 +1246,139 @@
   <data name="Placement_UseWorkArea" xml:space="preserve">
     <value>Stay out of the taskbar (use only the space it leaves)</value>
   </data>
+  <data name="Games_PreventSleep" xml:space="preserve">
+    <value>Keep the display awake</value>
+  </data>
+  <data name="Games_PreventSleep_Hint" xml:space="preserve">
+    <value>While this game is in the foreground, Windows doesn’t turn the display off or start the screensaver. For games played with a gamepad, where no key is pressed for a long time.</value>
+  </data>
+  <data name="Settings_Section_Troubleshooting" xml:space="preserve">
+    <value>Troubleshooting</value>
+  </data>
+  <data name="Settings_Diagnostics_Header" xml:space="preserve">
+    <value>Logs and diagnostic summary</value>
+  </data>
+  <data name="Settings_Diagnostics_Description" xml:space="preserve">
+    <value>For a bug report. The summary has the version, Windows, the displays and each game’s exe name and status; no folders, user name or window titles.</value>
+  </data>
+  <data name="Settings_Diagnostics_LogFolder" xml:space="preserve">
+    <value>Open log folder</value>
+  </data>
+  <data name="Settings_Diagnostics_SettingsFolder" xml:space="preserve">
+    <value>Open settings folder</value>
+  </data>
+  <data name="Settings_Diagnostics_Copy" xml:space="preserve">
+    <value>Copy summary</value>
+  </data>
+  <data name="Settings_Diagnostics_Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="Games_Export" xml:space="preserve">
+    <value>Export games…</value>
+  </data>
+  <data name="Games_Import" xml:space="preserve">
+    <value>Import games…</value>
+  </data>
+  <data name="Games_ExchangeFilter" xml:space="preserve">
+    <value>Games (*.json)|*.json|All files (*.*)|*.*</value>
+  </data>
+  <data name="Games_Export_Paths_Title" xml:space="preserve">
+    <value>Include the program paths?</value>
+  </data>
+  <data name="Games_Export_Paths_Message" xml:space="preserve">
+    <value>A path says where a game is installed on this PC. Leave it out for a file you give to someone else.</value>
+  </data>
+  <data name="Games_Export_Paths_Without" xml:space="preserve">
+    <value>Without paths</value>
+  </data>
+  <data name="Games_Export_Paths_With" xml:space="preserve">
+    <value>With paths</value>
+  </data>
+  <data name="Games_Exchange_WriteFailed" xml:space="preserve">
+    <value>The file couldn’t be written.</value>
+  </data>
+  <data name="Games_Exchange_ReadFailed" xml:space="preserve">
+    <value>The file couldn’t be read.</value>
+  </data>
+  <data name="Games_Import_NotAGamesFile" xml:space="preserve">
+    <value>This file has no games in it, or it isn’t a games file made by this app.</value>
+  </data>
+  <data name="Games_Import_Conflicts" xml:space="preserve">
+    <value>{0} of the {1} games take the same windows as a game in your list. Replace those, or skip them?</value>
+  </data>
+  <data name="Games_Import_Replace" xml:space="preserve">
+    <value>Replace</value>
+  </data>
+  <data name="Games_Import_Skip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="Games_Import_Done" xml:space="preserve">
+    <value>Added {0}, replaced {1}, skipped {2}. Select “Save &amp; apply” to use them.</value>
+  </data>
+  <data name="Games_TitleExcludes" xml:space="preserve">
+    <value>Skip windows whose title contains (optional)</value>
+  </data>
+  <data name="Games_ClassExcludes" xml:space="preserve">
+    <value>Skip windows of this class (optional)</value>
+  </data>
+  <data name="Games_Excludes_Hint" xml:space="preserve">
+    <value>For a launcher, a crash reporter or a splash screen that shares the program file with the game. Several entries separated by “;”.</value>
+  </data>
+  <data name="Games_ApplyToAll" xml:space="preserve">
+    <value>Take all of the game’s windows</value>
+  </data>
+  <data name="Games_ApplyToAll_Hint" xml:space="preserve">
+    <value>Not only the largest window: every window this game takes gets the placement. For games with several clients or viewports. A launcher next to the game would be changed too; use the skip fields above for it.</value>
+  </data>
+  <data name="Hotkeys_MoveToPreviousDisplay" xml:space="preserve">
+    <value>Move the game window to the previous display</value>
+  </data>
+  <data name="Hotkeys_MoveToPreviousDisplay_Description" xml:space="preserve">
+    <value>Like the hotkey for the next display, the other way around. Nothing is saved.</value>
+  </data>
+  <data name="Hotkeys_ToggleLockCursor" xml:space="preserve">
+    <value>Turn the mouse lock on or off for now</value>
+  </data>
+  <data name="Hotkeys_ToggleLockCursor_Description" xml:space="preserve">
+    <value>For the game in the foreground, to reach another monitor without leaving the game. Nothing is saved.</value>
+  </data>
+  <data name="Hotkeys_ToggleHideTaskbar" xml:space="preserve">
+    <value>Hide or show the taskbar for now</value>
+  </data>
+  <data name="Hotkeys_ToggleHideTaskbar_Description" xml:space="preserve">
+    <value>For the game in the foreground, until its window closes. Nothing is saved.</value>
+  </data>
+  <data name="Hotkeys_ToggleBlackBackground" xml:space="preserve">
+    <value>Turn the black background on or off for now</value>
+  </data>
+  <data name="Hotkeys_ToggleBlackBackground_Description" xml:space="preserve">
+    <value>For the game in the foreground, until its window closes. Nothing is saved.</value>
+  </data>
+  <data name="Hotkeys_OpenSettings" xml:space="preserve">
+    <value>Open the settings window</value>
+  </data>
+  <data name="Hotkeys_OpenSettings_Description" xml:space="preserve">
+    <value>Brings the window of this app to the front.</value>
+  </data>
+  <data name="Overlay_Effect" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Overlay_Effect_LockCursor_On" xml:space="preserve">
+    <value>mouse locked to the window</value>
+  </data>
+  <data name="Overlay_Effect_LockCursor_Off" xml:space="preserve">
+    <value>mouse released</value>
+  </data>
+  <data name="Overlay_Effect_HideTaskbar_On" xml:space="preserve">
+    <value>taskbar hidden</value>
+  </data>
+  <data name="Overlay_Effect_HideTaskbar_Off" xml:space="preserve">
+    <value>taskbar shown</value>
+  </data>
+  <data name="Overlay_Effect_BlackBackground_On" xml:space="preserve">
+    <value>black background on</value>
+  </data>
+  <data name="Overlay_Effect_BlackBackground_Off" xml:space="preserve">
+    <value>black background off</value>
+  </data>
 </root>

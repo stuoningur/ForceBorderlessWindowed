@@ -220,6 +220,24 @@
                             </controls:SettingsCard>
 
                             <TextBlock Style="{StaticResource SectionHeaderTextStyle}"
+                                       Text="{x:Static res:Strings.Settings_Section_Troubleshooting}" />
+                            <controls:SettingsCard Glyph="&#xE9F9;"
+                                                   Header="{x:Static res:Strings.Settings_Diagnostics_Header}"
+                                                   Description="{x:Static res:Strings.Settings_Diagnostics_Description}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Margin="0,0,8,0" Command="{Binding OpenLogFolderCommand}"
+                                            Content="{x:Static res:Strings.Settings_Diagnostics_LogFolder}"
+                                            AutomationProperties.Name="{x:Static res:Strings.Settings_Diagnostics_LogFolder}" />
+                                    <Button Margin="0,0,8,0" Command="{Binding OpenSettingsFolderCommand}"
+                                            Content="{x:Static res:Strings.Settings_Diagnostics_SettingsFolder}"
+                                            AutomationProperties.Name="{x:Static res:Strings.Settings_Diagnostics_SettingsFolder}" />
+                                    <Button Click="OnCopyDiagnosticsClick"
+                                            Content="{x:Static res:Strings.Settings_Diagnostics_Copy}"
+                                            AutomationProperties.Name="{x:Static res:Strings.Settings_Diagnostics_Copy}" />
+                                </StackPanel>
+                            </controls:SettingsCard>
+
+                            <TextBlock Style="{StaticResource SectionHeaderTextStyle}"
                                        Text="{x:Static res:Strings.Settings_Section_About}" />
                             <controls:SettingsCard Glyph="&#xE946;"
                                                    Header="{x:Static res:Strings.AppName}"
@@ -449,19 +467,29 @@
                             <Button x:Name="MoreActionsButton" MinWidth="0" Padding="9,6" Margin="0,0,0,8" Click="OnMoreActionsClick"
                                     ToolTip="{x:Static res:Strings.Games_MoreActions}"
                                     AutomationProperties.Name="{x:Static res:Strings.Games_MoreActions}">
-                                <!-- Its only action needs games: with an empty list the menu would just show a disabled item -->
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsEmpty}" Value="True">
-                                                <Setter Property="IsEnabled" Value="False" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
                                 <Button.ContextMenu>
                                     <!-- Takes the button's DataContext (the Games ViewModel), like any ContextMenu set on an element -->
                                     <ContextMenu>
+                                        <MenuItem Click="OnExportGamesClick" AutomationProperties.Name="{x:Static res:Strings.Games_Export}">
+                                            <MenuItem.Header>
+                                                <TextBlock Text="{x:Static res:Strings.Games_Export}" />
+                                            </MenuItem.Header>
+                                            <MenuItem.Style>
+                                                <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsEmpty}" Value="True">
+                                                            <Setter Property="IsEnabled" Value="False" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </MenuItem.Style>
+                                        </MenuItem>
+                                        <MenuItem Click="OnImportGamesClick" AutomationProperties.Name="{x:Static res:Strings.Games_Import}">
+                                            <MenuItem.Header>
+                                                <TextBlock Text="{x:Static res:Strings.Games_Import}" />
+                                            </MenuItem.Header>
+                                        </MenuItem>
+                                        <Separator />
                                         <!-- Asks first (OnRemoveAllGamesClick); applied with Save like Remove. A TextBlock header: no access key. -->
                                         <MenuItem Click="OnRemoveAllGamesClick"
                                                   AutomationProperties.Name="{x:Static res:Strings.Games_RemoveAll}">
@@ -786,6 +814,21 @@
                                                         </Grid>
                                                         <TextBlock Style="{StaticResource SecondaryTextStyle}" Margin="0,4,0,0" TextWrapping="Wrap"
                                                                    Text="{x:Static res:Strings.Games_WindowClass_Hint}" />
+                                                        <!-- Windows the game does not take: a launcher, a crash reporter or a splash screen of the same exe -->
+                                                        <controls:FieldLabel Margin="0,12,0,0"
+                                                                             Content="{x:Static res:Strings.Games_TitleExcludes}"
+                                                                             Target="{Binding ElementName=TitleExcludesBox}" />
+                                                        <TextBox x:Name="TitleExcludesBox" Margin="0,4,0,0"
+                                                                 Text="{Binding WindowTitleExcludes, UpdateSourceTrigger=PropertyChanged}"
+                                                                 AutomationProperties.HelpText="{x:Static res:Strings.Games_Excludes_Hint}" />
+                                                        <controls:FieldLabel Margin="0,12,0,0"
+                                                                             Content="{x:Static res:Strings.Games_ClassExcludes}"
+                                                                             Target="{Binding ElementName=ClassExcludesBox}" />
+                                                        <TextBox x:Name="ClassExcludesBox" Margin="0,4,0,0"
+                                                                 Text="{Binding WindowClassExcludes, UpdateSourceTrigger=PropertyChanged}"
+                                                                 AutomationProperties.HelpText="{x:Static res:Strings.Games_Excludes_Hint}" />
+                                                        <TextBlock Style="{StaticResource SecondaryTextStyle}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                                                   Text="{x:Static res:Strings.Games_Excludes_Hint}" />
                                                         <!-- Another game wins this game's running window (more specific filters) -->
                                                         <controls:FieldError IsWarning="True" Text="{Binding MatchConflictText}" />
                                                     </StackPanel>
@@ -814,6 +857,16 @@
                                                                        Header="{x:Static res:Strings.Games_BlackBackground}"
                                                                        Description="{x:Static res:Strings.Games_BlackBackground_Hint}">
                                                     <CheckBox MinWidth="0" Padding="0" IsChecked="{Binding BlackBackground}" />
+                                                </controls:SettingsCard>
+                                                <controls:SettingsCard Glyph="&#xE8A9;"
+                                                                       Header="{x:Static res:Strings.Games_ApplyToAll}"
+                                                                       Description="{x:Static res:Strings.Games_ApplyToAll_Hint}">
+                                                    <CheckBox MinWidth="0" Padding="0" IsChecked="{Binding ApplyToAllWindows}" />
+                                                </controls:SettingsCard>
+                                                <controls:SettingsCard Glyph="&#xE708;"
+                                                                       Header="{x:Static res:Strings.Games_PreventSleep}"
+                                                                       Description="{x:Static res:Strings.Games_PreventSleep_Hint}">
+                                                    <CheckBox MinWidth="0" Padding="0" IsChecked="{Binding PreventDisplaySleep}" />
                                                 </controls:SettingsCard>
                                             </StackPanel>
                                         </ScrollViewer>

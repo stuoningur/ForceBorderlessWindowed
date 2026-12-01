@@ -22,6 +22,21 @@ public enum HotkeyAction
 
     /// <summary>Moves the foreground game's window to the next display, for this session only (nothing is saved).</summary>
     MoveToNextDisplay,
+
+    /// <summary>Moves the foreground game's window to the previous display (the other way around), for this session only.</summary>
+    MoveToPreviousDisplay,
+
+    /// <summary>Opens the settings window.</summary>
+    OpenSettings,
+
+    /// <summary>Turns the mouse lock of the foreground game on or off for now, e.g. to reach another monitor. Nothing is saved.</summary>
+    ToggleLockCursor,
+
+    /// <summary>Hides or shows the taskbar for the foreground game for now. Nothing is saved.</summary>
+    ToggleHideTaskbar,
+
+    /// <summary>Turns the black background of the foreground game on or off for now. Nothing is saved.</summary>
+    ToggleBlackBackground,
 }
 
 /// <summary>A key combination such as Ctrl+Alt+P. Stored as e.g. { "modifiers": "Control, Alt", "key": "P" }.</summary>
@@ -46,6 +61,16 @@ public sealed record HotkeySettings
     public Hotkey? ToggleForegroundGame { get; init; }
 
     public Hotkey? MoveToNextDisplay { get; init; }
+
+    public Hotkey? MoveToPreviousDisplay { get; init; }
+
+    public Hotkey? OpenSettings { get; init; }
+
+    public Hotkey? ToggleLockCursor { get; init; }
+
+    public Hotkey? ToggleHideTaskbar { get; init; }
+
+    public Hotkey? ToggleBlackBackground { get; init; }
 
     // Settings window shortcuts can't be turned off, only changed. Same null handling as in AppSettings:
     // a missing key in an older settings.json must give the default, not null.
@@ -101,6 +126,11 @@ public sealed record HotkeySettings
         HotkeyAction.ReapplyNow => ReapplyNow,
         HotkeyAction.ToggleForegroundGame => ToggleForegroundGame,
         HotkeyAction.MoveToNextDisplay => MoveToNextDisplay,
+        HotkeyAction.MoveToPreviousDisplay => MoveToPreviousDisplay,
+        HotkeyAction.OpenSettings => OpenSettings,
+        HotkeyAction.ToggleLockCursor => ToggleLockCursor,
+        HotkeyAction.ToggleHideTaskbar => ToggleHideTaskbar,
+        HotkeyAction.ToggleBlackBackground => ToggleBlackBackground,
         HotkeyAction.Save => Save,
         _ => RemoveGame,
     };
@@ -114,6 +144,11 @@ public sealed record HotkeySettings
         HotkeyAction.ReapplyNow => this with { ReapplyNow = hotkey },
         HotkeyAction.ToggleForegroundGame => this with { ToggleForegroundGame = hotkey },
         HotkeyAction.MoveToNextDisplay => this with { MoveToNextDisplay = hotkey },
+        HotkeyAction.MoveToPreviousDisplay => this with { MoveToPreviousDisplay = hotkey },
+        HotkeyAction.OpenSettings => this with { OpenSettings = hotkey },
+        HotkeyAction.ToggleLockCursor => this with { ToggleLockCursor = hotkey },
+        HotkeyAction.ToggleHideTaskbar => this with { ToggleHideTaskbar = hotkey },
+        HotkeyAction.ToggleBlackBackground => this with { ToggleBlackBackground = hotkey },
         HotkeyAction.Save => this with { Save = hotkey ?? DefaultSave },
         _ => this with { RemoveGame = hotkey ?? DefaultRemoveGame },
     };

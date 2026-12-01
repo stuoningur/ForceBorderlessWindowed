@@ -181,6 +181,14 @@ public class TrayIconViewModelTests
         {
         }
 
+        public void MoveToPreviousDisplay(nint windowHandle, Action<MoveDisplayOutcome> done)
+        {
+        }
+
+        public void ToggleEffect(nint windowHandle, GameEffect effect, Action<EffectToggleOutcome> done)
+        {
+        }
+
         public void ReleaseGame(Guid gameId, Action<ReleaseResult> done)
         {
         }

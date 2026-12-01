@@ -55,6 +55,27 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public void Sanitize_PutsImportedGamesRight_LikeALoadedFile()
+    {
+        var service = Load();
+        var dirty = new AppSettings
+        {
+            Games =
+            [
+                new GameProfile { ExecutableName = "" },
+                new GameProfile { ExecutableName = "a.exe", Id = Guid.Empty, ExecutablePath = @"C:\x\other.exe" },
+                new GameProfile { ExecutableName = "a.exe", ExecutablePath = @"C:\x\other.exe" },
+            ],
+        };
+
+        var games = ((ISettingsService)service).Sanitize(dirty).Games;
+
+        var game = Assert.Single(games);   // no exe name: gone; the same filters twice: one left
+        Assert.NotEqual(Guid.Empty, game.Id);
+        Assert.Null(game.ExecutablePath);   // a path of another program
+    }
+
+    [Fact]
     public void Update_ChangesTheLatestSettings_NotAnOldCopy()
     {
         var service = Load();

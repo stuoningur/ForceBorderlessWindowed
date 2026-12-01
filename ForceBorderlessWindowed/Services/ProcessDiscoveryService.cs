@@ -97,6 +97,7 @@ internal sealed class ProcessDiscoveryService : IProcessDiscoveryService
         var exeByProcess = new Dictionary<uint, (string Exe, string Path)?>();
         // Best window per game process so far
         var best = new Dictionary<uint, (HWND Handle, long Area, bool Resized, string Exe, Guid ProfileId)>();
+        var every = new List<GameWindow>();   // the windows of games that take all of them
 
         foreach (var hwnd in GetTopLevelWindows())
         {
@@ -136,6 +137,13 @@ internal sealed class ProcessDiscoveryService : IProcessDiscoveryService
                 continue;
             }
 
+            // Asked to take every window: all of them are handled, none competes for being the main one
+            if (game.ApplyToAllWindows)
+            {
+                every.Add(new GameWindow(hwnd, (int)processId, exe, game.Id));
+                continue;
+            }
+
             // A game can have a launcher or splash screen next to the real window: the largest one wins.
             // Once the splash screen closes, the real window becomes the largest automatically.
             var (area, resized) = MainWindowRanking.Measure(hwnd, GetWindowArea(hwnd), originalAreas);
@@ -146,6 +154,6 @@ internal sealed class ProcessDiscoveryService : IProcessDiscoveryService
             }
         }
 
-        return [.. best.Select(pair => new GameWindow(pair.Value.Handle, (int)pair.Key, pair.Value.Exe, pair.Value.ProfileId))];
+        return [.. best.Select(pair => new GameWindow(pair.Value.Handle, (int)pair.Key, pair.Value.Exe, pair.Value.ProfileId)), .. every];
     }
 }
