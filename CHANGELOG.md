@@ -4,9 +4,13 @@ Every release gets a section here before its tag is pushed: the release workflow
 and stops if the section is missing. Newest first; the heading is `## [version] - date`, with the version exactly as
 in `<Version>` of `ForceBorderlessWindowed.csproj`.
 
-## [Unreleased]
+## [0.11.5-beta] - 2026-12-01
 
-Not released yet: rename this heading to the version and date when the release is made.
+### Added
+
+- The tray's Games menu shows a game's window class next to its title filter, in the same form as the games list, so games that only differ by window class can be told apart. A screen reader reads it too.
+- A hotkey box that stopped recording with Esc starts again with Space or Enter.
+- The disabled "Restart now" button has a tooltip that says why (unsaved changes), and both restart buttons give it as help text to screen readers.
 
 ### Changed
 
@@ -14,6 +18,19 @@ Not released yet: rename this heading to the version and date when the release i
 - Wording in English and German: "restored" is used for putting a window back, "program file" replaces "executable" and "exe", and "system tray", "log file", "games list" and "full screen" are used consistently. German hotkey and error texts address you directly, and "zentriert", "Registerkarte" and "Benutzerkontensteuerung" replace looser terms.
 - The tray menu entries "Settings" and "Show details" no longer end with an ellipsis, since they open a window directly.
 - The preview and message windows are titled "Force Borderless Windowed – Preview" and "– Message" (German "Vorschau" and "Meldung"). English texts use typographic apostrophes and quotes.
+- The games list takes a bit more of the Games tab (3 of 8 parts, up to 280), so its three buttons stay on one row in German at the default window width.
+- The keep-aspect-ratio checkbox wraps instead of being cut off in a narrow window. The error texts under the custom width, height and offset fields have more room. The Add game dialog is wider and its list sits inside the card border; three-button message dialogs are wider.
+- A single bar in the footer of the settings window is vertically centered with the buttons.
+- An unset hotkey is shown in the secondary text color, and the cut-out ring of a game's status badge matches the card color.
+- In a Windows contrast theme, the hover outline of cards and menu items no longer makes the content move, and a selected game in the list has a thin outline.
+- The greyed title and class suggestions in the Games tab are hidden from screen readers. Save & apply announces its shortcut, the games list scrolls to a game that is selected from the tray or an error, and the Add game dialog announces when the search finds no window.
+
+### Fixed
+
+- Switching from one Windows contrast theme to another while the app runs now updates the card colors and Fluent's own colors, instead of leaving text and fills from the old theme.
+- A disabled game that runs while detection is paused shows the neutral badge next to "Off" in the tray menu instead of the pause bars.
+- The warning that another game wins a window no longer marks the window title field; it can come from the program file or the window class too.
+- The overlay's outline, when Windows draws no acrylic behind it, is no longer black on dark grey in dark mode.
 
 ## [0.11.4-beta] - 2026-12-01
 
