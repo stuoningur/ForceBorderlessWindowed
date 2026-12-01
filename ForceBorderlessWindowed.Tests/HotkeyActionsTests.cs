@@ -66,6 +66,10 @@ public class HotkeyActionsTests
 
         public void ReapplyNow(Action<ReapplyResult> done) => done(Reapply);
 
+        public void ReleaseGame(Guid gameId, Action<ReleaseResult> done) => done(Release);
+
+        public void ReapplyGame(Guid gameId, Action<ReapplyResult> done) => done(Reapply);
+
         public void ToggleForegroundGame(nint windowHandle, Action<ReleaseResult> done)
         {
             Windows.Add(windowHandle);
@@ -91,6 +95,8 @@ public class HotkeyActionsTests
         public string SettingsFolder => @"C:\Settings";
 
         public void Save(AppSettings settings) => throw new IOException("locked");
+
+        public void Update(Func<AppSettings, AppSettings> change) => throw new IOException("locked");
 
         public event EventHandler? SettingsChanged { add { } remove { } }
     }
@@ -185,7 +191,7 @@ public class HotkeyActionsTests
         _actions.Run(HotkeyAction.AddForegroundGame);
 
         Assert.Single(_settings.Current.Games);
-        Assert.Equal((Text(Formats.Overlay_AlreadyAdded, "My Game"), OverlayKind.Info), _overlay.Last);
+        Assert.Equal((Text(Formats.Overlay_AlreadyAddedOff, "My Game"), OverlayKind.Info), _overlay.Last);
         Assert.Equal(["success"], _sounds.Played);   // it is in the list, which is what was wanted
     }
 

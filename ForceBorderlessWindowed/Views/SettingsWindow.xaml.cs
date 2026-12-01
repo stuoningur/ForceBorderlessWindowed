@@ -30,8 +30,14 @@ public partial class SettingsWindow : Window
     /// <summary>While a hotkey field has the focus: records combinations that other programs have; null = not recording.</summary>
     private HotkeyRecordingHook? _recordingHook;
 
-    public SettingsWindow(SettingsViewModel viewModel, IWindowPlacementStore placementStore, IHotkeyService hotkeys)
+    private readonly IGameOverlay? _overlay;
+    private readonly IAppShell? _shell;
+
+    public SettingsWindow(SettingsViewModel viewModel, IWindowPlacementStore placementStore, IHotkeyService hotkeys,
+        IGameOverlay? overlay = null, IAppShell? shell = null)
     {
+        _overlay = overlay;
+        _shell = shell;
         InitializeComponent();
 
         // As administrator: "Administrator: " in front, like Command Prompt and PowerShell. Shows in the title bar,
@@ -391,6 +397,92 @@ public partial class SettingsWindow : Window
         }
     }
 
+    /// <summary>The General tab, where the default placement is edited ("Edit the default placement" in a game's editor).</summary>
+    public void ShowDefaultPlacement() => Tabs.SelectedIndex = (int)SettingsTab.General;
+
+    /// <summary>The error bar under the Games list: takes you to the field that blocks saving, which may be in another game.</summary>
+    private void OnGoToProblemClick(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel.Games.FindFirstInputError() is { } error)
+        {
+            GoToField(error);
+        }
+    }
+
+    /// <summary>
+    /// Throws the edits away: asks, then reopens the window from what is saved. A window that starts over is the one way
+    /// that surely resets every field, the previews and the theme (closing without saving puts that back too).
+    /// </summary>
+    private void OnDiscardChangesClick(object sender, RoutedEventArgs e)
+    {
+        if (MessageDialog.Show(this, Strings.Settings_Discard_Title, Strings.Settings_Discard_Message,
+                Strings.Settings_Discard_Primary, closeText: Strings.Common_Cancel) != MessageDialogResult.Primary)
+        {
+            return;
+        }
+
+        _closeConfirmed = true;
+        Close();
+        _ = Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => _shell?.ShowSettingsWindow());
+    }
+
+    /// <summary>The Hotkeys tab: plays the sound and shows the message the hotkeys use, so they can be judged without a game.</summary>
+    private void OnTestFeedbackClick(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel.Hotkeys.PlaySounds)
+        {
+            HotkeySounds.Success();
+        }
+
+        _overlay?.Show(Strings.Overlay_Test, OverlayKind.Success);
+    }
+
+    /// <summary>Opens the button's own context menu below it (the "pick a window" chevrons).</summary>
+    private void OnOpenButtonMenuClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { ContextMenu: { } menu } button)
+        {
+            menu.PlacementTarget = button;
+            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            menu.IsOpen = true;
+        }
+    }
+
+    /// <summary>A right click selects the game under it first: the menu acts on the selected game.</summary>
+    private void OnGamesListRightClick(object sender, MouseButtonEventArgs e)
+    {
+        var element = e.OriginalSource as DependencyObject;
+        while (element is not null and not ListBoxItem)
+        {
+            element = element is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
+                ? System.Windows.Media.VisualTreeHelper.GetParent(element)
+                : LogicalTreeHelper.GetParent(element);
+        }
+
+        if (element is ListBoxItem item)
+        {
+            item.IsSelected = true;
+        }
+    }
+
+    /// <summary>Shows the selected game's exe in Explorer. Only possible for a game whose exe file is known (seen running, or browsed).</summary>
+    private void OnOpenFileLocationClick(object sender, RoutedEventArgs e)
+    {
+        var path = _viewModel.Games.SelectedProfile?.ExecutablePath;
+        if (string.IsNullOrWhiteSpace(path) || !System.IO.File.Exists(path))
+        {
+            MessageDialog.Show(this, Strings.Games_Menu_OpenLocation, Strings.Games_Menu_OpenLocation_Unknown,
+                Strings.Common_Close);
+            return;
+        }
+
+        // The file is selected in its folder: one argument, quoted, no shell parsing of anything else
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe")
+        {
+            ArgumentList = { "/select," + path },
+        });
+    }
+
     /// <summary>Asks, then empties the games list (applied with Save, like Remove).</summary>
     private void OnRemoveAllGamesClick(object sender, RoutedEventArgs e)
     {
@@ -538,6 +630,7 @@ public partial class SettingsWindow : Window
             SettingsField.ExecutableName => box => box.Name == "ExecutableBox",
             SettingsField.Width => box => box.Name == "WidthBox",
             SettingsField.Height => box => box.Name == "HeightBox",
+            SettingsField.OffsetY => box => box.Name == "OffsetYBox",
             _ => box => box.Name == "OffsetBox",
         };
 

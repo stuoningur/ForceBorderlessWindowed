@@ -1102,4 +1102,148 @@
     <value>Force Borderless Windowed – Message</value>
     <comment>Title of the hotkey message window shown over the game; read by screen readers.</comment>
   </data>
+  <data name="Overlay_NoProgramAccessDenied" xml:space="preserve">
+    <value>Can’t read this program – it probably runs as administrator</value>
+  </data>
+  <data name="Overlay_NoProgramAccessDeniedElevated" xml:space="preserve">
+    <value>Can’t read this program – it may be protected</value>
+  </data>
+  <data name="Overlay_NoProgramOwn" xml:space="preserve">
+    <value>This is the settings window of this app, not a game</value>
+  </data>
+  <data name="Overlay_AlreadyAddedOff" xml:space="preserve">
+    <value>{0} is already in your games list, but turned off</value>
+  </data>
+  <data name="Placement_AspectRatio_32x9" xml:space="preserve">
+    <value>32:9 (super ultrawide)</value>
+  </data>
+  <data name="Placement_AspectRatio_9x16" xml:space="preserve">
+    <value>9:16 (portrait)</value>
+  </data>
+  <data name="Placement_AspectRatio_Fill" xml:space="preserve">
+    <value>Fill the display (any shape)</value>
+  </data>
+  <data name="Placement_AspectRatio_FillShort" xml:space="preserve">
+    <value>whole display</value>
+  </data>
+  <data name="Games_Filter_Search" xml:space="preserve">
+    <value>Search games</value>
+  </data>
+  <data name="Games_Filter_All" xml:space="preserve">
+    <value>All games</value>
+  </data>
+  <data name="Games_Filter_Running" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="Games_Filter_Enabled" xml:space="preserve">
+    <value>Turned on</value>
+  </data>
+  <data name="Games_Filter_Problems" xml:space="preserve">
+    <value>Needs attention</value>
+  </data>
+  <data name="Games_Filter_NoMatches" xml:space="preserve">
+    <value>No game matches</value>
+  </data>
+  <data name="Games_Filter_Label" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Tray_ReapplyNow" xml:space="preserve">
+    <value>_Reapply now</value>
+  </data>
+  <data name="Tray_GameSettings" xml:space="preserve">
+    <value>Game s_ettings</value>
+  </data>
+  <data name="Games_Menu_TurnOff" xml:space="preserve">
+    <value>Turn off</value>
+  </data>
+  <data name="Games_Menu_TurnOn" xml:space="preserve">
+    <value>Turn on</value>
+  </data>
+  <data name="Games_Menu_Duplicate" xml:space="preserve">
+    <value>Duplicate</value>
+  </data>
+  <data name="Games_Menu_OpenLocation" xml:space="preserve">
+    <value>Open file location</value>
+  </data>
+  <data name="Games_Menu_OpenLocation_Unknown" xml:space="preserve">
+    <value>The exe file of this game isn’t known yet. It is found while the game runs, or with “Choose program file…”.</value>
+  </data>
+  <data name="Games_Menu_ResetPlacement" xml:space="preserve">
+    <value>Use the default placement</value>
+  </data>
+  <data name="Games_Menu_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Games_Add_HideAdded" xml:space="preserve">
+    <value>Hide programs that are already in the list</value>
+  </data>
+  <data name="Games_PickWindow" xml:space="preserve">
+    <value>Choose another window of this program</value>
+  </data>
+  <data name="Games_ReapplyNow" xml:space="preserve">
+    <value>Reapply now</value>
+  </data>
+  <data name="Games_RestoreWindow" xml:space="preserve">
+    <value>Restore window</value>
+  </data>
+  <data name="Games_GoToProblem" xml:space="preserve">
+    <value>Go to the problem</value>
+  </data>
+  <data name="Settings_Discard" xml:space="preserve">
+    <value>Discard changes</value>
+  </data>
+  <data name="Settings_Discard_Title" xml:space="preserve">
+    <value>Discard your changes?</value>
+  </data>
+  <data name="Settings_Discard_Message" xml:space="preserve">
+    <value>Everything you changed since the last save is lost. The window opens again with the saved settings.</value>
+  </data>
+  <data name="Settings_Discard_Primary" xml:space="preserve">
+    <value>Discard changes</value>
+  </data>
+  <data name="Hotkeys_Test" xml:space="preserve">
+    <value>Try the feedback</value>
+  </data>
+  <data name="Hotkeys_Test_Description" xml:space="preserve">
+    <value>Plays the sound and shows a message, as the hotkeys do. Whether the message shows follows the saved setting.</value>
+  </data>
+  <data name="Hotkeys_Test_Button" xml:space="preserve">
+    <value>Try it</value>
+  </data>
+  <data name="Overlay_Test" xml:space="preserve">
+    <value>This is how hotkey messages look</value>
+  </data>
+  <data name="Placement_Identify" xml:space="preserve">
+    <value>Identify displays</value>
+  </data>
+  <data name="Placement_Identify_Tooltip" xml:space="preserve">
+    <value>Shows each display’s number on it for a moment</value>
+  </data>
+  <data name="Placement_LockAspect" xml:space="preserve">
+    <value>Keep the shape of width and height</value>
+  </data>
+  <data name="Placement_UseGameSize" xml:space="preserve">
+    <value>Use the game’s current size</value>
+  </data>
+  <data name="Placement_EditDefault" xml:space="preserve">
+    <value>Edit the default placement</value>
+  </data>
+  <data name="Placement_Preview_ClickHint" xml:space="preserve">
+    <value>Click a side or the middle of the display to place the window there</value>
+  </data>
+  <data name="Placement_OffsetY" xml:space="preserve">
+    <value>Offs_et Y</value>
+  </data>
+  <data name="Placement_Position_OffsetY" xml:space="preserve">
+    <value>Y {0}</value>
+  </data>
+  <data name="Placement_Error_OffsetYTooLarge" xml:space="preserve">
+    <value>Too far down for this height: at most {0} px.</value>
+  </data>
+  <data name="Placement_AnchorY_Offset_Tooltip" xml:space="preserve">
+    <value>A fixed distance from the top edge of the display, in pixels. Top, Center, and Bottom follow the display instead.</value>
+  </data>
+  <data name="Placement_UseWorkArea" xml:space="preserve">
+    <value>Stay out of the taskbar (use only the space it leaves)</value>
+  </data>
 </root>

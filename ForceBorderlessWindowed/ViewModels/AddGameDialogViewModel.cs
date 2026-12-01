@@ -32,11 +32,23 @@ public sealed partial class AddGameDialogViewModel : ObservableObject, IDisposab
     public partial IReadOnlyList<RunningProgramItem> Items { get; private set; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanAdd))]
+    [NotifyPropertyChangedFor(nameof(CanAdd), nameof(AddsWithFilter))]
     public partial RunningProgramItem? SelectedItem { get; set; }
 
-    /// <summary>A program that isn't in the list yet is selected.</summary>
-    public bool CanAdd => SelectedItem is { IsAlreadyAdded: false };
+    /// <summary>
+    /// Any program can be added. One that a game takes already becomes another game for that window, told apart by its
+    /// window class or title (see <see cref="GamesViewModel"/>).
+    /// </summary>
+    public bool CanAdd => SelectedItem is not null;
+
+    /// <summary>The selected program is in the list already: Add makes another game with a filter, which the dialog says.</summary>
+    public bool AddsWithFilter => SelectedItem is { IsAlreadyAdded: true };
+
+    /// <summary>Hides what is in the list already, so only programs that can be added as a new game are left.</summary>
+    [ObservableProperty]
+    public partial bool HideAlreadyAdded { get; set; }
+
+    partial void OnHideAlreadyAddedChanged(bool value) => UpdateItems();
 
     public bool HasItems => Items.Count > 0;
 
@@ -61,9 +73,11 @@ public sealed partial class AddGameDialogViewModel : ObservableObject, IDisposab
         var search = SearchText.Trim();
         var selectedProcess = SelectedItem?.Program.ProcessId;
 
-        Items = [.. _games.RunningPrograms.Where(item => search.Length == 0
-            || item.Program.WindowTitle.Contains(search, StringComparison.CurrentCultureIgnoreCase)
-            || item.Program.ExecutableName.Contains(search, StringComparison.CurrentCultureIgnoreCase))];
+        Items = [.. _games.RunningPrograms.Where(item => !(HideAlreadyAdded && item.IsAlreadyAdded)
+            && (search.Length == 0
+                || item.Program.WindowTitle.Contains(search, StringComparison.CurrentCultureIgnoreCase)
+                || item.Program.ExecutableName.Contains(search, StringComparison.CurrentCultureIgnoreCase)
+                || (item.Program.WindowClassName?.Contains(search, StringComparison.CurrentCultureIgnoreCase) ?? false)))];
 
         // The same program stays selected across refreshes (a new item object each time). Nothing is picked for the
         // user on open: Add only gets enabled by a choice. After typing a search, the first match that can be added

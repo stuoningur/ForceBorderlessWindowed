@@ -37,8 +37,10 @@ public partial class SettingsViewModel : ObservableObject
         IAppShell shell,
         IScreenPreview screenPreview,
         IWindowManipulator manipulator,
-        ILogger<SettingsViewModel> logger)
+        ILogger<SettingsViewModel> logger,
+        IGameWindowCommands? gameWindows = null)
     {
+        _gameWindows = gameWindows;
         _settings = settings;
         _autostart = autostart;
         _display = display;
@@ -489,6 +491,31 @@ public partial class SettingsViewModel : ObservableObject
     // Same rule as Restart: unsaved edits would be lost
     [RelayCommand(CanExecute = nameof(CanRestart))]
     private void RestartAsAdmin() => _shell.RestartApplication(asAdministrator: true);
+
+    private readonly IGameWindowCommands? _gameWindows;
+
+    /// <summary>
+    /// "Reapply now" in a running game's status bar: checks the windows now, ends a fight pause and a "restore window".
+    /// Works on what is saved, not on edits that aren't saved yet.
+    /// </summary>
+    [RelayCommand]
+    private void ReapplyGame(GameProfileViewModel? game)
+    {
+        if (game is not null)
+        {
+            _gameWindows?.ReapplyGame(game.Id, _ => { });
+        }
+    }
+
+    /// <summary>"Restore window": puts the game's window back as it was, until "Reapply now", Pause, or the window closes.</summary>
+    [RelayCommand]
+    private void RestoreGame(GameProfileViewModel? game)
+    {
+        if (game is not null)
+        {
+            _gameWindows?.ReleaseGame(game.Id, _ => { });
+        }
+    }
 
     private bool CanRestart() => !HasUnsavedChanges;
 

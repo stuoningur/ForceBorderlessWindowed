@@ -9,12 +9,14 @@ namespace ForceBorderlessWindowed.ViewModels;
 /// <param name="Programs">The running programs with a window.</param>
 /// <param name="Icons">The icon of each program, in the same order.</param>
 /// <param name="GameMonitors">For each game that runs: the monitor its window is on.</param>
+/// <param name="GameWindows">Every window of the configured games' programs, for choosing a title or class to filter by.</param>
 /// <param name="ProgramMonitors">The monitor of each program's window, in the same order; null where not asked or unknown.</param>
 internal sealed record RunningSnapshot(
     IReadOnlyList<RunningProgram> Programs,
     IReadOnlyList<ImageSource?> Icons,
     IReadOnlyDictionary<Guid, MonitorBounds> GameMonitors,
-    IReadOnlyList<MonitorBounds?> ProgramMonitors);
+    IReadOnlyList<MonitorBounds?> ProgramMonitors,
+    IReadOnlyList<RunningProgram> GameWindows);
 
 /// <summary>
 /// The slow part of the Games tab's refresh: asks every process for its exe, reads icons from the files and looks up
@@ -80,7 +82,11 @@ internal sealed class RunningProgramsReader(
         // The display of each program's window: only worth asking with more than one display
         var programMonitors = found.Select(p => displays.Count > 1 ? MonitorOf(p.WindowHandle) : null).ToList();
 
-        return new RunningSnapshot(found, [.. found.Select(p => icons.GetIconForFile(p.ExecutablePath))], gameMonitors, programMonitors);
+        // All windows of the games that run, only those: the list of the Add dialog needs just one per process
+        var runningConfigured = configuredExes.Where(runningExes.Contains).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var gameWindows = runningConfigured.Count == 0 ? [] : discovery.GetWindows(runningConfigured);
+
+        return new RunningSnapshot(found, [.. found.Select(p => icons.GetIconForFile(p.ExecutablePath))], gameMonitors, programMonitors, gameWindows);
     }
 
     /// <summary>The monitor of a window, or null if it can't be found out (closed in between, no handle).</summary>

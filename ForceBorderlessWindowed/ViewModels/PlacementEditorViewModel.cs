@@ -71,6 +71,7 @@ public partial class PlacementEditorViewModel : ObservableObject
         // As saved; older files without it get what they did back then (Custom: its offset, the rest: centered)
         Horizontal = settings?.EffectiveHorizontal() ?? HorizontalAnchor.Center;
         Vertical = settings?.Vertical ?? VerticalAnchor.Center;
+        UseWorkArea = settings?.UseWorkArea ?? false;
 
         _savedCustom = settings is { Mode: PlacementMode.Custom } ? settings.Custom : null;
 
@@ -81,6 +82,7 @@ public partial class PlacementEditorViewModel : ObservableObject
             WidthText = custom.Width.ToString(CultureInfo.CurrentCulture);
             HeightText = custom.Height.ToString(CultureInfo.CurrentCulture);
             OffsetXText = custom.OffsetX.ToString(CultureInfo.CurrentCulture);
+            OffsetYText = custom.OffsetY.ToString(CultureInfo.CurrentCulture);
             _customValuesInitialized = true;
         }
 
@@ -117,6 +119,7 @@ public partial class PlacementEditorViewModel : ObservableObject
         KeepAspectRatio = settings.KeepAspectRatio;
         Horizontal = settings.EffectiveHorizontal();
         Vertical = settings.Vertical;
+        UseWorkArea = settings.UseWorkArea;
         if (DisplayOptions.Count > 0)
         {
             SelectedDisplay = DisplayOptions.FirstOrDefault(o => o.Matches(settings.Display, settings.DisplayId)) ?? DisplayOptions[0];
@@ -141,6 +144,8 @@ public partial class PlacementEditorViewModel : ObservableObject
         {
             field = value;
             OnPropertyChanged(nameof(CanShowOnDisplay));
+            OnPropertyChanged(nameof(CanIdentify));
+            IdentifyDisplaysCommand.NotifyCanExecuteChanged();
             ShowOnDisplayCommand.NotifyCanExecuteChanged();
         }
     }
@@ -197,8 +202,89 @@ public partial class PlacementEditorViewModel : ObservableObject
 
     private void OnShowOnDisplayChanged()
     {
+        OnPropertyChanged(nameof(ShowUseGameSize));
+        UseGameSizeCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(ShowOnDisplayNeedsGame));
         ShowOnDisplayCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>Puts each display's number on it for a moment, so "Display 2" can be told from "Display 3" on a desk of monitors.</summary>
+    [RelayCommand(CanExecute = nameof(CanIdentifyDisplays))]
+    private void IdentifyDisplays() =>
+        ScreenPreview?.Identify([.. _displays.Select(d => (d.Bounds, d.Number.ToString(CultureInfo.CurrentCulture)))]);
+
+    private bool CanIdentifyDisplays() => ScreenPreview is not null && _displays.Count > 1;
+
+    /// <summary>Several displays: the numbers button is worth showing.</summary>
+    public bool CanIdentify => ScreenPreview is not null && _displays.Count > 1;
+
+    /// <summary>The running game's current size goes into the width and height fields (Custom).</summary>
+    [RelayCommand(CanExecute = nameof(CanUseGameSize))]
+    private async Task UseGameSizeAsync()
+    {
+        if (RunningGameProvider is not { } provider)
+        {
+            return;
+        }
+
+        RunningGameWindow? game = null;
+        try
+        {
+            game = await Task.Run(provider);   // asks another program's window: not on the UI thread
+        }
+        catch (Win32Exception)
+        {
+            // The window went away or a display change is going on: nothing to take
+        }
+
+        if (game?.ClientSize is { Width: > 0, Height: > 0 } size)
+        {
+            WidthText = size.Width.ToString(CultureInfo.CurrentCulture);
+            HeightText = size.Height.ToString(CultureInfo.CurrentCulture);
+        }
+    }
+
+    private bool CanUseGameSize() => IsGameRunning && RunningGameProvider is not null;
+
+    /// <summary>"Use current game size" is only offered while the game runs and Custom is chosen.</summary>
+    public bool ShowUseGameSize => RunningGameProvider is not null && IsGameRunning;
+
+    /// <summary>
+    /// Width and height keep their ratio while one of them is edited. The ratio is the one the two fields have when it is
+    /// switched on (and again when one of them is typed to a different shape while it is off).
+    /// </summary>
+    [ObservableProperty]
+    public partial bool LockAspect { get; set; }
+
+    private double _lockedRatio;
+    private bool _adjusting;
+
+    partial void OnLockAspectChanged(bool value) => _lockedRatio = value && Width > 0 && Height > 0 ? (double)Width / Height : 0;
+
+    /// <summary>One side was edited with the ratio locked: the other follows.</summary>
+    private void FollowRatio(bool widthChanged, int value)
+    {
+        if (!LockAspect || _adjusting || _lockedRatio <= 0 || value <= 0)
+        {
+            return;
+        }
+
+        _adjusting = true;
+        try
+        {
+            if (widthChanged)
+            {
+                Height = Math.Max(1, (int)Math.Round(value / _lockedRatio));
+            }
+            else
+            {
+                Width = Math.Max(1, (int)Math.Round(value * _lockedRatio));
+            }
+        }
+        finally
+        {
+            _adjusting = false;
+        }
     }
 
     /// <summary>Outlines the effective placement on the real monitor for a moment (see IScreenPreview).</summary>
@@ -257,7 +343,7 @@ public partial class PlacementEditorViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsUseDefault), nameof(IsAutomatic), nameof(IsCustom), nameof(IsGameSize),
         nameof(ShowDisplaySelection), nameof(EffectiveHorizontal), nameof(IsAnchorLeft), nameof(IsAnchorCenterX),
-        nameof(IsAnchorRight), nameof(IsAnchorOffset), nameof(ShowOffsetX))]
+        nameof(IsAnchorRight), nameof(IsAnchorOffset), nameof(ShowOffsetX), nameof(EffectiveVertical))]
     public partial PlacementChoice Choice { get; set; }
 
     // One bool per RadioButton: IsChecked binds to bools, and setting false is ignored,
@@ -291,8 +377,12 @@ public partial class PlacementEditorViewModel : ObservableObject
         new(AspectRatio.Widescreen16x9, Strings.Placement_AspectRatio_16x9, "16:9"),
         new(AspectRatio.Widescreen16x10, "16:10", "16:10"),
         new(AspectRatio.Ultrawide21x9, Strings.Placement_AspectRatio_21x9, "21:9"),
+        new(AspectRatio.SuperUltrawide32x9, Strings.Placement_AspectRatio_32x9, "32:9"),
+        new(AspectRatio.Standard3x2, "3:2", "3:2"),
         new(AspectRatio.Standard4x3, "4:3", "4:3"),
         new(AspectRatio.Standard5x4, "5:4", "5:4"),
+        new(AspectRatio.Portrait9x16, Strings.Placement_AspectRatio_9x16, "9:16"),
+        new(AspectRatio.FillDisplay, Strings.Placement_AspectRatio_Fill, Strings.Placement_AspectRatio_FillShort),
     ];
 
     /// <summary>Shape of the window for "Automatic".</summary>
@@ -327,8 +417,31 @@ public partial class PlacementEditorViewModel : ObservableObject
     public partial HorizontalAnchor Horizontal { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAnchorTop), nameof(IsAnchorCenterY), nameof(IsAnchorBottom))]
+    [NotifyPropertyChangedFor(nameof(IsAnchorTop), nameof(IsAnchorCenterY), nameof(IsAnchorBottom), nameof(IsAnchorOffsetY),
+        nameof(ShowOffsetY), nameof(EffectiveVertical))]
     public partial VerticalAnchor Vertical { get; set; }
+
+    /// <summary>The vertical position that applies to the selected mode: an exact offset only exists for Custom.</summary>
+    public VerticalAnchor EffectiveVertical => Vertical == VerticalAnchor.Offset && Choice != PlacementChoice.Custom ? VerticalAnchor.Center : Vertical;
+
+    public bool IsAnchorOffsetY
+    {
+        get => Vertical == VerticalAnchor.Offset;
+        set { if (value) { Vertical = VerticalAnchor.Offset; } }
+    }
+
+    /// <summary>The Offset Y field: only for Custom with an exact vertical offset.</summary>
+    public bool ShowOffsetY => IsAnchorOffsetY;
+
+    /// <summary>Place the window in the work area (without the taskbar) instead of on the whole display.</summary>
+    [ObservableProperty]
+    public partial bool UseWorkArea { get; set; }
+
+    partial void OnUseWorkAreaChanged(bool value)
+    {
+        UpdateMonitor();
+        OnSummaryChanged();
+    }
 
     /// <summary>The horizontal position that applies to the selected mode (and gets saved).</summary>
     public HorizontalAnchor EffectiveHorizontal =>
@@ -413,7 +526,12 @@ public partial class PlacementEditorViewModel : ObservableObject
         switch (preset)
         {
             case PlacementPreset.FillDisplay:
-                FillCustom(monitor.Width, monitor.Height, HorizontalAnchor.Center);
+                // Not the pixels of the previewed display: the ratio "fill the display" follows whatever display the game
+                // ends up on, also after a resolution or monitor change
+                Choice = PlacementChoice.Automatic;
+                SelectedAspectRatio = AspectRatios.First(r => r.Ratio == AspectRatio.FillDisplay);
+                KeepAspectRatio = false;
+                Horizontal = HorizontalAnchor.Center;
                 break;
             case PlacementPreset.LeftHalf or PlacementPreset.RightHalf:
                 FillCustom(monitor.Width / 2, monitor.Height,
@@ -447,7 +565,7 @@ public partial class PlacementEditorViewModel : ObservableObject
 
     /// <summary>Where a window of this size goes on <paramref name="monitor"/> with this editor's position choice.</summary>
     private WindowRect Place(WindowPlacement size, MonitorBounds monitor) =>
-        PlacementCalculator.Position(size, EffectiveHorizontal, Vertical, monitor);
+        PlacementCalculator.Position(size, EffectiveHorizontal, EffectiveVertical, monitor);
 
     /// <summary>"Use default" takes the display from the default too, so the selection is only shown otherwise.</summary>
     public bool ShowDisplaySelection => Choice != PlacementChoice.UseDefault;
@@ -486,6 +604,21 @@ public partial class PlacementEditorViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Summary))]
     public partial int OffsetX { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Summary))]
+    public partial int OffsetY { get; set; }
+
+    [ObservableProperty]
+    public partial string OffsetYText { get; set; } = "";
+
+    [ObservableProperty]
+    private partial string? OffsetYInputError { get; set; }
+
+    /// <summary>Only while the field is shown (see <see cref="UsesOffsetY"/>): a hidden error would block saving.</summary>
+    public string? OffsetYError => UsesOffsetY ? OffsetYInputError ?? FitErrors.OffsetY : null;
+
+    private bool UsesOffsetY => Choice == PlacementChoice.Custom && Vertical == VerticalAnchor.Offset;
 
     /// <summary>What the width field shows, exactly as typed.</summary>
     [ObservableProperty]
@@ -528,7 +661,7 @@ public partial class PlacementEditorViewModel : ObservableObject
     /// Each field is checked as soon as its own number is valid; the offset only once the width fits,
     /// otherwise no offset would help.
     /// </summary>
-    private (string? Width, string? Height, string? OffsetX) FitErrors
+    private (string? Width, string? Height, string? OffsetX, string? OffsetY) FitErrors
     {
         get
         {
@@ -542,7 +675,8 @@ public partial class PlacementEditorViewModel : ObservableObject
 
             return PlacementFit.Errors(Width, Height, OffsetX, UsesOffset,
                 widthIsNumber: WidthInputError is null, heightIsNumber: HeightInputError is null,
-                offsetIsNumber: OffsetXInputError is null, monitor);
+                offsetIsNumber: OffsetXInputError is null, monitor,
+                OffsetY, UsesOffsetY, offsetYIsNumber: OffsetYInputError is null);
         }
     }
 
@@ -557,10 +691,12 @@ public partial class PlacementEditorViewModel : ObservableObject
         _savedCustom is { } saved
         && WidthInputError is null && HeightInputError is null
         && (Width, Height) == (saved.Width, saved.Height)
-        && (!UsesOffset || (OffsetXInputError is null && OffsetX == saved.OffsetX));
+        && (!UsesOffset || (OffsetXInputError is null && OffsetX == saved.OffsetX))
+        && (!UsesOffsetY || (OffsetYInputError is null && OffsetY == saved.OffsetY));
 
     /// <summary>Too large for <paramref name="monitor"/>: wider, taller, or (with an exact offset) too far right.</summary>
-    private bool DoesNotFit(MonitorBounds monitor) => PlacementFit.DoesNotFit(Width, Height, OffsetX, UsesOffset, monitor);
+    private bool DoesNotFit(MonitorBounds monitor) =>
+        PlacementFit.DoesNotFit(Width, Height, OffsetX, UsesOffset, monitor, OffsetY, UsesOffsetY);
 
     /// <summary>
     /// Saved custom values that don't fit the display: the game window is shrunk to fit. Shown below the fields;
@@ -584,8 +720,9 @@ public partial class PlacementEditorViewModel : ObservableObject
         : WidthError is not null ? SettingsField.Width
         : HeightError is not null ? SettingsField.Height
         : OffsetXError is not null ? SettingsField.OffsetX
+        : OffsetYError is not null ? SettingsField.OffsetY
         // Not filled in yet (the display isn't known yet): the numbers are still 0
-        : !WindowPlacement.IsValidSize(Width, Height, UsesOffset ? OffsetX : 0) ? SettingsField.Width
+        : !WindowPlacement.IsValidSize(Width, Height, UsesOffset ? OffsetX : 0, UsesOffsetY ? OffsetY : 0) ? SettingsField.Width
         : null;
 
     /// <summary>
@@ -595,6 +732,7 @@ public partial class PlacementEditorViewModel : ObservableObject
     private bool ExceedsMonitor(MonitorBounds monitor) =>
         Choice == PlacementChoice.Custom
         && WidthInputError is null && HeightInputError is null && (!UsesOffset || OffsetXInputError is null)
+        && (!UsesOffsetY || OffsetYInputError is null)
         && DoesNotFit(monitor);
 
     /// <summary>
@@ -635,7 +773,7 @@ public partial class PlacementEditorViewModel : ObservableObject
         }
 
         // Custom as typed, not shrunk to fit: the drawing shows the overflow in the caution color
-        var window = Place(Choice == PlacementChoice.Custom ? new WindowPlacement(Width, Height, OffsetX) : AutomaticOn(monitor), monitor);
+        var window = Place(Choice == PlacementChoice.Custom ? new WindowPlacement(Width, Height, OffsetX, OffsetY) : AutomaticOn(monitor), monitor);
         return new PlacementPreviewData(monitor.Width, monitor.Height, window.OffsetX, window.OffsetY, window.Width, window.Height,
             ExceedsMonitor(monitor));
     }
@@ -658,7 +796,7 @@ public partial class PlacementEditorViewModel : ObservableObject
             : AutomaticPlacement;
 
         var placement = PlacementSummary.Describe(
-            Choice, SelectedAspectRatio, automatic, Width, Height, OffsetX, EffectiveHorizontal, Vertical);
+            Choice, SelectedAspectRatio, automatic, Width, Height, OffsetX, EffectiveHorizontal, EffectiveVertical, OffsetY);
 
         return placement is null
             ? DefaultEffectiveSummary   // already includes the default's display
@@ -700,6 +838,23 @@ public partial class PlacementEditorViewModel : ObservableObject
         }
 
         UpdateMonitor();
+        OnPropertyChanged(nameof(CanIdentify));
+        IdentifyDisplaysCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>
+    /// A click on the drawing of the display: the nearest side or the center, by thirds. Not for "Use default" (that
+    /// shows the default's placement, which is not edited here).
+    /// </summary>
+    public void SetAnchorFromPreview(double x, double y)
+    {
+        if (Choice == PlacementChoice.UseDefault)
+        {
+            return;
+        }
+
+        Horizontal = x < 1.0 / 3 ? HorizontalAnchor.Left : x > 2.0 / 3 ? HorizontalAnchor.Right : HorizontalAnchor.Center;
+        Vertical = y < 1.0 / 3 ? VerticalAnchor.Top : y > 2.0 / 3 ? VerticalAnchor.Bottom : VerticalAnchor.Center;
     }
 
     /// <summary>
@@ -711,7 +866,7 @@ public partial class PlacementEditorViewModel : ObservableObject
     public bool IsEdit(string? propertyName) => propertyName switch
     {
         nameof(Choice) or nameof(SelectedAspectRatio) or nameof(KeepAspectRatio) or nameof(WidthText) or nameof(HeightText)
-            or nameof(OffsetXText) or nameof(Horizontal) or nameof(Vertical) => true,
+            or nameof(OffsetXText) or nameof(OffsetYText) or nameof(Horizontal) or nameof(Vertical) or nameof(UseWorkArea) => true,
         nameof(SelectedDisplay) => !_rebuildingOptions,
         _ => false,
     };
@@ -759,9 +914,10 @@ public partial class PlacementEditorViewModel : ObservableObject
             },
             AspectRatio = SelectedAspectRatio.Ratio,
             KeepAspectRatio = KeepAspectRatio,
-            Custom = Choice == PlacementChoice.Custom ? new WindowPlacement(Width, Height, OffsetX) : null,
+            Custom = Choice == PlacementChoice.Custom ? new WindowPlacement(Width, Height, OffsetX, OffsetY) : null,
             Horizontal = EffectiveHorizontal,
             Vertical = Vertical,
+            UseWorkArea = UseWorkArea,
             Display = target,
             DisplayId = isSpecific ? id : null,
             DisplayName = isSpecific ? name : null,
@@ -788,15 +944,27 @@ public partial class PlacementEditorViewModel : ObservableObject
 
     partial void OnOffsetXInputErrorChanged(string? value) => OnValidationChanged();
 
+    partial void OnOffsetYTextChanged(string value) => OffsetYInputError = PlacementInput.Parse(value, minimum: 0, v => OffsetY = v);
+
+    partial void OnOffsetYInputErrorChanged(string? value) => OnValidationChanged();
+
+    partial void OnOffsetYChanged(int value)
+    {
+        OffsetYText = PlacementInput.Sync(OffsetYText, value);
+        OnValidationChanged();
+    }
+
     // Number set in code (loaded, or filled with the automatic values) → the field shows it
     partial void OnWidthChanged(int value)
     {
+        FollowRatio(widthChanged: true, value);
         WidthText = PlacementInput.Sync(WidthText, value);
         OnValidationChanged();
     }
 
     partial void OnHeightChanged(int value)
     {
+        FollowRatio(widthChanged: false, value);
         HeightText = PlacementInput.Sync(HeightText, value);
         OnValidationChanged();
     }
@@ -817,6 +985,7 @@ public partial class PlacementEditorViewModel : ObservableObject
         OnPropertyChanged(nameof(WidthError));
         OnPropertyChanged(nameof(HeightError));
         OnPropertyChanged(nameof(OffsetXError));
+        OnPropertyChanged(nameof(OffsetYError));
         OnPropertyChanged(nameof(FitWarning));
         OnPropertyChanged(nameof(IsValid));
         OnPropertyChanged(nameof(FirstInvalidField));
@@ -852,8 +1021,8 @@ public partial class PlacementEditorViewModel : ObservableObject
 
     private bool IsUntouchedPrefill =>
         _prefill is { } prefill
-        && WidthInputError is null && HeightInputError is null && OffsetXInputError is null
-        && (Width, Height, OffsetX) == (prefill.Width, prefill.Height, prefill.OffsetX);
+        && WidthInputError is null && HeightInputError is null && OffsetXInputError is null && OffsetYInputError is null
+        && (Width, Height, OffsetX, OffsetY) == (prefill.Width, prefill.Height, prefill.OffsetX, prefill.OffsetY);
 
     /// <summary>
     /// Fills the custom fields with a starting point. Through the texts, not the numbers: that also clears the fields'
@@ -865,6 +1034,7 @@ public partial class PlacementEditorViewModel : ObservableObject
         WidthText = values.Width.ToString(CultureInfo.CurrentCulture);
         HeightText = values.Height.ToString(CultureInfo.CurrentCulture);
         OffsetXText = values.OffsetX.ToString(CultureInfo.CurrentCulture);
+        OffsetYText = values.OffsetY.ToString(CultureInfo.CurrentCulture);
         _prefill = values;
     }
 
@@ -880,10 +1050,11 @@ public partial class PlacementEditorViewModel : ObservableObject
     {
         if (_fitMonitor is { } monitor)
         {
-            var fitted = PlacementCalculator.FitToMonitor(new WindowPlacement(Width, Height, OffsetX), monitor);
+            var fitted = PlacementCalculator.FitToMonitor(new WindowPlacement(Width, Height, OffsetX, OffsetY), monitor);
             WidthText = fitted.Width.ToString(CultureInfo.CurrentCulture);
             HeightText = fitted.Height.ToString(CultureInfo.CurrentCulture);
             OffsetXText = fitted.OffsetX.ToString(CultureInfo.CurrentCulture);
+            OffsetYText = fitted.OffsetY.ToString(CultureInfo.CurrentCulture);
         }
     }
 
@@ -896,7 +1067,8 @@ public partial class PlacementEditorViewModel : ObservableObject
         }
 
         var selection = new PlacementSettings { Display = display.Target, DisplayId = display.Id };
-        var (monitor, found) = PlacementCalculator.ResolveDisplay(selection, _displays, GameMonitor ?? windowMonitor);
+        var (displayBounds, found) = PlacementCalculator.ResolveDisplay(selection, _displays, GameMonitor ?? windowMonitor);
+        var monitor = PlacementCalculator.AreaOf(new PlacementSettings { UseWorkArea = UseWorkArea }, displayBounds, _displays);
         _monitor = monitor;
 
         // "The display the game is on": the settings window's monitor is only a guess, good for the preview but

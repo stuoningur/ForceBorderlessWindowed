@@ -14,4 +14,10 @@ public interface IScreenPreview
     /// </summary>
     /// <param name="label">Shown inside the outline, e.g. "2560 × 1440".</param>
     void Show(MonitorBounds monitor, WindowRect placement, string label);
+
+    /// <summary>
+    /// Fills every given display with an outline and its number for a few seconds, to tell which is which ("Identify
+    /// displays"). Replaces what is showing. UI thread only.
+    /// </summary>
+    void Identify(IReadOnlyList<(MonitorBounds Monitor, string Label)> displays);
 }

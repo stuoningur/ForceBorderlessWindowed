@@ -309,7 +309,7 @@ internal sealed partial class AutostartService : IAutostartService
         var result = (ElevatedAutostart.Result)exitCode;
         if (result != ElevatedAutostart.Result.Success)
         {
-            LogElevatedFailed(command, result);
+            LogElevatedFailed(command, result, ElevatedAutostart.LastSchtasksError ?? "");
         }
 
         return result;
@@ -318,8 +318,8 @@ internal sealed partial class AutostartService : IAutostartService
     [LoggerMessage(Level = LogLevel.Information, Message = "Autostart set to {Mode} for {Path}")]
     private partial void LogAutostartChanged(AutostartMode mode, string path);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Elevated autostart step {Command} failed: {Result}")]
-    private partial void LogElevatedFailed(string command, ElevatedAutostart.Result result);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Elevated autostart step {Command} failed: {Result} {Detail}")]
+    private partial void LogElevatedFailed(string command, ElevatedAutostart.Result result, string detail);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Elevated autostart step {Command} didn't finish within {Seconds} s")]
     private partial void LogElevatedTimeout(string command, int seconds);

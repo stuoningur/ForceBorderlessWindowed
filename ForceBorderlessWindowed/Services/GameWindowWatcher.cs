@@ -74,6 +74,9 @@ internal sealed partial class GameWindowWatcher(
     /// </summary>
     private volatile bool _stopping;
 
+    private const int DisplayRefreshEveryPolls = 12;   // once a minute with the 5 s poll
+    private int _pollsSinceDisplayRefresh;
+
     private DispatcherTimer? _pollTimer;
     private DispatcherTimer? _debounceTimer;
 
@@ -312,6 +315,13 @@ internal sealed partial class GameWindowWatcher(
 
         var isTracked = tracker.IsTracked(handle);
 
+        // A title that changes all the time (an FPS counter) is no reason for a check: only a window that isn't a game's
+        // yet may have just got the title it is waited for
+        if (kind == WindowEventKind.NameChanged && isTracked)
+        {
+            return;
+        }
+
         // Mouse lock / taskbar react immediately (no debounce): alt-tab must release the mouse at once.
         // Moves of a tracked window too, so the mouse area follows the window.
         if (kind is WindowEventKind.Foreground or WindowEventKind.MinimizeChanged
@@ -364,7 +374,14 @@ internal sealed partial class GameWindowWatcher(
         }
 
         tracker.ForgetProcessCache();
-        tracker.RefreshDisplays();
+
+        // A display change is announced by Windows (OnDisplaySettingsChanged); asking for the displays is a few system
+        // calls, so the poll only does it now and then, as a safety net for a change that was missed
+        if (_pollsSinceDisplayRefresh++ % DisplayRefreshEveryPolls == 0)
+        {
+            tracker.RefreshDisplays();
+        }
+
         ReconcileGameWindows();
     }
 
@@ -392,6 +409,22 @@ internal sealed partial class GameWindowWatcher(
         var result = tracker.ToggleRelease(windowHandle, settings.Current);
         ReconcileGameWindows();   // right away: the user is waiting for it
         done(tracker.ConfirmRelease(windowHandle, result));
+    });
+
+    public void ReleaseGame(Guid gameId, Action<ReleaseResult> done) => Post(() =>
+    {
+        var result = tracker.ReleaseGame(gameId, settings.Current);
+        ReconcileGameWindows();   // right away: the user is waiting for it
+        done(result);
+    });
+
+    public void ReapplyGame(Guid gameId, Action<ReapplyResult> done) => Post(() =>
+    {
+        tracker.ReapplyGame(gameId);
+        ReconcileGameWindows();
+        done(settings.Current.IsPaused ? ReapplyResult.Paused
+            : _statuses.Count == 0 ? ReapplyResult.NothingRunning
+            : ReapplyResult.Done);
     });
 
     public void MoveToNextDisplay(nint windowHandle, Action<MoveDisplayOutcome> done) => Post(() =>
@@ -427,6 +460,7 @@ internal sealed partial class GameWindowWatcher(
         // Current is an immutable record that Save swaps as a whole, so reading it here is safe
         var gameProcesses = tracker.Reconcile(settings.Current);
         _hooks?.WatchMovesIn(gameProcesses);
+        _hooks?.WatchTitleChanges(tracker.HasTitleFilteredGames(settings.Current));
         PublishStatuses();
         UpdateForegroundEffects();   // settings, pause or the window state may have changed
         tracker.PersistChangedWindows();

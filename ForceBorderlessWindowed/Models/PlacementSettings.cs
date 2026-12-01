@@ -34,6 +34,18 @@ public enum AspectRatio
 
     /// <summary>"21:9" ultrawide, calculated as 43:18 (3440 × 1440, the most common ultrawide size).</summary>
     Ultrawide21x9,
+
+    /// <summary>The whole display, whatever its shape: no bars on 32:9, 16:10 or any other display.</summary>
+    FillDisplay,
+
+    /// <summary>32:9 super ultrawide (5120 × 1440).</summary>
+    SuperUltrawide32x9,
+
+    /// <summary>3:2, e.g. Surface screens (3000 × 2000).</summary>
+    Standard3x2,
+
+    /// <summary>9:16, portrait ("tate" mode of arcade games and shmups) on a landscape display.</summary>
+    Portrait9x16,
 }
 
 /// <summary>Which display a game window is placed on.</summary>
@@ -67,6 +79,9 @@ public enum VerticalAnchor
     Center,
     Top,
     Bottom,
+
+    /// <summary>At <see cref="WindowPlacement.OffsetY"/> from the top edge; only for <see cref="PlacementMode.Custom"/>.</summary>
+    Offset,
 }
 
 public sealed record PlacementSettings
@@ -107,6 +122,18 @@ public sealed record PlacementSettings
         { } anchor => anchor,
     };
 
+    /// <summary>
+    /// Place the window in the display's work area (without the taskbar) instead of on the whole display. Off by
+    /// default and in settings of older versions: the whole display, as before.
+    /// </summary>
+    public bool UseWorkArea { get; init; }
+
+    /// <summary>
+    /// The vertical position that applies: <see cref="Vertical"/>. <see cref="VerticalAnchor.Offset"/> only exists for Custom
+    /// (the other modes have no offset): centered there.
+    /// </summary>
+    public VerticalAnchor EffectiveVertical() => Vertical == VerticalAnchor.Offset && Mode != PlacementMode.Custom ? VerticalAnchor.Center : Vertical;
+
     public DisplayTarget Display { get; init; }
 
     /// <summary>Only for <see cref="DisplayTarget.Specific"/>: the stable device path of the monitor.</summary>
@@ -124,7 +151,7 @@ public sealed record PlacementSettings
 /// The offset is relative to the left edge of the monitor and only used with <see cref="HorizontalAnchor.Offset"/>;
 /// where the window really goes is a <see cref="WindowRect"/> (see Services.PlacementCalculator.Resolve).
 /// </summary>
-public sealed record WindowPlacement(int Width, int Height, int OffsetX)
+public sealed record WindowPlacement(int Width, int Height, int OffsetX, int OffsetY = 0)
 {
     /// <summary>
     /// The rule for a usable custom placement, shared by the editor and the check of loaded settings.
@@ -132,8 +159,9 @@ public sealed record WindowPlacement(int Width, int Height, int OffsetX)
     /// Upper limit: Win32 window coordinates only work up to about 32767; larger values could even overflow
     /// when the offset is added to the monitor position.
     /// </summary>
-    public static bool IsValidSize(int width, int height, int offsetX) =>
-        width is > 0 and <= MaxCoordinate && height is > 0 and <= MaxCoordinate && offsetX is >= 0 and <= MaxCoordinate;
+    public static bool IsValidSize(int width, int height, int offsetX, int offsetY = 0) =>
+        width is > 0 and <= MaxCoordinate && height is > 0 and <= MaxCoordinate
+        && offsetX is >= 0 and <= MaxCoordinate && offsetY is >= 0 and <= MaxCoordinate;
 
     public const int MaxCoordinate = 32767;
 }

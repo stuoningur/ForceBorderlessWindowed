@@ -33,7 +33,7 @@ internal sealed partial class GameIconService(ILogger<GameIconService> logger) :
     /// <summary>Per full path; null = looked at the file, it has no icon.</summary>
     private readonly Dictionary<string, ImageSource?> _byPath = new(StringComparer.OrdinalIgnoreCase);
 
-    public ImageSource? GetIcon(string executableName)
+    public ImageSource? GetIcon(string executableName, string? executablePath = null)
     {
         if (string.IsNullOrWhiteSpace(executableName))
         {
@@ -42,6 +42,11 @@ internal sealed partial class GameIconService(ILogger<GameIconService> logger) :
 
         lock (_lock)
         {
+            if (!string.IsNullOrWhiteSpace(executablePath) && _byPath.GetValueOrDefault(executablePath) is { } byPath)
+            {
+                return byPath;
+            }
+
             return _byExe.GetValueOrDefault(executableName.Trim());
         }
     }
@@ -73,18 +78,23 @@ internal sealed partial class GameIconService(ILogger<GameIconService> logger) :
         }
 
         // Outside the lock: reading the file can be slow (sleeping disk, network drive)
-        var icon = Extract(path);
+        var icon = Extract(path, out var final);
 
-        lock (_lock)
+        // A file that really has no icon is remembered; a failed read (locked, drive asleep, error) is tried again
+        if (final)
         {
-            _byPath[path] = icon;
+            lock (_lock)
+            {
+                _byPath[path] = icon;
+            }
         }
 
         return icon;
     }
 
-    private unsafe BitmapSource? Extract(string path)
+    private unsafe BitmapSource? Extract(string path, out bool final)
     {
+        final = false;
         HICON large = default;
         try
         {
@@ -98,11 +108,13 @@ internal sealed partial class GameIconService(ILogger<GameIconService> logger) :
 
             if (result.Value != 0 || large.IsNull)
             {
+                final = result.Value == 1;   // S_FALSE: the file has no icon; any error may pass
                 return null;
             }
 
             var bitmap = Imaging.CreateBitmapSourceFromHIcon(large, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
             bitmap.Freeze();
+            final = true;
             return bitmap;
         }
         catch (Exception ex) when (ex is ArgumentException or System.Runtime.InteropServices.COMException)

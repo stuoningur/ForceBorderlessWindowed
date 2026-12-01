@@ -38,6 +38,11 @@
             <MenuItem Header="{x:Static res:Strings.Tray_PauseDetection}"
                       IsCheckable="True"
                       IsChecked="{Binding IsPaused}" />
+            <MenuItem Header="{x:Static res:Strings.Tray_ReapplyNow}" Command="{Binding ReapplyNowCommand}">
+                <MenuItem.Icon>
+                    <controls:FontIcon Style="{StaticResource IconTextStyle}" HorizontalAlignment="Center" Text="&#xE72C;" />   <!-- Refresh -->
+                </MenuItem.Icon>
+            </MenuItem>
             <!-- Each game on/off, saved right away like Pause; A–Z like the Games tab, running ones with their status at the right -->
             <MenuItem Header="{x:Static res:Strings.Tray_Games}" ItemsSource="{Binding Games}">
                 <MenuItem.Icon>
@@ -143,6 +148,24 @@
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsPlaceholder}" Value="True">
                                 <Setter Property="IsCheckable" Value="False" />
+                                <Setter Property="IsEnabled" Value="False" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </MenuItem.ItemContainerStyle>
+            </MenuItem>
+            <!-- Opens the settings window on that game; the Games submenu above only turns games on and off -->
+            <MenuItem Header="{x:Static res:Strings.Tray_GameSettings}" ItemsSource="{Binding Games}">
+                <MenuItem.Icon>
+                    <controls:FontIcon Style="{StaticResource IconTextStyle}" HorizontalAlignment="Center" Text="&#xE713;" />   <!-- Settings (gear) -->
+                </MenuItem.Icon>
+                <MenuItem.ItemContainerStyle>
+                    <Style TargetType="MenuItem" BasedOn="{StaticResource AlignedMenuItemStyle}">
+                        <Setter Property="Header" Value="{Binding Title}" />
+                        <Setter Property="Command" Value="{Binding OpenSettingsCommand}" />
+                        <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsPlaceholder}" Value="True">
                                 <Setter Property="IsEnabled" Value="False" />
                             </DataTrigger>
                         </Style.Triggers>

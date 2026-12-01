@@ -41,6 +41,9 @@ internal sealed class FakeWindow
     /// <summary>The game runs as administrator: every change is refused.</summary>
     public bool AccessDenied { get; set; }
 
+    /// <summary>The game made its window as large as its monitor, without restyling it.</summary>
+    public bool FillsMonitor { get; set; }
+
     /// <summary>The game switched to its own fullscreen/borderless mode since our change.</summary>
     public bool SwitchedOwnMode { get; set; }
 
@@ -146,12 +149,15 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
         MakeBorderlessCalls++;
         w.HasFrame = false;
         w.Rect = target;
+        w.FillsMonitor = false;
         modified = true;
         return WindowChangeResult.Applied;
     }
 
     public WindowLook? CaptureLook(nint windowHandle, WindowRect placement, MonitorBounds monitor) =>
         Exists(windowHandle) ? new WindowLook { Style = 0, Bounds = Target(placement, monitor) } : null;
+
+    public bool GameFilledMonitor(nint windowHandle, WindowLook look) => Find(windowHandle) is { FillsMonitor: true };
 
     public bool GameSwitchedMode(nint windowHandle, WindowLook look) => Find(windowHandle) is { SwitchedOwnMode: true, HasFrame: false };
 

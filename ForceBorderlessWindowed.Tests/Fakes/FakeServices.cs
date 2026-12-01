@@ -32,7 +32,7 @@ internal sealed class NoStatuses : IGameStatusProvider
 /// <summary>No program icons.</summary>
 internal sealed class NoIcons : IGameIconService
 {
-    public ImageSource? GetIcon(string executableName) => null;
+    public ImageSource? GetIcon(string executableName, string? executablePath = null) => null;
 
     public ImageSource? Remember(string executableName, string executablePath) => null;
 
@@ -55,6 +55,8 @@ internal sealed class FakeSettingsService(AppSettings initial) : ISettingsServic
         Current = settings;
         SettingsChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    public void Update(Func<AppSettings, AppSettings> change) => Save(change(Current));
 
     public event EventHandler? SettingsChanged;
 }
@@ -119,4 +121,8 @@ internal sealed class NoScreenPreview : IScreenPreview
     public void Show(MonitorBounds monitor, WindowRect placement, string label)
     {
     }
+
+    public List<(MonitorBounds Monitor, string Label)> Identified { get; } = [];
+
+    public void Identify(IReadOnlyList<(MonitorBounds Monitor, string Label)> displays) => Identified.AddRange(displays);
 }

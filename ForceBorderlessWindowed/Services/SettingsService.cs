@@ -41,7 +41,30 @@ internal sealed partial class SettingsService : ISettingsService
 
     public string SettingsFolder { get; }
 
+    // One write at a time: a save of the settings window, the tray and a hotkey must not interleave their files
+    private readonly Lock _saveLock = new();
+
     public void Save(AppSettings settings)
+    {
+        lock (_saveLock)
+        {
+            SaveCore(settings);
+        }
+
+        SettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void Update(Func<AppSettings, AppSettings> change)
+    {
+        lock (_saveLock)
+        {
+            SaveCore(change(Current));
+        }
+
+        SettingsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void SaveCore(AppSettings settings)
     {
         // As administrator, a junction in the path could redirect the write into a protected folder.
         // Thrown, not skipped: the user should know the settings weren't saved (the error dialog shows this).
@@ -78,7 +101,6 @@ internal sealed partial class SettingsService : ISettingsService
 
         Current = settings;
         LogSaved();
-        SettingsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public event EventHandler? SettingsChanged;
@@ -89,8 +111,17 @@ internal sealed partial class SettingsService : ISettingsService
         {
             try
             {
-                using var stream = ElevatedWriteGuard.OpenForRead(_filePath);
-                return Repair(JsonSerializer.Deserialize(stream, SettingsJsonContext.Default.AppSettings) ?? new AppSettings());
+                byte[] bytes;
+                using (var stream = ElevatedWriteGuard.OpenForRead(_filePath))
+                using (var buffer = new MemoryStream())
+                {
+                    stream.CopyTo(buffer);
+                    bytes = buffer.ToArray();
+                }
+
+                var loaded = Repair(JsonSerializer.Deserialize(bytes, SettingsJsonContext.Default.AppSettings) ?? new AppSettings());
+                KeepLastGood(bytes);
+                return loaded;
             }
             catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
             {
@@ -114,6 +145,23 @@ internal sealed partial class SettingsService : ISettingsService
                 LoadProblem = new SettingsLoadProblem(backup);
                 return Repair(new AppSettings());
             }
+        }
+    }
+
+    /// <summary>
+    /// A copy of the settings file that was read without a problem, next to it. If a later write or a disk problem
+    /// breaks settings.json, this is the file to take back. Never read by the app itself.
+    /// </summary>
+    private void KeepLastGood(byte[] bytes)
+    {
+        try
+        {
+            SafeFileWriter.Write(Path.Combine(SettingsFolder, "settings.last-good.json"), bytes);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Only a convenience copy: never a reason to fail the start
+            LogLastGoodFailed(ex);
         }
     }
 
@@ -313,7 +361,7 @@ internal sealed partial class SettingsService : ISettingsService
 
         // Same rule as the placement editor; Custom values are only used in Custom mode
         var invalidCustom = result.Mode == PlacementMode.Custom
-            && (result.Custom is not { } custom || !WindowPlacement.IsValidSize(custom.Width, custom.Height, custom.OffsetX));
+            && (result.Custom is not { } custom || !WindowPlacement.IsValidSize(custom.Width, custom.Height, custom.OffsetX, custom.OffsetY));
 
         if (!Enum.IsDefined(result.Mode) || invalidCustom)
         {
@@ -360,6 +408,9 @@ internal sealed partial class SettingsService : ISettingsService
     private partial void LogRepaired(string problem, string fix);
 
     // Without the path: it contains the Windows user name and would repeat on every save
+    [LoggerMessage(Level = LogLevel.Information, Message = "Could not write settings.last-good.json")]
+    private partial void LogLastGoodFailed(Exception ex);
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Settings saved")]
     private partial void LogSaved();
 

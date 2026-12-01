@@ -35,6 +35,8 @@
                      Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                      PreviewKeyDown="OnSearchKeyDown" />
 
+            <CheckBox Margin="0,8,0,0" IsChecked="{Binding HideAlreadyAdded}" Content="{x:Static res:Strings.Games_Add_HideAdded}" />
+
             <!-- The running windows. Fixed height: the dialog doesn't jump while filtering. -->
             <Border Style="{StaticResource CardStyle}" Height="320" Margin="0,12,0,0" Padding="0">
               <Grid>

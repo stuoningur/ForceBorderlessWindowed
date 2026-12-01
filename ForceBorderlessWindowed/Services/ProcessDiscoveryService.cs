@@ -48,6 +48,39 @@ internal sealed class ProcessDiscoveryService : IProcessDiscoveryService
         return [.. programs.OrderBy(p => p.WindowTitle, StringComparer.CurrentCultureIgnoreCase)];
     }
 
+    public IReadOnlyList<RunningProgram> GetWindows(IReadOnlySet<string> executableNames)
+    {
+        var windows = new List<RunningProgram>();
+        var pathByProcess = new Dictionary<uint, string?>();
+
+        foreach (var hwnd in GetTopLevelWindows())
+        {
+            // Our own windows first, see GetRunningPrograms
+            var processId = GetProcessId(hwnd);
+            if (processId == 0 || processId == Environment.ProcessId)
+            {
+                continue;
+            }
+
+            if (!pathByProcess.TryGetValue(processId, out var path))
+            {
+                path = GetExecutablePath(processId);
+                pathByProcess[processId] = path;
+            }
+
+            if (path is null || !executableNames.Contains(Path.GetFileName(path))
+                || path.StartsWith(WindowQueries.WindowsFolder, StringComparison.OrdinalIgnoreCase)
+                || !IsMainWindowCandidate(hwnd, requireTitle: true))
+            {
+                continue;
+            }
+
+            windows.Add(new RunningProgram((int)processId, Path.GetFileName(path), GetWindowTitle(hwnd), path, hwnd, GetWindowClass(hwnd)));
+        }
+
+        return windows;
+    }
+
     public IReadOnlyList<GameWindow> FindGameWindows(
         IReadOnlyCollection<GameProfile> games, IReadOnlyDictionary<nint, long>? originalAreas = null,
         IReadOnlyDictionary<nint, Guid>? retainedProfiles = null)

@@ -14,9 +14,68 @@ public class PlacementCalculatorTests
     [InlineData(AspectRatio.Standard5x4, 1800, 820)]
     [InlineData(AspectRatio.Widescreen16x10, 2304, 568)]
     [InlineData(AspectRatio.Ultrawide21x9, 3440, 0)]
+    [InlineData(AspectRatio.Standard3x2, 2160, 640)]
+    [InlineData(AspectRatio.Portrait9x16, 810, 1315)]
+    [InlineData(AspectRatio.FillDisplay, 3440, 0)]
     public void Automatic_UsesFullHeight_AndCentersHorizontally(AspectRatio ratio, int width, int offsetX)
     {
         Assert.Equal(new WindowPlacement(width, 1440, offsetX), PlacementCalculator.CalculateAutomatic(Ultrawide, ratio));
+    }
+
+    [Fact]
+    public void Custom_WithAVerticalOffset_IsPlacedThereFromTheTop()
+    {
+        var custom = new PlacementSettings
+        {
+            Mode = PlacementMode.Custom, Custom = new WindowPlacement(1280, 720, 100, 50),
+            Horizontal = HorizontalAnchor.Offset, Vertical = VerticalAnchor.Offset,
+        };
+
+        Assert.Equal(new WindowRect(1280, 720, 100, 50), PlacementCalculator.Resolve(custom, new PlacementSettings(), FullHd));
+    }
+
+    [Fact]
+    public void Custom_VerticalOffset_ThatWouldLeaveTheMonitor_IsMovedBackInside()
+    {
+        var fitted = PlacementCalculator.FitToMonitor(new WindowPlacement(1280, 720, 0, 900), FullHd);
+
+        Assert.Equal(new WindowPlacement(1280, 720, 0, 360), fitted);
+    }
+
+    [Fact]
+    public void VerticalOffset_OutsideCustom_IsCentered()
+    {
+        var automatic = new PlacementSettings { Vertical = VerticalAnchor.Offset };
+
+        Assert.Equal(VerticalAnchor.Center, automatic.EffectiveVertical());
+    }
+
+    [Fact]
+    public void AreaOf_WithWorkArea_IsTheDisplayWithoutTheTaskbar_ElseTheWholeDisplay()
+    {
+        var work = new MonitorBounds(1920, 0, 1920, 1040);
+        var displays = new[] { new DisplayInfo("a", "A", 1, FullHd, IsPrimary: true, WorkArea: work) };
+
+        Assert.Equal(work, PlacementCalculator.AreaOf(new PlacementSettings { UseWorkArea = true }, FullHd, displays));
+        Assert.Equal(FullHd, PlacementCalculator.AreaOf(new PlacementSettings(), FullHd, displays));
+        Assert.Equal(FullHd, PlacementCalculator.AreaOf(new PlacementSettings { UseWorkArea = true }, FullHd, []));
+    }
+
+    [Fact]
+    public void Automatic_SuperUltrawide_FillsA32x9Monitor_ButNotAnUltrawide()
+    {
+        var superUltrawide = new MonitorBounds(0, 0, 5120, 1440);
+
+        Assert.Equal(new WindowPlacement(5120, 1440, 0), PlacementCalculator.CalculateAutomatic(superUltrawide, AspectRatio.SuperUltrawide32x9));
+        Assert.Equal(new WindowPlacement(3440, 1440, 840), PlacementCalculator.CalculateAutomatic(superUltrawide, AspectRatio.Ultrawide21x9));
+    }
+
+    [Fact]
+    public void Automatic_FillDisplay_GetsTheWholeMonitor_OfAnyShape_EvenWithKeepAspectRatio()
+    {
+        var odd = new MonitorBounds(0, 0, 3840, 1600);
+
+        Assert.Equal(new WindowPlacement(3840, 1600, 0), PlacementCalculator.CalculateAutomatic(odd, AspectRatio.FillDisplay, keepAspectRatio: true));
     }
 
     [Fact]

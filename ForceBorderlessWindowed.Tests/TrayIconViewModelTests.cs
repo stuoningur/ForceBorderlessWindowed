@@ -35,6 +35,8 @@ public class TrayIconViewModelTests
 
         public string SettingsFolder => @"C:\Settings";
 
+        public void Update(Func<AppSettings, AppSettings> change) => Save(change(Current));
+
         public void Save(AppSettings settings)
         {
             if (FailSave)
@@ -119,6 +121,77 @@ public class TrayIconViewModelTests
         var vm = Create(new FakeSettingsService(new AppSettings { Games = [Game("b.exe", "Zeta"), Game("a.exe", "alpha")] }));
 
         Assert.Equal(["alpha", "Zeta"], vm.Games.Select(g => g.Title));
+    }
+
+    [Fact]
+    public void Games_RunningOnesComeFirst_EachGroupAToZ()
+    {
+        var running = Game("z.exe", "Zeta");
+        var settings = new FakeSettingsService(new AppSettings { Games = [Game("a.exe", "Alpha"), running, Game("b.exe", "Beta")] });
+        var vm = Create(settings);
+        Assert.Equal(["Alpha", "Beta", "Zeta"], vm.Games.Select(g => g.Title));
+
+        _statuses.Statuses[running.Id] = GameWindowStatus.Borderless;
+        _statuses.Raise();
+
+        Assert.Equal(["Zeta", "Alpha", "Beta"], vm.Games.Select(g => g.Title));
+    }
+
+    [Fact]
+    public void GameItem_OpensTheSettingsOnThatGame()
+    {
+        var game = Game("a.exe", "Alpha");
+        var vm = Create(new FakeSettingsService(new AppSettings { Games = [game] }));
+
+        vm.Games.Single().OpenSettingsCommand.Execute(null);
+
+        Assert.Equal([game.Id], _shell.GameSettingsShown);
+    }
+
+    [Fact]
+    public void ReapplyNow_ChecksEveryGameNow_ExceptWhilePaused()
+    {
+        var commands = new RecordingCommands();
+        var settings = new FakeSettingsService(new AppSettings());
+        var vm = new TrayIconViewModel(_shell, settings, _statuses, _programs, new NoIcons(), commands);
+        Assert.True(vm.ReapplyNowCommand.CanExecute(null));
+
+        vm.ReapplyNowCommand.Execute(null);
+        Assert.Equal(1, commands.Reapplied);
+
+        vm.IsPaused = true;
+        Assert.False(vm.ReapplyNowCommand.CanExecute(null));
+    }
+
+    private sealed class RecordingCommands : IGameWindowCommands
+    {
+        public int Reapplied { get; private set; }
+
+        public void ToggleOneOff(nint windowHandle, Action<OneOffResult> done)
+        {
+        }
+
+        public void ReapplyNow(Action<ReapplyResult> done)
+        {
+            Reapplied++;
+            done(ReapplyResult.Done);
+        }
+
+        public void ToggleForegroundGame(nint windowHandle, Action<ReleaseResult> done)
+        {
+        }
+
+        public void ReleaseGame(Guid gameId, Action<ReleaseResult> done)
+        {
+        }
+
+        public void ReapplyGame(Guid gameId, Action<ReapplyResult> done)
+        {
+        }
+
+        public void MoveToNextDisplay(nint windowHandle, Action<MoveDisplayOutcome> done)
+        {
+        }
     }
 
     [Fact]

@@ -274,6 +274,20 @@ public class ForegroundEffectsTests
     }
 
     [Fact]
+    public void Backdrop_ForTheSameGameAndDisplay_IsPutBelowTheGameAgainOnEveryUpdate()
+    {
+        Foreground(blackBackground: true);
+        var backdrop = _backdrops.Single();
+        Assert.Empty(backdrop.Reasserted);   // just shown: right below the game already
+
+        Foreground(blackBackground: true);
+        Foreground(blackBackground: true);
+
+        Assert.Equal(2, backdrop.Reasserted.Count);
+        Assert.Single(backdrop.Shown);
+    }
+
+    [Fact]
     public void Backdrop_IsHiddenWhenTheGameLeavesTheForeground_AndDisposedOnStop()
     {
         Foreground(blackBackground: true);

@@ -24,11 +24,36 @@ internal sealed class ScreenPreviewOverlay : IScreenPreview
     private static readonly TimeSpan FadeTime = TimeSpan.FromMilliseconds(400);
 
     private Window? _current;
+    private readonly List<Window> _identifying = [];
 
     public void Show(MonitorBounds monitor, WindowRect placement, string label)
     {
-        _current?.Close();
+        CloseAll();
+        ShowCore(monitor, placement, label, isCurrent: true);
+    }
 
+    public void Identify(IReadOnlyList<(MonitorBounds Monitor, string Label)> displays)
+    {
+        CloseAll();
+        foreach (var (monitor, label) in displays)
+        {
+            _identifying.Add(ShowCore(monitor, new WindowRect(monitor.Width, monitor.Height, 0, 0), label, isCurrent: false));
+        }
+    }
+
+    private void CloseAll()
+    {
+        _current?.Close();
+        foreach (var window in _identifying.ToList())
+        {
+            CloseIfOpen(window);
+        }
+
+        _identifying.Clear();
+    }
+
+    private Window ShowCore(MonitorBounds monitor, WindowRect placement, string label, bool isCurrent)
+    {
         var accent = Application.Current.TryFindResource("AccentFillColorDefaultBrush") as SolidColorBrush
             ?? SystemColors.HighlightBrush;
         var fill = new SolidColorBrush(accent.Color) { Opacity = 0.18 };
@@ -105,7 +130,11 @@ internal sealed class ScreenPreviewOverlay : IScreenPreview
             }
         };
 
-        _current = window;
+        if (isCurrent)
+        {
+            _current = window;
+        }
+
         window.Show();
 
         timer.Tick += (_, _) =>
@@ -114,6 +143,7 @@ internal sealed class ScreenPreviewOverlay : IScreenPreview
             FadeOutAndClose(window);
         };
         timer.Start();
+        return window;
     }
 
     private static void FadeOutAndClose(Window window)

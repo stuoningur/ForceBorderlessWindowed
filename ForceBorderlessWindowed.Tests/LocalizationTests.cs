@@ -113,7 +113,7 @@ public partial class LocalizationTests
     // Texts that are on screen together, so their access keys (_X) must differ. The General and Games tabs include the
     // placement editor and the footer; the dialogs and tray menu levels are checked on their own.
     private static readonly string[] PlacementKeys =
-        ["Placement_Width", "Placement_Height", "Placement_OffsetX", "Placement_Display_Label", "Placement_AspectRatio_Label"];
+        ["Placement_Width", "Placement_Height", "Placement_OffsetX", "Placement_OffsetY", "Placement_Display_Label", "Placement_AspectRatio_Label"];
     private static readonly string[] FooterKeys = ["Settings_SaveAndApply"];
 
     private static readonly string[] GeneralOwnKeys =
@@ -135,7 +135,7 @@ public partial class LocalizationTests
         { "Unsaved changes dialog", ["Common_Save", "Common_DontSave", "Common_Cancel"] },
         { "Reset dialog", ["Settings_Reset_Confirm_Primary", "Common_Cancel"] },
         { "Remove all dialog", ["Games_RemoveAll_Confirm_Primary", "Common_Cancel"] },
-        { "Tray menu", ["Tray_Settings", "Tray_Games", "Tray_PauseDetection", "Tray_ShowDetails", "Tray_Troubleshooting", "Tray_Exit"] },
+        { "Tray menu", ["Tray_Settings", "Tray_Games", "Tray_PauseDetection", "Tray_ReapplyNow", "Tray_GameSettings", "Tray_ShowDetails", "Tray_Troubleshooting", "Tray_Exit"] },
         { "Tray troubleshooting menu", ["Tray_OpenLogFolder", "Tray_OpenSettingsFolder"] },
     };
 

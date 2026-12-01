@@ -15,8 +15,14 @@ internal static class SafeFileWriter
     {
         if (Environment.IsPrivilegedProcess)
         {
-            // Never File.Delete or move: as administrator anything by path would follow a junction, the guard only
-            // opens files. It creates the folder too and refuses any junction or link on the way.
+            // Never File.Delete or move by path: as administrator anything by path would follow a junction. The guard
+            // writes a new file next to it and renames it on the folder handle, so a crash never leaves a broken file.
+            if (ElevatedWriteGuard.TryWriteAtomic(path, content))
+            {
+                return;
+            }
+
+            // The rename was refused (a program holds the file open without allowing it): write in place instead.
             // Trade-off: a crash during this single write leaves a broken file, which is read as empty at the next start.
             using var stream = ElevatedWriteGuard.OpenForWrite(path);
             stream.Write(content);

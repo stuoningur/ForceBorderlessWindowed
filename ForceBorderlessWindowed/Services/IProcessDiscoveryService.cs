@@ -11,6 +11,14 @@ public interface IProcessDiscoveryService
     IReadOnlyList<RunningProgram> GetRunningPrograms();
 
     /// <summary>
+    /// Every window with a title (not only the first one of each process) of the programs with these exe names: a
+    /// launcher and the game's window, or two clients, of one exe. For choosing the window a filter is taken from.
+    /// Never throws.
+    /// </summary>
+    IReadOnlyList<RunningProgram> GetWindows(IReadOnlySet<string> executableNames) =>
+        [.. GetRunningPrograms().Where(p => executableNames.Contains(p.ExecutableName))];
+
+    /// <summary>
     /// The main window of every running process that one of <paramref name="games"/> takes (see GameMatcher): its
     /// largest visible top-level window that the game's filters take. One entry per process. Never throws.
     /// </summary>

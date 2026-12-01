@@ -31,6 +31,14 @@ public class ElevatedAutostartTests
     public void CheckRelativePath_PathLeavingTheFolderOrSneaky_IsRefused(string path) =>
         Assert.Throws<IOException>(() => ElevatedAutostart.CheckRelativePath(path));
 
+    [Theory]
+    [InlineData("\"\\ForceBorderlessWindowed-S-1-5-21\",\"N/A\",\"Ready\"\r\n", true)]
+    [InlineData("\"\\Other\",\"N/A\",\"Ready\"\r\n\"\\ForceBorderlessWindowed\",\"N/A\",\"Ready\"\r\n", true)]
+    [InlineData("\"\\NotForceBorderlessWindowed\",\"N/A\",\"\\ForceBorderlessWindowed\"\r\n", false)]
+    [InlineData("", false)]
+    public void ListContainsTaskStartingWith_ComparesOnlyTheStartOfTheNameColumn(string list, bool expected) =>
+        Assert.Equal(expected, ElevatedAutostart.ListContainsTaskStartingWith(list, "ForceBorderlessWindowed"));
+
     [Fact]
     public void BuildTaskXml_IsWellFormed_AndNamesTheUserAndTheExe()
     {

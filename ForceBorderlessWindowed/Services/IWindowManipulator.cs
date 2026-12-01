@@ -120,6 +120,13 @@ public interface IWindowManipulator
     /// </summary>
     bool GameSwitchedMode(nint windowHandle, WindowLook look);
 
+    /// <summary>
+    /// True if the window covers its whole monitor in a rectangle we didn't set, whatever its style: a game that goes
+    /// "borderless fullscreen" only by resizing its window to the monitor (no restyle for <see cref="GameSwitchedMode"/>
+    /// to see). Only asked after the game has undone our change again and again, see the fight limit.
+    /// </summary>
+    bool GameFilledMonitor(nint windowHandle, WindowLook look);
+
     /// <summary>Puts back styles, size, position and maximized state from <paramref name="snapshot"/>.</summary>
     /// <param name="failure">What failed, with AccessDenied or Failed; otherwise null.</param>
     WindowChangeResult Restore(nint windowHandle, WindowSnapshot snapshot, out WindowChangeError? failure);

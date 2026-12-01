@@ -12,7 +12,8 @@
     <StackPanel>
         <!-- Drawing of the effective placement, like the monitor diagram on top of Windows' display settings.
              Screen readers get the same information as text (the summary). -->
-        <controls:PlacementPreview Height="132" Margin="0,0,0,8" HorizontalAlignment="Stretch"
+        <controls:PlacementPreview x:Name="Preview" Height="132" Margin="0,0,0,8" HorizontalAlignment="Stretch"
+                                   ToolTip="{x:Static res:Strings.Placement_Preview_ClickHint}"
                                    MonitorWidth="{Binding Preview.MonitorWidth, FallbackValue=0}"
                                    MonitorHeight="{Binding Preview.MonitorHeight, FallbackValue=0}"
                                    WindowX="{Binding Preview.X, FallbackValue=0}"
@@ -65,6 +66,16 @@
                 <StackPanel Orientation="Horizontal">
                     <controls:FontIcon Style="{StaticResource IconTextStyle}" Margin="0,0,8,0" Text="&#xE7B3;" />   <!-- RedEye -->
                     <TextBlock Text="{x:Static res:Strings.Placement_ShowOnDisplay}" />
+                </StackPanel>
+            </Button>
+            <Button MinWidth="88" Margin="8,0,0,8" Command="{Binding IdentifyDisplaysCommand}"
+                    Visibility="{Binding CanIdentify, Converter={StaticResource BoolToVisibility}}"
+                    ToolTip="{x:Static res:Strings.Placement_Identify_Tooltip}"
+                    AutomationProperties.Name="{x:Static res:Strings.Placement_Identify}"
+                    AutomationProperties.HelpText="{x:Static res:Strings.Placement_Identify_Tooltip}">
+                <StackPanel Orientation="Horizontal">
+                    <controls:FontIcon Style="{StaticResource IconTextStyle}" Margin="0,0,8,0" Text="&#xE7F4;" />   <!-- TVMonitor -->
+                    <TextBlock Text="{x:Static res:Strings.Placement_Identify}" />
                 </StackPanel>
             </Button>
             <TextBlock Margin="12,0,0,8" VerticalAlignment="Center" Style="{StaticResource SecondaryTextStyle}"
@@ -124,6 +135,11 @@
             <TextBlock Margin="28,0,0,8" Style="{StaticResource SecondaryTextStyle}"
                        Text="{Binding DefaultSummary}"
                        Visibility="{Binding CanUseDefault, Converter={StaticResource BoolToVisibility}}" />
+            <!-- Where the default is edited: the General tab -->
+            <Button Margin="28,0,0,8" HorizontalAlignment="Left" Click="OnEditDefaultClick"
+                    Content="{x:Static res:Strings.Placement_EditDefault}"
+                    AutomationProperties.Name="{x:Static res:Strings.Placement_EditDefault}"
+                    Visibility="{Binding IsUseDefault, Converter={StaticResource BoolToVisibility}}" />
 
             <RadioButton Content="{x:Static res:Strings.Placement_Automatic}"
                          IsChecked="{Binding IsAutomatic}" />
@@ -205,6 +221,14 @@
                     <controls:FieldError Text="{Binding HeightError}" Target="{Binding ElementName=HeightBox}" />
                 </StackPanel>
             </WrapPanel>
+            <CheckBox Margin="0,0,0,4" IsChecked="{Binding LockAspect}">
+                <TextBlock TextWrapping="Wrap" Text="{x:Static res:Strings.Placement_LockAspect}" />
+            </CheckBox>
+            <!-- While the game runs: its current size into the two fields -->
+            <Button Margin="0,0,0,4" HorizontalAlignment="Left" Command="{Binding UseGameSizeCommand}"
+                    Content="{x:Static res:Strings.Placement_UseGameSize}"
+                    AutomationProperties.Name="{x:Static res:Strings.Placement_UseGameSize}"
+                    Visibility="{Binding ShowUseGameSize, Converter={StaticResource BoolToVisibility}}" />
             <!-- Saved values that are too large for this display: they still save, the window is shrunk to fit -->
             <controls:FieldError IsWarning="True" Text="{Binding FitWarning}" />
             <!-- Too large for the display (saved values, or edited ones with errors): shrink them on request.
@@ -263,7 +287,29 @@
                 <RadioButton Content="{x:Static res:Strings.Placement_Anchor_Top}" IsChecked="{Binding IsAnchorTop}" AutomationProperties.HelpText="{Binding Text, ElementName=VerticalLabel}" />
                 <RadioButton Content="{x:Static res:Strings.Placement_Anchor_Center}" IsChecked="{Binding IsAnchorCenterY}" AutomationProperties.HelpText="{Binding Text, ElementName=VerticalLabel}" />
                 <RadioButton Content="{x:Static res:Strings.Placement_Anchor_Bottom}" IsChecked="{Binding IsAnchorBottom}" AutomationProperties.HelpText="{Binding Text, ElementName=VerticalLabel}" />
+                <RadioButton Content="{x:Static res:Strings.Placement_Anchor_Offset}" IsChecked="{Binding IsAnchorOffsetY}"
+                             ToolTip="{x:Static res:Strings.Placement_AnchorY_Offset_Tooltip}"
+                             AutomationProperties.HelpText="{x:Static res:Strings.Placement_AnchorY_Offset_Tooltip}"
+                             Visibility="{Binding IsCustom, Converter={StaticResource BoolToVisibility}}" />
             </WrapPanel>
+
+            <!-- The number for the vertical "Exact offset" (Custom only) -->
+            <StackPanel MinWidth="140" MaxWidth="360" Margin="0,4,0,8" HorizontalAlignment="Left"
+                        Visibility="{Binding ShowOffsetY, Converter={StaticResource BoolToVisibility}}">
+                <controls:FieldLabel Content="{x:Static res:Strings.Placement_OffsetY}"
+                                     Target="{Binding ElementName=OffsetYBox}" />
+                <DockPanel Width="140" HorizontalAlignment="Left" Margin="0,4,0,0">
+                    <TextBlock DockPanel.Dock="Right" Margin="6,0,0,0" VerticalAlignment="Center"
+                               Style="{StaticResource SecondaryTextStyle}" Text="px" />
+                    <TextBox x:Name="OffsetYBox" Text="{Binding OffsetYText, UpdateSourceTrigger=PropertyChanged}" />
+                </DockPanel>
+                <controls:FieldError Text="{Binding OffsetYError}" Target="{Binding ElementName=OffsetYBox}" />
+            </StackPanel>
+
+            <!-- Without the taskbar: the window then stays out from under it, without hiding it -->
+            <CheckBox Margin="0,8,0,0" IsChecked="{Binding UseWorkArea}">
+                <TextBlock TextWrapping="Wrap" Text="{x:Static res:Strings.Placement_UseWorkArea}" />
+            </CheckBox>
         </StackPanel>
 
     </StackPanel>

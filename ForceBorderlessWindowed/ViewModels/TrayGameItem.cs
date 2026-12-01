@@ -1,5 +1,8 @@
 using System.Globalization;
+using System.Windows.Input;
 using System.Windows.Media;
+
+using CommunityToolkit.Mvvm.Input;
 
 using ForceBorderlessWindowed.Resources;
 
@@ -32,8 +35,9 @@ public sealed class TrayGameItem
 
     internal TrayGameItem(
         Guid id, string title, string? titleFilter, string? windowClass, ImageSource? icon, string? statusText, TrayBadge badge, bool enabled,
-        Action<TrayGameItem, bool> toggle)
+        Action<TrayGameItem, bool> toggle, Action<Guid>? openSettings = null)
     {
+        OpenSettingsCommand = new RelayCommand(() => openSettings?.Invoke(id));
         Id = id;
         Title = title;
         TitleFilter = titleFilter;
@@ -56,6 +60,9 @@ public sealed class TrayGameItem
     internal static TrayGameItem Placeholder(string title) => new(title);
 
     public Guid Id { get; }
+
+    /// <summary>Opens the settings window on this game (the "Game settings" submenu).</summary>
+    public ICommand OpenSettingsCommand { get; } = new RelayCommand(() => { });
 
     public string Title { get; }
 

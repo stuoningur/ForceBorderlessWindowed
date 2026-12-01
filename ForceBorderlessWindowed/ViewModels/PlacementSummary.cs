@@ -18,9 +18,9 @@ internal static class PlacementSummary
     /// <param name="automatic">What "Automatic" results in on the previewed display; null if not known yet.</param>
     public static string? Describe(
         PlacementChoice choice, AspectRatioOption aspectRatio, WindowPlacement? automatic,
-        int width, int height, int offsetX, HorizontalAnchor horizontal, VerticalAnchor vertical)
+        int width, int height, int offsetX, HorizontalAnchor horizontal, VerticalAnchor vertical, int offsetY = 0)
     {
-        var position = PositionText(horizontal, vertical, offsetX);
+        var position = PositionText(horizontal, vertical, offsetX, offsetY);
         return choice switch
         {
             PlacementChoice.UseDefault => null,
@@ -40,7 +40,7 @@ internal static class PlacementSummary
             : placement;
 
     /// <summary>The position part of the summary, e.g. "left", "X 100" or "centered, top".</summary>
-    public static string PositionText(HorizontalAnchor horizontal, VerticalAnchor vertical, int offsetX)
+    public static string PositionText(HorizontalAnchor horizontal, VerticalAnchor vertical, int offsetX, int offsetY = 0)
     {
         var horizontalText = horizontal switch
         {
@@ -53,6 +53,7 @@ internal static class PlacementSummary
         {
             VerticalAnchor.Top => Strings.Placement_Position_Top,
             VerticalAnchor.Bottom => Strings.Placement_Position_Bottom,
+            VerticalAnchor.Offset => string.Format(CultureInfo.CurrentCulture, Formats.Placement_Position_OffsetY, offsetY),
             _ => null,
         };
         return verticalText is null ? horizontalText : $"{horizontalText}, {verticalText}";   // a list, like the rest of the summary

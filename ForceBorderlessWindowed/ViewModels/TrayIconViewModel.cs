@@ -18,6 +18,7 @@ public partial class TrayIconViewModel : ObservableObject
     private readonly IGameStatusProvider _statusProvider;
     private readonly IProcessDiscoveryService _discovery;
     private readonly IGameIconService _icons;
+    private readonly IGameWindowCommands? _gameWindows;
 
     /// <summary>Running programs from the last time the menu opened; for "running" without a status (e.g. paused).</summary>
     private IReadOnlyList<RunningProgram> _running = [];
@@ -27,8 +28,9 @@ public partial class TrayIconViewModel : ObservableObject
 
     public TrayIconViewModel(
         IAppShell shell, ISettingsService settings, IGameStatusProvider statusProvider,
-        IProcessDiscoveryService discovery, IGameIconService icons)
+        IProcessDiscoveryService discovery, IGameIconService icons, IGameWindowCommands? gameWindows = null)
     {
+        _gameWindows = gameWindows;
         _discovery = discovery;
         _icons = icons;
         _shell = shell;
@@ -104,18 +106,22 @@ public partial class TrayIconViewModel : ObservableObject
                 return (Game: game, Title: title, Filter: GameMatcher.NormalizeTitle(game.WindowTitleContains),
                     Status: status, Running: running);
             })
+            // Running games first (the ones the menu is opened for), each group A-Z
             .Order(Comparer<(GameProfile Game, string Title, string? Filter, GameWindowStatus? Status, bool Running)>.Create(
-                (a, b) => GameOrder.Compare(a.Title, a.Filter, a.Game.Id, b.Title, b.Filter, b.Game.Id)))
+                (a, b) => a.Running != b.Running
+                    ? b.Running.CompareTo(a.Running)
+                    : GameOrder.Compare(a.Title, a.Filter, a.Game.Id, b.Title, b.Filter, b.Game.Id)))
             .Select(entry => new TrayGameItem(
                 entry.Game.Id,
                 entry.Title,
                 entry.Filter,
                 GameMatcher.NormalizeClass(entry.Game.WindowClassName),
-                _icons.GetIcon(entry.Game.ExecutableName.Trim()),
+                _icons.GetIcon(entry.Game.ExecutableName.Trim(), entry.Game.ExecutablePath),
                 ItemText(entry.Game.Enabled, entry.Running, paused, entry.Status),
                 Badge(entry.Game.Enabled, entry.Running, paused, entry.Status),
                 entry.Game.Enabled,
-                OnGameToggled))
+                OnGameToggled,
+                _shell.ShowGameSettings))
             .ToList();
 
         Games.Clear();
@@ -167,10 +173,9 @@ public partial class TrayIconViewModel : ObservableObject
     /// </summary>
     private void OnGameToggled(TrayGameItem item, bool enabled)
     {
-        var current = _settings.Current;
         try
         {
-            _settings.Save(current with
+            _settings.Update(current => current with
             {
                 Games = [.. current.Games.Select(g => g.Id == item.Id ? g with { Enabled = enabled } : g)],
             });
@@ -277,6 +282,7 @@ public partial class TrayIconViewModel : ObservableObject
     /// </summary>
     partial void OnIsPausedChanged(bool value)
     {
+        ReapplyNowCommand.NotifyCanExecuteChanged();
         if (value == _settings.Current.IsPaused)
         {
             return;
@@ -284,7 +290,7 @@ public partial class TrayIconViewModel : ObservableObject
 
         try
         {
-            _settings.Save(_settings.Current with { IsPaused = value });
+            _settings.Update(current => current with { IsPaused = value });
         }
         catch (Exception ex)
         {
@@ -311,6 +317,12 @@ public partial class TrayIconViewModel : ObservableObject
 
     [RelayCommand]
     private void ShowSettings() => _shell.ShowSettingsWindow();
+
+    /// <summary>Checks every game window now, also ends a fight pause (like the "apply now" hotkey).</summary>
+    [RelayCommand(CanExecute = nameof(CanReapplyNow))]
+    private void ReapplyNow() => _gameWindows?.ReapplyNow(_ => { });
+
+    private bool CanReapplyNow() => _gameWindows is not null && !IsPaused;
 
     /// <summary>The first game (in list order) whose window has a problem: what "Show details…" opens.</summary>
     private Guid? FirstProblemGame

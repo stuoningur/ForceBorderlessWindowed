@@ -4,6 +4,7 @@ using ForceBorderlessWindowed.Models;
 
 using Windows.Win32;
 using Windows.Win32.Foundation;
+using Windows.Win32.Graphics.Dwm;
 using Windows.Win32.Graphics.Gdi;
 using Windows.Win32.UI.WindowsAndMessaging;
 
@@ -150,8 +151,22 @@ internal sealed class WindowManipulator : IWindowManipulator
             return true;
         }
 
-        // Some other bit changed. Only a switch if the game also took over the size: the window fills its whole
-        // monitor, in a rectangle we didn't set (a fullscreen placement of ours looks the same, but is ours)
+        // Some other bit changed. Only a switch if the game also took over the size
+        return FillsMonitorInOtherRectangle(hwnd, look);
+    }
+
+    public bool GameFilledMonitor(nint windowHandle, WindowLook look)
+    {
+        var hwnd = new HWND(windowHandle);
+        return PInvoke.IsWindow(hwnd) && !PInvoke.IsIconic(hwnd) && !PInvoke.IsZoomed(hwnd) && FillsMonitorInOtherRectangle(hwnd, look);
+    }
+
+    /// <summary>
+    /// The window fills its whole monitor, in a rectangle we didn't set (a fullscreen placement of ours looks the same,
+    /// but is ours).
+    /// </summary>
+    private static bool FillsMonitorInOtherRectangle(HWND hwnd, WindowLook look)
+    {
         if (!PInvoke.GetWindowRect(hwnd, out var rect) || (rect.left, rect.top, rect.right, rect.bottom) == look.Bounds)
         {
             return false;
@@ -267,7 +282,30 @@ internal sealed class WindowManipulator : IWindowManipulator
         }
 
         modified = true;
+        SetSquareCorners(hwnd, square: true);
         return WindowChangeResult.Applied;
+    }
+
+    // DWMWCP_DEFAULT / DWMWCP_DONOTROUND (dwmapi.h): Windows 11 rounds the corners of top-level windows, which shows
+    // as four dark notches on a window that fills the screen
+    private const int CornerDefault = 0;
+    private const int CornerDoNotRound = 1;
+
+    /// <summary>
+    /// Best effort and Windows 11 only (older versions don't know the attribute: nothing happens). Not part of the
+    /// snapshot: restoring simply takes our own setting back, see <see cref="Restore"/>.
+    /// </summary>
+    private static unsafe void SetSquareCorners(HWND hwnd, bool square)
+    {
+        int current = 0;
+        var known = PInvoke.DwmGetWindowAttribute(hwnd, DWMWINDOWATTRIBUTE.DWMWA_WINDOW_CORNER_PREFERENCE, &current, sizeof(int)).Succeeded;
+        if (square ? known && current == CornerDoNotRound : known && current != CornerDoNotRound)
+        {
+            return;   // already so (square), or not ours to touch (only a setting that looks like ours is taken back)
+        }
+
+        var value = square ? CornerDoNotRound : CornerDefault;
+        PInvoke.DwmSetWindowAttribute(hwnd, DWMWINDOWATTRIBUTE.DWMWA_WINDOW_CORNER_PREFERENCE, &value, sizeof(int));
     }
 
     public WindowChangeResult Restore(nint windowHandle, WindowSnapshot snapshot, out WindowChangeError? error)
@@ -344,6 +382,7 @@ internal sealed class WindowManipulator : IWindowManipulator
             return LastErrorResult("SetWindowPos (frame)", out error);
         }
 
+        SetSquareCorners(hwnd, square: false);
         return WindowChangeResult.Applied;
     }
 

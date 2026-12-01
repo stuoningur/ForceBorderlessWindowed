@@ -1094,4 +1094,148 @@
   <data name="GameOverlay_WindowTitle" xml:space="preserve">
     <value>Force Borderless Windowed – Meldung</value>
   </data>
+  <data name="Overlay_NoProgramAccessDenied" xml:space="preserve">
+    <value>Dieses Programm kann nicht gelesen werden – es läuft vermutlich als Administrator</value>
+  </data>
+  <data name="Overlay_NoProgramAccessDeniedElevated" xml:space="preserve">
+    <value>Dieses Programm kann nicht gelesen werden – es ist vermutlich geschützt</value>
+  </data>
+  <data name="Overlay_NoProgramOwn" xml:space="preserve">
+    <value>Das ist das Einstellungsfenster dieser App, kein Spiel</value>
+  </data>
+  <data name="Overlay_AlreadyAddedOff" xml:space="preserve">
+    <value>{0} ist bereits in der Spieleliste, aber ausgeschaltet</value>
+  </data>
+  <data name="Placement_AspectRatio_32x9" xml:space="preserve">
+    <value>32:9 (Super-Ultrawide)</value>
+  </data>
+  <data name="Placement_AspectRatio_9x16" xml:space="preserve">
+    <value>9:16 (Hochformat)</value>
+  </data>
+  <data name="Placement_AspectRatio_Fill" xml:space="preserve">
+    <value>Ganzer Bildschirm (jede Form)</value>
+  </data>
+  <data name="Placement_AspectRatio_FillShort" xml:space="preserve">
+    <value>ganzer Bildschirm</value>
+  </data>
+  <data name="Games_Filter_Search" xml:space="preserve">
+    <value>Spiele suchen</value>
+  </data>
+  <data name="Games_Filter_All" xml:space="preserve">
+    <value>Alle Spiele</value>
+  </data>
+  <data name="Games_Filter_Running" xml:space="preserve">
+    <value>Laufend</value>
+  </data>
+  <data name="Games_Filter_Enabled" xml:space="preserve">
+    <value>Eingeschaltet</value>
+  </data>
+  <data name="Games_Filter_Problems" xml:space="preserve">
+    <value>Braucht Aufmerksamkeit</value>
+  </data>
+  <data name="Games_Filter_NoMatches" xml:space="preserve">
+    <value>Kein Spiel passt</value>
+  </data>
+  <data name="Games_Filter_Label" xml:space="preserve">
+    <value>Anzeigen</value>
+  </data>
+  <data name="Tray_ReapplyNow" xml:space="preserve">
+    <value>_Jetzt anwenden</value>
+  </data>
+  <data name="Tray_GameSettings" xml:space="preserve">
+    <value>Spiel-Ei_nstellungen</value>
+  </data>
+  <data name="Games_Menu_TurnOff" xml:space="preserve">
+    <value>Ausschalten</value>
+  </data>
+  <data name="Games_Menu_TurnOn" xml:space="preserve">
+    <value>Einschalten</value>
+  </data>
+  <data name="Games_Menu_Duplicate" xml:space="preserve">
+    <value>Duplizieren</value>
+  </data>
+  <data name="Games_Menu_OpenLocation" xml:space="preserve">
+    <value>Dateispeicherort öffnen</value>
+  </data>
+  <data name="Games_Menu_OpenLocation_Unknown" xml:space="preserve">
+    <value>Die Exe-Datei dieses Spiels ist noch nicht bekannt. Sie wird gefunden, während das Spiel läuft, oder über „Programmdatei wählen…“.</value>
+  </data>
+  <data name="Games_Menu_ResetPlacement" xml:space="preserve">
+    <value>Standard-Platzierung verwenden</value>
+  </data>
+  <data name="Games_Menu_Remove" xml:space="preserve">
+    <value>Entfernen</value>
+  </data>
+  <data name="Games_Add_HideAdded" xml:space="preserve">
+    <value>Programme ausblenden, die schon in der Liste sind</value>
+  </data>
+  <data name="Games_PickWindow" xml:space="preserve">
+    <value>Anderes Fenster dieses Programms wählen</value>
+  </data>
+  <data name="Games_ReapplyNow" xml:space="preserve">
+    <value>Jetzt erneut anwenden</value>
+  </data>
+  <data name="Games_RestoreWindow" xml:space="preserve">
+    <value>Fenster wiederherstellen</value>
+  </data>
+  <data name="Games_GoToProblem" xml:space="preserve">
+    <value>Zum Problem</value>
+  </data>
+  <data name="Settings_Discard" xml:space="preserve">
+    <value>Änderungen verwerfen</value>
+  </data>
+  <data name="Settings_Discard_Title" xml:space="preserve">
+    <value>Änderungen verwerfen?</value>
+  </data>
+  <data name="Settings_Discard_Message" xml:space="preserve">
+    <value>Alles, was du seit dem letzten Speichern geändert hast, geht verloren. Das Fenster öffnet sich danach mit den gespeicherten Einstellungen neu.</value>
+  </data>
+  <data name="Settings_Discard_Primary" xml:space="preserve">
+    <value>Änderungen verwerfen</value>
+  </data>
+  <data name="Hotkeys_Test" xml:space="preserve">
+    <value>Rückmeldung ausprobieren</value>
+  </data>
+  <data name="Hotkeys_Test_Description" xml:space="preserve">
+    <value>Spielt den Ton ab und zeigt eine Meldung, wie es die Tastenkombinationen tun. Ob die Meldung erscheint, richtet sich nach der gespeicherten Einstellung.</value>
+  </data>
+  <data name="Hotkeys_Test_Button" xml:space="preserve">
+    <value>Ausprobieren</value>
+  </data>
+  <data name="Overlay_Test" xml:space="preserve">
+    <value>So sehen Meldungen der Tastenkombinationen aus</value>
+  </data>
+  <data name="Placement_Identify" xml:space="preserve">
+    <value>Bildschirme erkennen</value>
+  </data>
+  <data name="Placement_Identify_Tooltip" xml:space="preserve">
+    <value>Zeigt kurz die Nummer auf jedem Bildschirm</value>
+  </data>
+  <data name="Placement_LockAspect" xml:space="preserve">
+    <value>Verhältnis von Breite und Höhe beibehalten</value>
+  </data>
+  <data name="Placement_UseGameSize" xml:space="preserve">
+    <value>Aktuelle Spielgröße übernehmen</value>
+  </data>
+  <data name="Placement_EditDefault" xml:space="preserve">
+    <value>Standard-Platzierung bearbeiten</value>
+  </data>
+  <data name="Placement_Preview_ClickHint" xml:space="preserve">
+    <value>Klicke auf eine Seite oder die Mitte des Bildschirms, um das Fenster dort zu platzieren</value>
+  </data>
+  <data name="Placement_OffsetY" xml:space="preserve">
+    <value>Versatz _Y</value>
+  </data>
+  <data name="Placement_Position_OffsetY" xml:space="preserve">
+    <value>Y {0}</value>
+  </data>
+  <data name="Placement_Error_OffsetYTooLarge" xml:space="preserve">
+    <value>Zu weit unten für diese Höhe: höchstens {0} px.</value>
+  </data>
+  <data name="Placement_AnchorY_Offset_Tooltip" xml:space="preserve">
+    <value>Ein fester Abstand vom oberen Rand des Bildschirms, in Pixeln. Oben, Mitte und Unten richten sich dagegen nach dem Bildschirm.</value>
+  </data>
+  <data name="Placement_UseWorkArea" xml:space="preserve">
+    <value>Die Taskleiste frei lassen (nur den Platz nutzen, den sie übrig lässt)</value>
+  </data>
 </root>

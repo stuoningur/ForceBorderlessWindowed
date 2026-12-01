@@ -165,7 +165,7 @@ internal sealed partial class WindowTracker(
     /// the foreground effects and the file of changed windows need updating.
     /// </summary>
     public bool ForgetDestroyed(nint handle) =>
-        _tracked.Remove(handle) | _ignored.Remove(handle) | _oneOff.Remove(handle) | _released.Remove(handle);   // | on purpose: all must run
+        _tracked.Remove(handle) | _ignored.Remove(handle) | _oneOff.Remove(handle) | _released.Remove(handle) | _releasedGame.Remove(handle);   // | on purpose: all must run
 
     /// <summary>
     /// The "put the game window back" hotkey: puts a changed game window back the way it was and leaves it alone, or
@@ -203,6 +203,53 @@ internal sealed partial class WindowTracker(
         RestoreWhere(t => t.Handle == handle, "restore hotkey");
         return ReleaseResult.Released;
     }
+
+    /// <summary>
+    /// Puts back the changed windows of one game and leaves them alone (like <see cref="ToggleRelease"/> for each of them,
+    /// but never undoing one that already was put back).
+    /// </summary>
+    public ReleaseResult ReleaseGame(Guid gameId, AppSettings current)
+    {
+        if (current.IsPaused)
+        {
+            return ReleaseResult.Paused;
+        }
+
+        var handles = _tracked.Where(pair => pair.Value.ProfileId == gameId && pair.Value.WasChanged && !_oneOff.ContainsKey(pair.Key))
+            .Select(pair => pair.Key).ToList();
+        if (handles.Count == 0)
+        {
+            return ReleaseResult.NotAGame;
+        }
+
+        var result = ReleaseResult.Released;
+        foreach (var handle in handles)
+        {
+            _releasedGame[handle] = gameId;
+            var one = ToggleRelease(handle, current);
+            if (one != ReleaseResult.Released)
+            {
+                result = one;
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>Lets the next check make the windows of one game borderless again, after <see cref="ReleaseGame"/> or the hotkey.</summary>
+    public void ReapplyGame(Guid gameId)
+    {
+        foreach (var handle in _releasedGame.Where(pair => pair.Value == gameId).Select(pair => pair.Key).ToList())
+        {
+            _releasedGame.Remove(handle);
+            _released.Remove(handle);
+        }
+
+        ResetFightLimits();
+    }
+
+    // Which game each window that ReleaseGame put back belongs to (the window is not tracked while it is put back)
+    private readonly Dictionary<nint, Guid> _releasedGame = [];
 
     /// <summary>
     /// After the check that followed <see cref="ToggleRelease"/>: what really happened. A window Windows refused to
@@ -262,9 +309,11 @@ internal sealed partial class WindowTracker(
             return new MoveDisplayOutcome(MoveDisplayResult.OnlyOneDisplay);
         }
 
+        // Left to right, then top to bottom: the order the displays are arranged in, not Windows' display numbers
+        var ordered = _displays.OrderBy(d => d.Bounds.Left).ThenBy(d => d.Bounds.Top).ToList();
         var onNow = display.GetMonitorForWindow(handle);
-        var index = _displays.ToList().FindIndex(d => d.Bounds == onNow);   // -1 (unknown) starts at the first one
-        var next = _displays[(index + 1) % _displays.Count];
+        var index = ordered.FindIndex(d => d.Bounds == onNow);   // -1 (unknown) starts at the first one
+        var next = ordered[(index + 1) % ordered.Count];
 
         tracked.SessionDisplayId = next.Id;
         tracked.RecentApplies.Clear();   // the user asked for it: not a "fight" with the game
@@ -314,6 +363,10 @@ internal sealed partial class WindowTracker(
         LogOneOffAdded(exe);
         return OneOffResult.Added;
     }
+
+    /// <summary>An enabled game takes only windows with a certain title: window title events are worth listening to.</summary>
+    public bool HasTitleFilteredGames(AppSettings current) =>
+        !current.IsPaused && GetEnabledGames(current).InOrder.Any(g => !string.IsNullOrWhiteSpace(g.WindowTitleContains));
 
     /// <summary>Top-level window of a process whose exe is an enabled game. Called for window events: must stay cheap.</summary>
     public bool IsGameWindow(nint handle, AppSettings current)
@@ -822,7 +875,7 @@ internal sealed partial class WindowTracker(
 
             tracked.Original = fresh;
         }
-        else if (GameWentFrameless(window.Handle, tracked))
+        else if (GameWentFrameless(window.Handle, tracked) || GameTookTheMonitor(window.Handle, tracked))
         {
             // Same rule as for a new window: a game that removes its frame itself is left alone. Before the fight
             // limit, so this also ends a "fight" with a game that now insists on its own fullscreen size.
@@ -841,11 +894,19 @@ internal sealed partial class WindowTracker(
 
         // The game's own placement or the default, including which display
         var effective = game.Placement ?? defaultPlacement;
+        // A display chosen with the "next display" hotkey that was unplugged since: back to the game's configured display
+        if (tracked.SessionDisplayId is { } gone
+            && !_displays.Any(d => string.Equals(d.Id, gone, StringComparison.OrdinalIgnoreCase)))
+        {
+            tracked.SessionDisplayId = null;
+        }
+
         var target = tracked.SessionDisplayId is { } sessionDisplay
             ? effective with { Display = DisplayTarget.Specific, DisplayId = sessionDisplay }
             : effective;
-        var (monitor, found) = PlacementCalculator.ResolveDisplay(
+        var (displayBounds, found) = PlacementCalculator.ResolveDisplay(
             target, _displays, display.GetMonitorForWindow(window.Handle));
+        var monitor = PlacementCalculator.AreaOf(effective, displayBounds, _displays);   // the work area, if asked for
 
         if (!found && effective.DisplayId is { } missingId && _missingDisplaysLogged.Add(missingId))
         {
@@ -972,6 +1033,7 @@ internal sealed partial class WindowTracker(
         {
             tracked.PausedUntil = now + FightPause;
             tracked.RecentApplies.Clear();
+            tracked.FightSuspected = true;   // the next check looks at what the game made of the window
             LogFightLimit(tracked.ExecutableName, MaxApplies, (int)FightWindow.TotalSeconds, (int)FightPause.TotalSeconds);
         }
     }
@@ -1053,6 +1115,22 @@ internal sealed partial class WindowTracker(
     /// </summary>
     private bool GameWentFrameless(nint handle, TrackedWindow tracked) =>
         tracked.LastAppliedLook is { } ours && manipulator.GameSwitchedMode(handle, ours);
+
+    /// <summary>
+    /// After a fight pause: the game did not just undo our change, it made its window as large as the monitor (borderless
+    /// fullscreen without restyling the window), which is its own mode like any other. Asked once per fight pause, so
+    /// a game that only resizes itself at startup is never mistaken for one.
+    /// </summary>
+    private bool GameTookTheMonitor(nint handle, TrackedWindow tracked)
+    {
+        if (!tracked.FightSuspected)
+        {
+            return false;
+        }
+
+        tracked.FightSuspected = false;
+        return tracked.LastAppliedLook is { } ours && manipulator.GameFilledMonitor(handle, ours);
+    }
 
     /// <summary>
     /// Stops tracking without restoring (the snapshot is outdated) and treats the window like any frameless one:
@@ -1212,6 +1290,9 @@ internal sealed partial class WindowTracker(
         public Queue<DateTime> RecentApplies { get; } = new();
 
         public DateTime PausedUntil { get; set; }
+
+        /// <summary>The fight limit was hit: the next check finds out whether the game now fills its monitor itself.</summary>
+        public bool FightSuspected { get; set; }
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Exe}: borderless once requested with the hotkey")]

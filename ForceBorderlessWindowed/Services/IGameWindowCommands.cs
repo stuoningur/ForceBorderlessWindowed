@@ -80,6 +80,15 @@ public interface IGameWindowCommands
     /// </summary>
     void ToggleForegroundGame(nint windowHandle, Action<ReleaseResult> done);
 
+    /// <summary>
+    /// Puts back the windows of one game of the list (the settings window's "Restore window"), and leaves them alone until
+    /// <see cref="ReapplyGame"/>, Pause, or the window closes. Not saved.
+    /// </summary>
+    void ReleaseGame(Guid gameId, Action<ReleaseResult> done);
+
+    /// <summary>Checks every game window now, also the ones of <paramref name="gameId"/> that were put back with <see cref="ReleaseGame"/>.</summary>
+    void ReapplyGame(Guid gameId, Action<ReapplyResult> done);
+
     /// <summary>Moves a game's window to the next display, until it is put back or closes. Not saved.</summary>
     void MoveToNextDisplay(nint windowHandle, Action<MoveDisplayOutcome> done);
 }

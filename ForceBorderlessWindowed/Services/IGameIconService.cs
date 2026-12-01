@@ -6,7 +6,11 @@ namespace ForceBorderlessWindowed.Services;
 public interface IGameIconService
 {
     /// <summary>The icon of a configured game; null (= generic icon) if its file wasn't seen this session.</summary>
-    ImageSource? GetIcon(string executableName);
+    /// <param name="executablePath">
+    /// The game's saved exe file, if it has one: two games with the same exe name in different folders then get their
+    /// own icons. Without it (or if that file wasn't seen) the icon last seen for the exe name.
+    /// </param>
+    ImageSource? GetIcon(string executableName, string? executablePath = null);
 
     /// <summary>
     /// Takes the icon from the program file and remembers it under the exe name for the rest of the session,

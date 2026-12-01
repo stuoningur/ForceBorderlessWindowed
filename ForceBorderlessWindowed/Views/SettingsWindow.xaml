@@ -256,12 +256,80 @@
                              (in light mode the bare list was indistinguishable from it).
                              The "remove game" shortcut (Del by default) is bound in code, see ApplyShortcuts. -->
                         <Border Style="{StaticResource CardStyle}" Margin="0" Padding="0">
-                            <ListBox x:Name="GamesList" SelectionChanged="OnGamesListSelectionChanged"
+                          <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <!-- Search and filter: only with games. The list hides games, it never removes them. -->
+                            <StackPanel Margin="8,8,8,4">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsEmpty}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <Grid>
+                                    <TextBox x:Name="GamesFilterBox" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"
+                                             ToolTip="{x:Static res:Strings.Games_Filter_Search}"
+                                             AutomationProperties.Name="{x:Static res:Strings.Games_Filter_Search}" />
+                                    <!-- Decorative placeholder, like the title suggestion: the box's own name says it for screen readers -->
+                                    <controls:DecorativeTextBlock IsHitTestVisible="False" Margin="11,0,11,0" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                               Text="{x:Static res:Strings.Games_Filter_Search}">
+                                        <controls:DecorativeTextBlock.Style>
+                                            <Style TargetType="controls:DecorativeTextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Text, ElementName=GamesFilterBox}" Value="">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </controls:DecorativeTextBlock.Style>
+                                    </controls:DecorativeTextBlock>
+                                </Grid>
+                                <ComboBox Margin="0,4,0,0" ItemsSource="{Binding FilterOptions}" SelectedItem="{Binding SelectedFilter}"
+                                          AutomationProperties.Name="{x:Static res:Strings.Games_Filter_Label}" />
+                            </StackPanel>
+
+                            <TextBlock Grid.Row="1" Margin="12,12,12,0" VerticalAlignment="Top" TextWrapping="Wrap"
+                                       Style="{StaticResource SecondaryTextStyle}" Text="{x:Static res:Strings.Games_Filter_NoMatches}"
+                                       Visibility="{Binding NoMatches, Converter={StaticResource BoolToVisibility}}" />
+
+                            <ListBox Grid.Row="1" x:Name="GamesList" SelectionChanged="OnGamesListSelectionChanged"
+                                     PreviewMouseRightButtonDown="OnGamesListRightClick"
                                      ItemsSource="{Binding Profiles}"
                                      SelectedItem="{Binding SelectedProfile}"
                                      Background="Transparent" BorderThickness="0" Padding="0,4"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                      AutomationProperties.Name="{x:Static res:Strings.Settings_Tab_Games}">
+                                <ListBox.ContextMenu>
+                                    <!-- Takes the list's DataContext (the Games ViewModel). The headers are TextBlocks: no access keys. -->
+                                    <ContextMenu>
+                                        <MenuItem Command="{Binding ToggleEnabledCommand}" AutomationProperties.Name="{Binding ToggleEnabledText}">
+                                            <MenuItem.Header><TextBlock Text="{Binding ToggleEnabledText}" /></MenuItem.Header>
+                                        </MenuItem>
+                                        <MenuItem Command="{Binding DuplicateCommand}" AutomationProperties.Name="{x:Static res:Strings.Games_Menu_Duplicate}">
+                                            <MenuItem.Header><TextBlock Text="{x:Static res:Strings.Games_Menu_Duplicate}" /></MenuItem.Header>
+                                        </MenuItem>
+                                        <MenuItem Click="OnOpenFileLocationClick" AutomationProperties.Name="{x:Static res:Strings.Games_Menu_OpenLocation}">
+                                            <MenuItem.Header><TextBlock Text="{x:Static res:Strings.Games_Menu_OpenLocation}" /></MenuItem.Header>
+                                        </MenuItem>
+                                        <MenuItem Command="{Binding ResetPlacementCommand}" AutomationProperties.Name="{x:Static res:Strings.Games_Menu_ResetPlacement}">
+                                            <MenuItem.Header><TextBlock Text="{x:Static res:Strings.Games_Menu_ResetPlacement}" /></MenuItem.Header>
+                                        </MenuItem>
+                                        <Separator />
+                                        <MenuItem Command="{Binding RemoveCommand}" AutomationProperties.Name="{x:Static res:Strings.Games_Menu_Remove}">
+                                            <MenuItem.Header><TextBlock Text="{x:Static res:Strings.Games_Menu_Remove}" /></MenuItem.Header>
+                                        </MenuItem>
+                                    </ContextMenu>
+                                </ListBox.ContextMenu>
                                 <ListBox.ItemContainerStyle>
                                     <!-- What a screen reader says (name, status, off, error), see SubtleListBoxItemStyle -->
                                     <Style TargetType="ListBoxItem" BasedOn="{StaticResource SubtleListBoxItemStyle}">
@@ -356,6 +424,7 @@
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
+                          </Grid>
                         </Border>
 
                         <!-- Wraps: with a narrow list and longer translations, buttons move to a second row instead of being cut off -->
@@ -515,6 +584,20 @@
                                                          window's ViewModel, hence the binding via the Window.
                                                          Disabled while there are unsaved changes (they'd be lost):
                                                          the tooltip says why, also on the disabled button. -->
+                                                    <StackPanel>
+                                                    <!-- Reapply now / Restore window: the same actions as the hotkeys, for this game -->
+                                                    <StackPanel Margin="0,8,0,2" Orientation="Horizontal">
+                                                        <Button Margin="0,0,8,0"
+                                                                Command="{Binding DataContext.ReapplyGameCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                CommandParameter="{Binding}"
+                                                                AutomationProperties.Name="{x:Static res:Strings.Games_ReapplyNow}"
+                                                                Content="{x:Static res:Strings.Games_ReapplyNow}" />
+                                                        <Button IsEnabled="{Binding CanRestoreWindow}"
+                                                                Command="{Binding DataContext.RestoreGameCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                CommandParameter="{Binding}"
+                                                                AutomationProperties.Name="{x:Static res:Strings.Games_RestoreWindow}"
+                                                                Content="{x:Static res:Strings.Games_RestoreWindow}" />
+                                                    </StackPanel>
                                                     <Button Margin="0,8,0,2" HorizontalAlignment="Left"
                                                             ToolTipService.ShowOnDisabled="True"
                                                             ToolTip="{x:Static res:Strings.Games_RestartAsAdmin_Tooltip}"
@@ -528,6 +611,7 @@
                                                             <TextBlock Text="{x:Static res:Strings.Games_RestartAsAdmin}" />
                                                         </StackPanel>
                                                     </Button>
+                                                    </StackPanel>
                                                 </controls:InfoBar>
 
                                                 <!-- Headings above the cards, like on the General tab and in Windows Settings -->
@@ -547,6 +631,7 @@
                                                         <Grid Margin="0,4,0,0">
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
                                                                 <ColumnDefinition Width="Auto" />
                                                             </Grid.ColumnDefinitions>
                                                             <TextBox x:Name="ExecutableBox"
@@ -587,6 +672,7 @@
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="*" />
                                                                 <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="Auto" />
                                                             </Grid.ColumnDefinitions>
                                                             <Grid>
                                                                 <TextBox x:Name="WindowTitleBox"
@@ -617,6 +703,25 @@
                                                                     AutomationProperties.HelpText="{Binding CurrentWindowTitle}">
                                                                 <AccessText Text="{x:Static res:Strings.Games_UseCurrentTitle}" />
                                                             </Button>
+                                                            <!-- Only when the program has several windows: pick which one it is taken from -->
+                                                            <Button Grid.Column="2" Margin="4,0,0,0" MinWidth="0" Padding="9,6" Click="OnOpenButtonMenuClick"
+                                                                    ToolTip="{x:Static res:Strings.Games_PickWindow}"
+                                                                    AutomationProperties.Name="{x:Static res:Strings.Games_PickWindow}"
+                                                                    Visibility="{Binding HasSeveralWindows, Converter={StaticResource BoolToVisibility}}">
+                                                                <controls:FontIcon Style="{StaticResource IconTextStyle}" FontSize="12" Text="&#xE70D;" />   <!-- ChevronDown -->
+                                                                <Button.ContextMenu>
+                                                                    <ContextMenu ItemsSource="{Binding CurrentWindows}">
+                                                                        <ContextMenu.ItemContainerStyle>
+                                                                            <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                                                                <Setter Property="Header" Value="{Binding Label}" />
+                                                                                <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                                                                                <Setter Property="Command" Value="{Binding PlacementTarget.DataContext.UseWindowTitleCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                                                                <Setter Property="CommandParameter" Value="{Binding}" />
+                                                                            </Style>
+                                                                        </ContextMenu.ItemContainerStyle>
+                                                                    </ContextMenu>
+                                                                </Button.ContextMenu>
+                                                            </Button>
                                                         </Grid>
                                                         <TextBlock Style="{StaticResource SecondaryTextStyle}" Margin="0,4,0,0" TextWrapping="Wrap"
                                                                    Text="{x:Static res:Strings.Games_WindowTitleContains_Hint}" />
@@ -628,6 +733,7 @@
                                                         <Grid Margin="0,4,0,0">
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
                                                                 <ColumnDefinition Width="Auto" />
                                                             </Grid.ColumnDefinitions>
                                                             <Grid>
@@ -657,6 +763,25 @@
                                                                     AutomationProperties.Name="{Binding Source={x:Static res:Strings.Games_UseCurrentClass}, Converter={x:Static views:AccessKeyConverter.Instance}}"
                                                                     AutomationProperties.HelpText="{Binding CurrentWindowClass}">
                                                                 <AccessText Text="{x:Static res:Strings.Games_UseCurrentClass}" />
+                                                            </Button>
+                                                            <!-- Only when the program has several windows: pick which one it is taken from -->
+                                                            <Button Grid.Column="2" Margin="4,0,0,0" MinWidth="0" Padding="9,6" Click="OnOpenButtonMenuClick"
+                                                                    ToolTip="{x:Static res:Strings.Games_PickWindow}"
+                                                                    AutomationProperties.Name="{x:Static res:Strings.Games_PickWindow}"
+                                                                    Visibility="{Binding HasSeveralWindows, Converter={StaticResource BoolToVisibility}}">
+                                                                <controls:FontIcon Style="{StaticResource IconTextStyle}" FontSize="12" Text="&#xE70D;" />   <!-- ChevronDown -->
+                                                                <Button.ContextMenu>
+                                                                    <ContextMenu ItemsSource="{Binding CurrentWindows}">
+                                                                        <ContextMenu.ItemContainerStyle>
+                                                                            <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                                                                <Setter Property="Header" Value="{Binding Label}" />
+                                                                                <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                                                                                <Setter Property="Command" Value="{Binding PlacementTarget.DataContext.UseWindowClassCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                                                                <Setter Property="CommandParameter" Value="{Binding}" />
+                                                                            </Style>
+                                                                        </ContextMenu.ItemContainerStyle>
+                                                                    </ContextMenu>
+                                                                </Button.ContextMenu>
                                                             </Button>
                                                         </Grid>
                                                         <TextBlock Style="{StaticResource SecondaryTextStyle}" Margin="0,4,0,0" TextWrapping="Wrap"
@@ -700,7 +825,13 @@
                         <!-- Problem that blocks saving; may concern a game that isn't selected, so it's shown here -->
                         <controls:InfoBar Grid.Row="1" Grid.Column="2" Margin="0,8,16,16" Severity="Error"
                                           Message="{Binding ValidationMessage}"
-                                          IsOpen="{Binding HasValidationMessage}" />
+                                          IsOpen="{Binding HasValidationMessage}">
+                            <controls:InfoBar.ActionContent>
+                                <Button Margin="0,8,0,2" HorizontalAlignment="Left" Click="OnGoToProblemClick"
+                                        Content="{x:Static res:Strings.Games_GoToProblem}"
+                                        AutomationProperties.Name="{x:Static res:Strings.Games_GoToProblem}" />
+                            </controls:InfoBar.ActionContent>
+                        </controls:InfoBar>
                     </Grid>
                 </Grid>
             </TabItem>
@@ -785,6 +916,12 @@
                                                    Description="{x:Static res:Strings.Hotkeys_PlaySounds_Description}">
                                 <CheckBox MinWidth="0" Padding="0" IsChecked="{Binding PlaySounds}" />
                             </controls:SettingsCard>
+                            <controls:SettingsCard Glyph="&#xE768;"
+                                                   Header="{x:Static res:Strings.Hotkeys_Test}"
+                                                   Description="{x:Static res:Strings.Hotkeys_Test_Description}">
+                                <Button Click="OnTestFeedbackClick" Content="{x:Static res:Strings.Hotkeys_Test_Button}"
+                                        AutomationProperties.Name="{x:Static res:Strings.Hotkeys_Test}" />
+                            </controls:SettingsCard>
 
                             <TextBlock Style="{StaticResource SectionHeaderTextStyle}"
                                        Text="{x:Static res:Strings.Hotkeys_Section_Window}" />
@@ -862,6 +999,11 @@
                             AutomationProperties.Name="{Binding Source={x:Static res:Strings.Settings_SaveAndApply}, Converter={x:Static views:AccessKeyConverter.Instance}}">
                         <AccessText Text="{x:Static res:Strings.Settings_SaveAndApply}" />
                     </Button>
+                    <!-- Only with unsaved changes; asks first, then the window starts over from what is saved -->
+                    <Button Margin="8,0,0,0" Click="OnDiscardChangesClick"
+                            Content="{x:Static res:Strings.Settings_Discard}"
+                            AutomationProperties.Name="{x:Static res:Strings.Settings_Discard}"
+                            Visibility="{Binding HasUnsavedChanges, Converter={StaticResource BoolToVisibility}}" />
                     <!-- IsCancel: Esc triggers this button -->
                     <Button MinWidth="96" Margin="8,0,0,0" IsCancel="True"
                             Content="{x:Static res:Strings.Common_Close}"

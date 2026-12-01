@@ -5,6 +5,8 @@
     <!-- WPF for the key and modifier types in the hotkey settings -->
     <UseWPF>true</UseWPF>
     <OutputType>Exe</OutputType>
+    <!-- The backdrop test creates real windows through the generated Win32 calls, which take pointers -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsPackable>false</IsPackable>
     <!-- Test names read as sentences: Method_Situation_Result -->
     <NoWarn>$(NoWarn);CA1707</NoWarn>

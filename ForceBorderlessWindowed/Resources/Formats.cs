@@ -120,6 +120,15 @@ internal static class Formats
     public static CompositeFormat Overlay_AlreadyAdded =>
         field ??= CompositeFormat.Parse(Strings.Overlay_AlreadyAdded);
 
+    public static CompositeFormat Placement_Position_OffsetY =>
+        field ??= CompositeFormat.Parse(Strings.Placement_Position_OffsetY);
+
+    public static CompositeFormat Placement_Error_OffsetYTooLarge =>
+        field ??= CompositeFormat.Parse(Strings.Placement_Error_OffsetYTooLarge);
+
+    public static CompositeFormat Overlay_AlreadyAddedOff =>
+        field ??= CompositeFormat.Parse(Strings.Overlay_AlreadyAddedOff);
+
     public static CompositeFormat Overlay_OneOffAdded =>
         field ??= CompositeFormat.Parse(Strings.Overlay_OneOffAdded);
 

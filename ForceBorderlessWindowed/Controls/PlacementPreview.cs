@@ -187,6 +187,38 @@ public class PlacementPreview : FrameworkElement
     private SolidColorBrush? _fill;
     private Color _fillSourceColor;
 
+    /// <summary>
+    /// A click on the drawn display: where on it, as a fraction (0 to 1) of its width and height. For choosing a side or
+    /// the center with the mouse; the keyboard has the radio buttons for the same.
+    /// </summary>
+    public event EventHandler<(double X, double Y)>? DisplayClicked;
+
+    protected override void OnMouseLeftButtonDown(System.Windows.Input.MouseButtonEventArgs e)
+    {
+        base.OnMouseLeftButtonDown(e);
+        var g = Current;
+        if (g.MonitorWidth <= 0 || g.MonitorHeight <= 0)
+        {
+            return;
+        }
+
+        var worldWidth = Math.Max(g.MonitorWidth, g.X + g.Width);
+        var worldHeight = Math.Max(g.MonitorHeight, g.Height);
+        var availableHeight = ActualHeight - NeckHeight - BaseHeight - (2 * Bezel);
+        var scale = Math.Min((ActualWidth - (2 * Bezel)) / worldWidth, availableHeight / worldHeight);
+        if (scale <= 0)
+        {
+            return;
+        }
+
+        var screen = new Rect(Bezel, Bezel, g.MonitorWidth * scale, g.MonitorHeight * scale);
+        var point = e.GetPosition(this);
+        if (screen.Contains(point))
+        {
+            DisplayClicked?.Invoke(this, ((point.X - screen.Left) / screen.Width, (point.Y - screen.Top) / screen.Height));
+        }
+    }
+
     protected override void OnRender(DrawingContext drawingContext)
     {
         var dc = drawingContext;

@@ -19,6 +19,9 @@ public enum WindowEventKind
     /// <summary>A window became the foreground window (activated, alt-tab...).</summary>
     Foreground,
 
+    /// <summary>A window's title changed (a launcher or loading screen turning into the game's window).</summary>
+    NameChanged,
+
     /// <summary>A window was minimized or restored from minimized.</summary>
     MinimizeChanged,
 }
@@ -41,6 +44,9 @@ internal sealed class WindowEventHooks : IDisposable
     private readonly WINEVENTPROC _proc;
 
     private readonly List<HWINEVENTHOOK> _globalHooks = [];
+
+    /// <summary>Title changes, system-wide; only set while a game is waiting for its title (see <see cref="WatchTitleChanges"/>).</summary>
+    private HWINEVENTHOOK _nameHook;
 
     /// <summary>"Moved" hooks, one per watched process ID.</summary>
     private readonly Dictionary<uint, HWINEVENTHOOK> _moveHooks = [];
@@ -118,6 +124,30 @@ internal sealed class WindowEventHooks : IDisposable
         }
     }
 
+    /// <summary>
+    /// Title changes are only worth hearing about while a game with a window title filter exists: its window may get the
+    /// matching title only after it opened (a launcher turning into the game), and without the event that is noticed by
+    /// the poll, up to five seconds later. System-wide like "shown"; the callback ignores what is not a game's window.
+    /// </summary>
+    public void WatchTitleChanges(bool watch)
+    {
+        if (watch == !_nameHook.IsNull)
+        {
+            return;
+        }
+
+        if (!watch)
+        {
+            PInvoke.UnhookWinEvent(_nameHook);
+            _nameHook = default;
+            return;
+        }
+
+        // Not fatal if it fails: the poll still finds the window, only later
+        _nameHook = PInvoke.SetWinEventHook(PInvoke.EVENT_OBJECT_NAMECHANGE, PInvoke.EVENT_OBJECT_NAMECHANGE,
+            HMODULE.Null, _proc, 0, 0, PInvoke.WINEVENT_OUTOFCONTEXT | PInvoke.WINEVENT_SKIPOWNPROCESS);
+    }
+
     private void OnEvent(HWINEVENTHOOK hook, uint eventId, HWND hwnd, int idObject, int idChild, uint threadId, uint time)
     {
         // These events also fire for parts of windows (caret, cursor, scrollbars, child controls...).
@@ -138,6 +168,7 @@ internal sealed class WindowEventHooks : IDisposable
         {
             PInvoke.EVENT_OBJECT_SHOW => WindowEventKind.Shown,
             PInvoke.EVENT_OBJECT_LOCATIONCHANGE => WindowEventKind.Moved,
+            PInvoke.EVENT_OBJECT_NAMECHANGE => WindowEventKind.NameChanged,
             PInvoke.EVENT_OBJECT_DESTROY => WindowEventKind.Destroyed,
             PInvoke.EVENT_SYSTEM_FOREGROUND => WindowEventKind.Foreground,
             PInvoke.EVENT_SYSTEM_MINIMIZESTART or PInvoke.EVENT_SYSTEM_MINIMIZEEND => WindowEventKind.MinimizeChanged,
@@ -165,6 +196,8 @@ internal sealed class WindowEventHooks : IDisposable
         {
             PInvoke.UnhookWinEvent(hook);
         }
+
+        WatchTitleChanges(false);
 
         _globalHooks.Clear();
         _moveHooks.Clear();

@@ -29,6 +29,67 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public void VerticalOffsetAndWorkArea_SurviveSavingAndLoading()
+    {
+        var placement = new PlacementSettings
+        {
+            Mode = PlacementMode.Custom, Custom = new WindowPlacement(800, 600, 10, 30),
+            Horizontal = HorizontalAnchor.Offset, Vertical = VerticalAnchor.Offset, UseWorkArea = true,
+        };
+        Load().Save(new AppSettings { DefaultPlacement = placement });
+
+        var loaded = Load().Current.DefaultPlacement;
+
+        Assert.Equal(placement, loaded);
+    }
+
+    [Fact]
+    public void CustomPlacementFromAnOlderVersion_WithoutVerticalOffset_LoadsWithZero()
+    {
+        var json = "{ \"defaultPlacement\": { \"mode\": \"Custom\", \"custom\": { \"width\": 800, \"height\": 600, \"offsetX\": 5 } } }";
+
+        var loaded = Load(json).Current.DefaultPlacement;
+
+        Assert.Equal(new WindowPlacement(800, 600, 5, 0), loaded.Custom);
+        Assert.False(loaded.UseWorkArea);
+    }
+
+    [Fact]
+    public void Update_ChangesTheLatestSettings_NotAnOldCopy()
+    {
+        var service = Load();
+        var old = service.Current;
+        service.Save(old with { IsPaused = true });
+
+        // A change made from a copy taken before the save above must not undo it
+        service.Update(current => current with { Language = "de" });
+
+        Assert.True(service.Current.IsPaused);
+        Assert.Equal("de", service.Current.Language);
+        Assert.Contains("\"de\"", File.ReadAllText(Path.Combine(_folder, "settings.json")));
+    }
+
+    [Fact]
+    public void Update_RaisesSettingsChangedOnce_AfterTheSave()
+    {
+        var service = Load();
+        var raised = 0;
+        service.SettingsChanged += (_, _) => raised++;
+
+        service.Update(current => current with { IsPaused = true });
+
+        Assert.Equal(1, raised);
+    }
+
+    [Fact]
+    public void Load_OfAReadableFile_KeepsACopyAsLastGood()
+    {
+        Load("{ \"isPaused\": true }");
+
+        Assert.Equal("{ \"isPaused\": true }", File.ReadAllText(Path.Combine(_folder, "settings.last-good.json")));
+    }
+
+    [Fact]
     public void NoFile_GivesTheDefaults()
     {
         var settings = Load().Current;

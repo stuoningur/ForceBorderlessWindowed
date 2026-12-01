@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
 
@@ -16,15 +15,38 @@ internal sealed class DisplayService : IDisplayService
 {
     public MonitorBounds GetMonitorForWindow(nint windowHandle)
     {
+        // A display change in progress can make GetMonitorInfo fail for a moment: never throw for that, the caller
+        // only needs a monitor to place on and the next check corrects it
         var monitor = PInvoke.MonitorFromWindow(new HWND(windowHandle), MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST);
-
-        var info = new MONITORINFO { cbSize = (uint)Marshal.SizeOf<MONITORINFO>() };
-        if (!PInvoke.GetMonitorInfo(monitor, ref info))
+        if (TryGetBounds(monitor, out var bounds))
         {
-            throw new Win32Exception();
+            return bounds;
         }
 
-        return ToBounds(info.rcMonitor);
+        var primary = PInvoke.MonitorFromPoint(default, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTOPRIMARY);
+        if (TryGetBounds(primary, out bounds))
+        {
+            return bounds;
+        }
+
+        var monitors = GetMonitors();
+        return monitors.Count > 0 ? monitors[0].Bounds : new MonitorBounds(0, 0, FallbackWidth, FallbackHeight);
+    }
+
+    private const int FallbackWidth = 1920;
+    private const int FallbackHeight = 1080;
+
+    private static bool TryGetBounds(HMONITOR monitor, out MonitorBounds bounds)
+    {
+        var info = new MONITORINFO { cbSize = (uint)Marshal.SizeOf<MONITORINFO>() };
+        if (!monitor.IsNull && PInvoke.GetMonitorInfo(monitor, ref info))
+        {
+            bounds = ToBounds(info.rcMonitor);
+            return true;
+        }
+
+        bounds = default;
+        return false;
     }
 
     public IReadOnlyList<DisplayInfo> GetDisplays()
@@ -49,14 +71,15 @@ internal sealed class DisplayService : IDisplayService
                         : friendlyName,
                     Number: number,
                     Bounds: m.Bounds,
-                    IsPrimary: m.IsPrimary);
+                    IsPrimary: m.IsPrimary,
+                    WorkArea: m.WorkArea);
             })
             .OrderBy(d => d.Number)];
     }
 
-    private static unsafe List<(string DeviceName, MonitorBounds Bounds, bool IsPrimary)> GetMonitors()
+    private static unsafe List<(string DeviceName, MonitorBounds Bounds, bool IsPrimary, MonitorBounds WorkArea)> GetMonitors()
     {
-        var result = new List<(string, MonitorBounds, bool)>();
+        var result = new List<(string, MonitorBounds, bool, MonitorBounds)>();
 
         PInvoke.EnumDisplayMonitors(HDC.Null, (RECT?)null, (monitor, _, _, _) =>
         {
@@ -67,7 +90,7 @@ internal sealed class DisplayService : IDisplayService
             if (PInvoke.GetMonitorInfo(monitor, (MONITORINFO*)&info))
             {
                 var isPrimary = (info.monitorInfo.dwFlags & PInvoke.MONITORINFOF_PRIMARY) != 0;
-                result.Add((info.szDevice.ToString(), ToBounds(info.monitorInfo.rcMonitor), isPrimary));
+                result.Add((info.szDevice.ToString(), ToBounds(info.monitorInfo.rcMonitor), isPrimary, ToBounds(info.monitorInfo.rcWork)));
             }
             return true;   // continue enumerating
         }, default);

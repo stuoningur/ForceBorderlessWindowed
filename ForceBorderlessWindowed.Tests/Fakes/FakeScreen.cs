@@ -146,6 +146,10 @@ internal sealed class FakeBackdrop : IBackdrop
 
     public void Show(nint gameWindow, RECT monitor) => Shown.Add((gameWindow, monitor));
 
+    public List<nint> Reasserted { get; } = [];
+
+    public void Reassert(nint gameWindow) => Reasserted.Add(gameWindow);
+
     public void Hide() => Hidden++;
 
     public void Dispose() => Disposed = true;

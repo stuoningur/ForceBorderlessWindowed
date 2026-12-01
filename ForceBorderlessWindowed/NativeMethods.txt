@@ -32,6 +32,7 @@ GetAncestor
 EVENT_OBJECT_SHOW
 EVENT_OBJECT_DESTROY
 EVENT_OBJECT_LOCATIONCHANGE
+EVENT_OBJECT_NAMECHANGE
 WINEVENT_OUTOFCONTEXT
 WINEVENT_SKIPOWNPROCESS
 OBJECT_IDENTIFIER
@@ -84,3 +85,15 @@ PlaySound
 DefWindowProc
 SendMessageTimeout
 GetClassName
+
+RegisterClassEx
+CreateWindowEx
+GetMessage
+TranslateMessage
+DispatchMessage
+PostMessage
+PostQuitMessage
+GetStockObject
+WNDCLASSEXW
+WNDPROC
+DestroyWindow

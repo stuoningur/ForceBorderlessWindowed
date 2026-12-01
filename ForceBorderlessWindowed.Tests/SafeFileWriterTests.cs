@@ -17,6 +17,46 @@ public sealed class SafeFileWriterTests : IDisposable
         }
     }
 
+    // The elevated way of writing (new file next to it, renamed over the target on the folder handle) also works without
+    // elevation, so it can be tested here
+    [Fact]
+    public void TryWriteAtomic_ReplacesAnExistingFile_AndLeavesNoTempFile()
+    {
+        var path = Path.Combine(_folder, "settings.json");
+        SafeFileWriter.Write(path, Encoding.UTF8.GetBytes("a long first version of the content"));
+
+        var written = ElevatedWriteGuard.TryWriteAtomic(path, "short"u8);
+
+        Assert.True(written);
+        Assert.Equal("short", File.ReadAllText(path));
+        Assert.Equal([path], Directory.GetFiles(_folder));
+    }
+
+    [Fact]
+    public void TryWriteAtomic_CreatesFolderAndFile_WhenMissing()
+    {
+        var path = Path.Combine(_folder, "new", "settings.json");
+
+        Assert.True(ElevatedWriteGuard.TryWriteAtomic(path, "{}"u8));
+
+        Assert.Equal("{}", File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void TryWriteAtomic_WhenAnotherProgramHoldsTheFileWithoutShareDelete_ChangesNothing_AndLeavesNoTempFile()
+    {
+        var path = Path.Combine(_folder, "settings.json");
+        SafeFileWriter.Write(path, "old"u8);
+        using var holder = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+        var written = ElevatedWriteGuard.TryWriteAtomic(path, "new"u8);
+
+        Assert.False(written);
+        Assert.Equal(["settings.json"], Directory.GetFiles(_folder).Select(Path.GetFileName));
+        holder.Dispose();
+        Assert.Equal("old", File.ReadAllText(path));
+    }
+
     [Fact]
     public void Write_CreatesTheFolderAndTheFile()
     {

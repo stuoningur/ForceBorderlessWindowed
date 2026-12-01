@@ -25,6 +25,14 @@ public interface ISettingsService
     void Save(AppSettings settings);
 
     /// <summary>
+    /// Changes the saved settings as one step: <paramref name="change"/> gets the settings that are current at that very
+    /// moment and its result is saved, with no other save in between. For the small changes (pause, one game's
+    /// "enabled", a game added by hotkey): they never overwrite what another save has changed meanwhile.
+    /// Raises <see cref="SettingsChanged"/> like <see cref="Save"/>.
+    /// </summary>
+    void Update(Func<AppSettings, AppSettings> change);
+
+    /// <summary>
     /// Raised after every <see cref="Save"/>, on the thread that saved (normally the UI thread).
     /// <see cref="Current"/> already holds the new settings at that point.
     /// </summary>

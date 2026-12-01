@@ -125,6 +125,119 @@ internal static partial class ElevatedWriteGuard
     }
 
     /// <summary>
+    /// Replaces the content of <paramref name="path"/> so that the file is always either the old or the complete new one:
+    /// written to a new file in the same folder (a name nobody can have prepared, created only if it doesn't exist yet),
+    /// then renamed over the target on the verified folder handle. Nothing is followed by path anywhere, and a link or
+    /// hard link at the target is replaced, never written through.
+    /// </summary>
+    /// <returns>
+    /// False if the rename was refused (e.g. a program holds the file open without allowing a rename): nothing has
+    /// changed then, and the caller can write in place instead. The temporary file is gone in every case.
+    /// </returns>
+    /// <exception cref="IOException">Not safe (a junction or link on the way), or the new file can't be written.</exception>
+    public static bool TryWriteAtomic(string path, ReadOnlySpan<byte> content)
+    {
+        var fullPath = Path.GetFullPath(path);
+        var folder = Path.GetDirectoryName(fullPath) ?? throw new IOException($"Not written: {fullPath} has no folder.");
+        var name = Path.GetFileName(fullPath);
+        var tempName = $"{name}.{Guid.NewGuid():N}.tmp";
+        var tempPath = Path.Join(folder, tempName);
+
+        using var folderHandle = OpenFolderNoLinks(folder);
+        var handle = NtOpen(folderHandle, tempName, tempPath, FileGenericWrite | FileReadAttributes | DeleteAccess,
+            0 /* nobody else opens it */, FileCreate, FileNonDirectoryFile, followLinks: false);
+        var renamed = false;
+        try
+        {
+            using (var stream = new FileStream(handle, FileAccess.Write))
+            {
+                stream.Write(content);
+                stream.Flush(flushToDisk: true);
+                renamed = RenameOver(handle, folderHandle, name);
+                if (!renamed)
+                {
+                    DeleteByHandle(handle);
+                }
+            }
+
+            return renamed;
+        }
+        catch
+        {
+            DeleteByHandle(handle);
+            throw;
+        }
+    }
+
+    private const uint DeleteAccess = 0x00010000;
+    private const uint FileCreate = 2;   // create; fails if the name exists
+    private const int FileDispositionInformationClass = 13;
+    private const int FileRenameInformationExClass = 65;
+    private const uint FileRenameReplaceIfExists = 0x1;
+    private const uint FileRenamePosixSemantics = 0x2;   // the old file goes away even while others have it open
+
+    /// <summary>Renames the open file to <paramref name="newName"/> in <paramref name="folder"/>, replacing a file of that name.</summary>
+    private static unsafe bool RenameOver(SafeFileHandle file, SafeFileHandle folder, string newName)
+    {
+        // FILE_RENAME_INFORMATION_EX: ULONG Flags; HANDLE RootDirectory; ULONG FileNameLength; WCHAR FileName[]
+        var rootOffset = nint.Size;
+        var lengthOffset = rootOffset + nint.Size;
+        var nameOffset = lengthOffset + sizeof(uint);
+        var nameBytes = newName.Length * sizeof(char);
+        var buffer = new byte[nameOffset + nameBytes];
+
+        var fileRef = false;
+        var folderRef = false;
+        try
+        {
+            file.DangerousAddRef(ref fileRef);
+            folder.DangerousAddRef(ref folderRef);
+            fixed (byte* info = buffer)
+            {
+                *(uint*)info = FileRenameReplaceIfExists | FileRenamePosixSemantics;
+                *(nint*)(info + rootOffset) = folder.DangerousGetHandle();
+                *(uint*)(info + lengthOffset) = (uint)nameBytes;
+                System.Text.Encoding.Unicode.GetBytes(newName, new Span<byte>(info + nameOffset, nameBytes));
+
+                IoStatusBlock status;
+                return NtSetInformationFile(file, &status, info, (uint)buffer.Length, FileRenameInformationExClass) >= 0;
+            }
+        }
+        finally
+        {
+            if (fileRef)
+            {
+                file.DangerousRelease();
+            }
+
+            if (folderRef)
+            {
+                folder.DangerousRelease();
+            }
+        }
+    }
+
+    /// <summary>Marks the file to be deleted when its last handle closes. Best effort: a leftover temporary file is harmless.</summary>
+    private static unsafe void DeleteByHandle(SafeFileHandle file)
+    {
+        try
+        {
+            if (file.IsClosed)
+            {
+                return;
+            }
+
+            byte deleteFile = 1;
+            IoStatusBlock status;
+            NtSetInformationFile(file, &status, &deleteFile, sizeof(byte), FileDispositionInformationClass);
+        }
+        catch (ObjectDisposedException)
+        {
+            // Already closed with the stream: nothing left to mark
+        }
+    }
+
+    /// <summary>
     /// Opens an existing file for reading. As administrator, no junction or link is followed anywhere on the way and a
     /// hard link is refused, before anything is read: a plain open would follow a link in a user-writable folder first
     /// (to a network share or a device) and only a check afterwards would notice. Nothing is created.
@@ -195,18 +308,39 @@ internal static partial class ElevatedWriteGuard
     /// <summary>Where the handle really points (after all links), as a normal path; null if Windows can't say.</summary>
     public static unsafe string? GetFinalPath(SafeFileHandle handle)
     {
-        Span<char> buffer = stackalloc char[1024];
-        uint length;
         var addedRef = false;
         try
         {
             // The raw handle, kept alive by the reference count while it's used
             handle.DangerousAddRef(ref addedRef);
-            fixed (char* chars = buffer)
+
+            // 1024 characters are plenty for AppData and the app's folder; a longer path (a deep redirected profile) gets
+            // the size Windows asks for, up to the 32767 characters a path can have
+            var buffer = new char[1024];
+            for (var attempt = 0; attempt < 2; attempt++)
             {
-                length = PInvoke.GetFinalPathNameByHandle(new HANDLE(handle.DangerousGetHandle()), chars, (uint)buffer.Length,
-                    GETFINALPATHNAMEBYHANDLE_FLAGS.FILE_NAME_NORMALIZED | GETFINALPATHNAMEBYHANDLE_FLAGS.VOLUME_NAME_DOS);
+                uint length;
+                fixed (char* chars = buffer)
+                {
+                    length = PInvoke.GetFinalPathNameByHandle(new HANDLE(handle.DangerousGetHandle()), chars, (uint)buffer.Length,
+                        GETFINALPATHNAMEBYHANDLE_FLAGS.FILE_NAME_NORMALIZED | GETFINALPATHNAMEBYHANDLE_FLAGS.VOLUME_NAME_DOS);
+                }
+
+                // 0 = failed; not smaller than the buffer = it was too small and length is the size needed (with the end)
+                if (length == 0 || length > MaxPathChars)
+                {
+                    return null;
+                }
+
+                if (length < buffer.Length)
+                {
+                    return StripLongPathPrefix(new string(buffer, 0, (int)length));
+                }
+
+                buffer = new char[length + 1];
             }
+
+            return null;
         }
         finally
         {
@@ -215,10 +349,9 @@ internal static partial class ElevatedWriteGuard
                 handle.DangerousRelease();
             }
         }
-
-        // 0 = failed, larger than the buffer = path too long (not ours: AppData and app paths are short)
-        return length == 0 || length >= buffer.Length ? null : StripLongPathPrefix(buffer[..(int)length].ToString());
     }
+
+    private const int MaxPathChars = 32768;
 
     /// <summary>
     /// Opens an existing folder by its full path, following links like any normal open (for the app's own folder,
@@ -387,6 +520,10 @@ internal static partial class ElevatedWriteGuard
         out SafeFileHandle fileHandle, uint desiredAccess, ObjectAttributes* objectAttributes, IoStatusBlock* ioStatusBlock,
         long* allocationSize, uint fileAttributes, uint shareAccess, uint createDisposition, uint createOptions,
         void* eaBuffer, uint eaLength);
+
+    [LibraryImport("ntdll.dll")]
+    private static unsafe partial int NtSetInformationFile(
+        SafeFileHandle fileHandle, IoStatusBlock* ioStatusBlock, void* fileInformation, uint length, int fileInformationClass);
 
     [LibraryImport("ntdll.dll")]
     private static partial uint RtlNtStatusToDosError(int status);

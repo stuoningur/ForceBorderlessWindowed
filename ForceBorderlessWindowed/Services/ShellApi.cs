@@ -81,6 +81,9 @@ internal interface IBackdrop : IDisposable
 {
     void Show(nint gameWindow, RECT monitor);
 
+    /// <summary>Puts the backdrop directly below the game again if another window slipped in between. Cheap otherwise.</summary>
+    void Reassert(nint gameWindow);
+
     void Hide();
 }
 

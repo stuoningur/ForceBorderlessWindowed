@@ -152,7 +152,7 @@ public class GamesCollaboratorsTests
     {
         public List<(string Exe, string Path)> Remembered { get; } = [];
 
-        public ImageSource? GetIcon(string executableName) => null;
+        public ImageSource? GetIcon(string executableName, string? executablePath = null) => null;
 
         public ImageSource? Remember(string executableName, string executablePath)
         {

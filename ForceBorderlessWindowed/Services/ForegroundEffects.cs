@@ -137,6 +137,8 @@ internal sealed class ForegroundEffects : IForegroundEffects
 
         if (_backdropShown is { } shown && shown.Game == game && Same(shown.Monitor, monitor))
         {
+            // Nothing to move, but another window may have slipped in between the game and its backdrop
+            _backdrop?.Reassert(game);
             return;
         }
 

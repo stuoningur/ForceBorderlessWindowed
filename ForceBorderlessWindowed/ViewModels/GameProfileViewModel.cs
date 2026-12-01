@@ -116,6 +116,32 @@ public partial class GameProfileViewModel : ObservableObject
     [ObservableProperty]
     public partial string? MatchConflictText { get; set; }
 
+    /// <summary>Every window of the running program, tidy of duplicates; not saved. See <see cref="HasSeveralWindows"/>.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSeveralWindows))]
+    public partial IReadOnlyList<WindowChoice> CurrentWindows { get; set; } = [];
+
+    /// <summary>The program has more than one window (a launcher and the game, two clients): "Use current…" offers a choice.</summary>
+    public bool HasSeveralWindows => CurrentWindows.Count > 1;
+
+    [RelayCommand]
+    private void UseWindowTitle(WindowChoice? window)
+    {
+        if (window is not null)
+        {
+            WindowTitleContains = window.Title;
+        }
+    }
+
+    [RelayCommand]
+    private void UseWindowClass(WindowChoice? window)
+    {
+        if (window is not null && window.Class.Length > 0)
+        {
+            WindowClassName = window.Class;
+        }
+    }
+
     [RelayCommand(CanExecute = nameof(CanUseCurrentTitle))]
     private void UseCurrentTitle() => WindowTitleContains = CurrentWindowTitle;
 
@@ -164,13 +190,14 @@ public partial class GameProfileViewModel : ObservableObject
     /// <summary>Runtime status for the list marker, not saved.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusText), nameof(ProblemText), nameof(HasProblem), nameof(CanRestartAsAdmin),
-        nameof(StatusSeverity), nameof(AccessibleName), nameof(ShowStatusBadge), nameof(NotRunningText), nameof(HeaderStatusText))]
+        nameof(StatusSeverity), nameof(AccessibleName), nameof(ShowStatusBadge), nameof(NotRunningText), nameof(HeaderStatusText),
+        nameof(CanRestoreWindow))]
     public partial bool IsRunning { get; set; }
 
     /// <summary>What the watcher did with the window; null = nothing to report (yet). Not saved.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusText), nameof(ProblemText), nameof(HasProblem), nameof(CanRestartAsAdmin),
-        nameof(StatusSeverity), nameof(AccessibleName), nameof(ShowStatusBadge))]
+        nameof(StatusSeverity), nameof(AccessibleName), nameof(ShowStatusBadge), nameof(CanRestoreWindow))]
     public partial GameWindowStatus? Status { get; set; }
 
     /// <summary>
@@ -231,6 +258,9 @@ public partial class GameProfileViewModel : ObservableObject
     };
 
     public bool HasProblem => ProblemText is not null;
+
+    /// <summary>The window is borderless now, so putting it back ("Restore window") means something.</summary>
+    public bool CanRestoreWindow => IsRunning && Status == GameWindowStatus.Borderless;
 
     /// <summary>Color and icon of the status bar and of the badge on the list icon.</summary>
     public InfoBarSeverity StatusSeverity => Status switch

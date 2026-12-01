@@ -21,6 +21,10 @@ public class AddGameTests
         return vm;
     }
 
+    // Without awaiting: the list's collection view belongs to the thread that made it, and a test continues on another one
+    private static GamesViewModel SyncGames(params GameProfile[] games) =>
+        new(games, new PlacementEditorViewModel(new PlacementSettings(), defaultEditor: null), new FakeDesktop(), new NoStatuses(), new NoIcons());
+
     private static RunningProgram Program(int id, string exe, string title) =>
         new(id, exe, title, @"C:\Games\" + exe, WindowHandle: id);
 
@@ -114,7 +118,7 @@ public class AddGameTests
     }
 
     [Fact]
-    public async Task Dialog_SearchMatchingOnlyAddedPrograms_SelectsOne_ButCannotAdd()
+    public async Task Dialog_SearchMatchingOnlyAddedPrograms_SelectsOne_AndAddsItWithAFilter()
     {
         var desktop = DesktopWith(Program(1, "game.exe", "Game"));
         var games = await GamesWith(desktop, new GameProfile { ExecutableName = "game.exe" });
@@ -123,7 +127,87 @@ public class AddGameTests
         dialog.SearchText = "game";
 
         Assert.NotNull(dialog.SelectedItem);
-        Assert.False(dialog.CanAdd);
+        Assert.True(dialog.CanAdd);
+        Assert.True(dialog.AddsWithFilter);
+    }
+
+    [Fact]
+    public async Task ProgramWithSeveralWindows_OffersEachOfThemForTheTitleAndClassChoice()
+    {
+        var desktop = DesktopWith(
+            new RunningProgram(1, "javaw.exe", "Launcher", @"C:\Games\javaw.exe", WindowHandle: 1, WindowClassName: "SunAwtFrame"),
+            new RunningProgram(2, "javaw.exe", "Minecraft", @"C:\Games\javaw.exe", WindowHandle: 2, WindowClassName: "GLFW30"));
+        var games = await GamesWith(desktop, new GameProfile { ExecutableName = "javaw.exe" });
+        var profile = games.Profiles.Single();
+
+        Assert.True(profile.HasSeveralWindows);
+        profile.UseWindowClassCommand.Execute(profile.CurrentWindows.Single(w => w.Title == "Minecraft"));
+
+        Assert.Equal("GLFW30", profile.WindowClassName);
+    }
+
+    [Fact]
+    public async Task Dialog_HideAlreadyAdded_LeavesOnlyProgramsThatAreNew()
+    {
+        var desktop = DesktopWith(Program(1, "game.exe", "Game"), Program(2, "new.exe", "New"));
+        var games = await GamesWith(desktop, new GameProfile { ExecutableName = "game.exe" });
+        using var dialog = new AddGameDialogViewModel(games);
+        Assert.Equal(2, dialog.Items.Count);
+
+        dialog.HideAlreadyAdded = true;
+
+        Assert.Equal(["new.exe"], dialog.Items.Select(i => i.Program.ExecutableName));
+    }
+
+    [Fact]
+    public void AddingAProgramThatAGameTakesAlready_MakesAnotherGame_ToldApartByItsWindowClass()
+    {
+        var games = SyncGames(new GameProfile { ExecutableName = "javaw.exe" });
+        var item = new RunningProgramItem(
+            new RunningProgram(1, "javaw.exe", "Minecraft", @"C:\Games\javaw.exe", WindowHandle: 1, WindowClassName: "GLFW30"),
+            "javaw", null, null);
+
+        games.AddRunningCommand.Execute(item);
+
+        Assert.Equal(2, games.Profiles.Count);
+        Assert.Equal("GLFW30", games.SelectedProfile!.WindowClassName);
+    }
+
+    [Fact]
+    public void Duplicate_CopiesTheSelectedGame_WithItsOwnId()
+    {
+        var games = SyncGames(new GameProfile { ExecutableName = "game.exe", DisplayName = "Game" });
+        var original = games.SelectedProfile!;
+
+        games.DuplicateCommand.Execute(null);
+
+        Assert.Equal(2, games.Profiles.Count);
+        Assert.NotEqual(original.Id, games.SelectedProfile!.Id);
+        Assert.Equal("game.exe", games.SelectedProfile.ExecutableName);
+    }
+
+    [Fact]
+    public void ToggleEnabled_TurnsTheSelectedGameOffAndOn_AndTheMenuTextFollows()
+    {
+        var games = SyncGames(new GameProfile { ExecutableName = "game.exe" });
+        Assert.Equal(ForceBorderlessWindowed.Resources.Strings.Games_Menu_TurnOff, games.ToggleEnabledText);
+
+        games.ToggleEnabledCommand.Execute(null);
+
+        Assert.False(games.SelectedProfile!.Enabled);
+        Assert.Equal(ForceBorderlessWindowed.Resources.Strings.Games_Menu_TurnOn, games.ToggleEnabledText);
+    }
+
+    [Fact]
+    public void ResetPlacement_GoesBackToTheDefault()
+    {
+        var own = new PlacementSettings { Mode = PlacementMode.Custom, Custom = new WindowPlacement(800, 600, 0) };
+        var games = SyncGames(new GameProfile { ExecutableName = "game.exe", Placement = own });
+        Assert.NotEqual(PlacementChoice.UseDefault, games.SelectedProfile!.Placement.Choice);
+
+        games.ResetPlacementCommand.Execute(null);
+
+        Assert.Equal(PlacementChoice.UseDefault, games.SelectedProfile.Placement.Choice);
     }
 
     [Fact]

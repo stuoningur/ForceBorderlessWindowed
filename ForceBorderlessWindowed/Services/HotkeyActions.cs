@@ -11,9 +11,24 @@ using Windows.Win32;
 
 namespace ForceBorderlessWindowed.Services;
 
+/// <summary>Why <see cref="IForegroundProgramFinder.Find"/> found no program.</summary>
+internal enum ForegroundLookup
+{
+    Found,
+    NoWindow,
+    OwnProcess,
+    WindowsApp,
+
+    /// <summary>The program's file can't be read: it usually runs as administrator, or is protected.</summary>
+    AccessDenied,
+}
+
 /// <summary>The foreground window and its program, as a global hotkey sees them.</summary>
 internal interface IForegroundProgramFinder
 {
+    /// <summary>What the last <see cref="Find"/> found; why it found nothing, otherwise.</summary>
+    ForegroundLookup LastLookup => ForegroundLookup.NoWindow;
+
     /// <summary>
     /// The foreground window (the one that owns a dialog or popup in front) and its program, or null for this app,
     /// Windows' own programs (Explorer, the desktop) and protected processes.
@@ -38,11 +53,15 @@ internal sealed class SystemHotkeySounds : IHotkeySounds
 
 internal sealed partial class ForegroundProgramFinder(ILogger<ForegroundProgramFinder> logger) : IForegroundProgramFinder
 {
+    public ForegroundLookup LastLookup { get; private set; }
+
     public (nint Window, RunningProgram Program)? Find()
     {
+        LastLookup = ForegroundLookup.Found;
         var foreground = PInvoke.GetForegroundWindow();
         if (foreground.IsNull)
         {
+            LastLookup = ForegroundLookup.NoWindow;
             return null;
         }
 
@@ -53,6 +72,7 @@ internal sealed partial class ForegroundProgramFinder(ILogger<ForegroundProgramF
         if (processId == 0 || processId == Environment.ProcessId)
         {
             LogNoForegroundProgram("this app or no process");
+            LastLookup = processId == 0 ? ForegroundLookup.NoWindow : ForegroundLookup.OwnProcess;
             return null;
         }
 
@@ -60,12 +80,14 @@ internal sealed partial class ForegroundProgramFinder(ILogger<ForegroundProgramF
         if (path is null)
         {
             LogNoForegroundProgram("exe path not readable");
+            LastLookup = ForegroundLookup.AccessDenied;
             return null;
         }
 
         if (path.StartsWith(WindowQueries.WindowsFolder, StringComparison.OrdinalIgnoreCase))
         {
             LogNoForegroundProgram("a Windows program");
+            LastLookup = ForegroundLookup.WindowsApp;
             return null;
         }
 
@@ -100,7 +122,7 @@ internal sealed partial class HotkeyActions(
         {
             case HotkeyAction.TogglePause:
                 // Same as the tray toggle: tray checkmark, tooltip and settings window follow through SettingsChanged
-                if (TrySave(settings.Current with { IsPaused = !settings.Current.IsPaused }))
+                if (TryUpdate(current => current with { IsPaused = !current.IsPaused }))
                 {
                     PlaySuccess();   // like every other hotkey that worked: the sound says it, the overlay may be off
                     overlay.Show(settings.Current.IsPaused ? Strings.Overlay_Paused : Strings.Overlay_Resumed,
@@ -256,14 +278,15 @@ internal sealed partial class HotkeyActions(
         {
             LogAlreadyAdded(program.ExecutableName);
             PlaySuccess();
-            overlay.Show(Format(Formats.Overlay_AlreadyAdded, existing.DisplayName ?? existing.ExecutableName), OverlayKind.Info);
+            overlay.Show(Format(existing.Enabled ? Formats.Overlay_AlreadyAdded : Formats.Overlay_AlreadyAddedOff,
+                existing.DisplayName ?? existing.ExecutableName), OverlayKind.Info);
             return;
         }
 
         var profile = GameProfile.FromRunningProgram(program, GameNames.GetFriendlyName(program.ExecutablePath));
 
         icons.Remember(program.ExecutableName, program.ExecutablePath);
-        if (!TrySave(current with { Games = [.. current.Games, profile] }))
+        if (!TryUpdate(latest => latest with { Games = [.. latest.Games, profile] }))
         {
             return;
         }
@@ -279,7 +302,15 @@ internal sealed partial class HotkeyActions(
     private void NoProgram()
     {
         PlayFailure();
-        overlay.Show(Strings.Overlay_NoProgram, OverlayKind.Warning);
+        var message = foreground.LastLookup switch
+        {
+            ForegroundLookup.AccessDenied => Environment.IsPrivilegedProcess
+                ? Strings.Overlay_NoProgramAccessDeniedElevated
+                : Strings.Overlay_NoProgramAccessDenied,
+            ForegroundLookup.OwnProcess => Strings.Overlay_NoProgramOwn,
+            _ => Strings.Overlay_NoProgram,
+        };
+        overlay.Show(message, OverlayKind.Warning);
     }
 
     /// <summary>The sound and the message that say whether a command worked: a warning gets the failure sound.</summary>
@@ -302,11 +333,11 @@ internal sealed partial class HotkeyActions(
     /// administrator) is told with the failure sound and a message over the game like every other hotkey problem,
     /// not with the error dialog, which would take the focus from the game. Logged with the details.
     /// </summary>
-    private bool TrySave(AppSettings newSettings)
+    private bool TryUpdate(Func<AppSettings, AppSettings> change)
     {
         try
         {
-            settings.Save(newSettings);
+            settings.Update(change);
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

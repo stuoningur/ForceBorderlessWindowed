@@ -63,7 +63,7 @@ public class PlacementHelpersTests
     {
         var errors = PlacementFit.Errors(1280, 720, 100, usesOffset: true, true, true, true, FullHd);
 
-        Assert.Equal((null, null, null), errors);
+        Assert.Equal((null, null, null, null), errors);
         Assert.False(PlacementFit.DoesNotFit(1280, 720, 100, usesOffset: true, FullHd));
     }
 
@@ -95,7 +95,7 @@ public class PlacementHelpersTests
         // The width text isn't a number: its number is stale, so it must not be reported as too large as well
         var errors = PlacementFit.Errors(5000, 5000, 0, usesOffset: true, widthIsNumber: false, heightIsNumber: false, offsetIsNumber: true, FullHd);
 
-        Assert.Equal((null, null, null), errors);
+        Assert.Equal((null, null, null, null), errors);
     }
 
     // ---- PlacementSummary ----

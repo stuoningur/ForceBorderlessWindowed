@@ -15,6 +15,126 @@ public class PlacementEditorViewModelTests
     }
 
     [Fact]
+    public void VerticalOffset_IsSavedAndLoadedWithTheCustomValues()
+    {
+        var editor = EditorFor(new WindowPlacement(1280, 720, 0, 40));
+        editor.Vertical = VerticalAnchor.Offset;
+
+        var settings = editor.ToSettings()!;
+
+        Assert.Equal(new WindowPlacement(1280, 720, 0, 40), settings.Custom);
+        Assert.Equal(VerticalAnchor.Offset, settings.Vertical);
+        Assert.Equal("40", editor.OffsetYText);
+    }
+
+    [Fact]
+    public void VerticalOffset_TooFarDownForTheHeight_IsAnError()
+    {
+        var editor = EditorFor(new WindowPlacement(1280, 720, 0, 0));
+        editor.Vertical = VerticalAnchor.Offset;
+
+        editor.OffsetYText = "500";
+
+        Assert.NotNull(editor.OffsetYError);
+        Assert.False(editor.IsValid);
+        Assert.Equal(SettingsField.OffsetY, editor.FirstInvalidField);
+    }
+
+    [Fact]
+    public void VerticalOffset_IsNotCounted_WhileAnotherModeIsChosen()
+    {
+        var editor = EditorFor(new WindowPlacement(1280, 720, 0, 0));
+        editor.Vertical = VerticalAnchor.Offset;
+        editor.OffsetYText = "500";
+
+        editor.IsAutomatic = true;
+
+        Assert.Null(editor.OffsetYError);
+        Assert.True(editor.IsValid);
+        Assert.Equal(VerticalAnchor.Center, editor.EffectiveVertical);
+    }
+
+    [Fact]
+    public void UseWorkArea_ChecksAndSavesAgainstTheAreaWithoutTheTaskbar()
+    {
+        var editor = EditorFor(new WindowPlacement(1920, 1080, 0));
+        editor.SetDisplays([new DisplayInfo("a", "A", 1, FullHd, IsPrimary: true, WorkArea: new MonitorBounds(0, 0, 1920, 1040))], FullHd);
+        Assert.True(editor.IsValid);
+
+        editor.UseWorkArea = true;
+        editor.HeightText = "1060";
+
+        Assert.NotNull(editor.HeightError);   // taller than the 1040 px that are left
+        Assert.True(editor.UseWorkArea);
+        Assert.True(editor.ToSettings()!.UseWorkArea);
+    }
+
+    [Fact]
+    public void LockAspect_MakesTheOtherSideFollow()
+    {
+        var editor = EditorFor(new WindowPlacement(1600, 900, 0));
+        editor.LockAspect = true;
+
+        editor.WidthText = "800";
+        Assert.Equal(450, editor.Height);
+
+        editor.HeightText = "270";
+        Assert.Equal(480, editor.Width);
+    }
+
+    [Fact]
+    public void WithoutLockAspect_TheSidesAreIndependent()
+    {
+        var editor = EditorFor(new WindowPlacement(1600, 900, 0));
+
+        editor.WidthText = "800";
+
+        Assert.Equal(900, editor.Height);
+    }
+
+    [Theory]
+    [InlineData(0.1, 0.1, HorizontalAnchor.Left, VerticalAnchor.Top)]
+    [InlineData(0.5, 0.5, HorizontalAnchor.Center, VerticalAnchor.Center)]
+    [InlineData(0.9, 0.95, HorizontalAnchor.Right, VerticalAnchor.Bottom)]
+    public void ClickOnThePreview_PicksTheSideOrTheMiddle(double x, double y, HorizontalAnchor horizontal, VerticalAnchor vertical)
+    {
+        var editor = EditorFor(new WindowPlacement(1280, 720, 0));
+
+        editor.SetAnchorFromPreview(x, y);
+
+        Assert.Equal((horizontal, vertical), (editor.Horizontal, editor.Vertical));
+    }
+
+    [Fact]
+    public void ClickOnThePreview_DoesNothing_WhileTheDefaultIsInUse()
+    {
+        var defaultEditor = new PlacementEditorViewModel(new PlacementSettings(), defaultEditor: null);
+        var editor = new PlacementEditorViewModel(null, defaultEditor);
+
+        editor.SetAnchorFromPreview(0.1, 0.1);
+
+        Assert.True(editor.IsUseDefault);
+        Assert.Equal(VerticalAnchor.Center, editor.Vertical);
+    }
+
+    [Fact]
+    public void IdentifyDisplays_NeedsSeveralDisplays_AndSendsTheirNumbers()
+    {
+        var screen = new Fakes.NoScreenPreview();
+        var editor = new PlacementEditorViewModel(new PlacementSettings(), defaultEditor: null) { ScreenPreview = screen };
+        editor.SetDisplays([new DisplayInfo("a", "A", 1, FullHd, IsPrimary: true)], FullHd);
+        Assert.False(editor.CanIdentify);
+
+        editor.SetDisplays(
+            [new DisplayInfo("a", "A", 1, FullHd, IsPrimary: true), new DisplayInfo("b", "B", 2, new MonitorBounds(1920, 0, 1920, 1080), IsPrimary: false)],
+            FullHd);
+        editor.IdentifyDisplaysCommand.Execute(null);
+
+        Assert.True(editor.CanIdentify);
+        Assert.Equal(["1", "2"], screen.Identified.Select(d => d.Label));
+    }
+
+    [Fact]
     public void SavedValues_TooLargeForTheDisplay_AreAWarning_NotAnError()
     {
         var editor = EditorFor(new WindowPlacement(2560, 1440, 0));
@@ -94,7 +214,7 @@ public class PlacementEditorViewModelTests
     }
 
     [Theory]
-    [InlineData(PlacementPreset.FillDisplay, PlacementMode.Custom, 1920, 1080, HorizontalAnchor.Center)]
+    [InlineData(PlacementPreset.FillDisplay, PlacementMode.Automatic, 0, 0, HorizontalAnchor.Center)]
     [InlineData(PlacementPreset.LeftHalf, PlacementMode.Custom, 960, 1080, HorizontalAnchor.Left)]
     [InlineData(PlacementPreset.RightHalf, PlacementMode.Custom, 960, 1080, HorizontalAnchor.Right)]
     [InlineData(PlacementPreset.Centered16x9, PlacementMode.Automatic, 0, 0, HorizontalAnchor.Center)]
@@ -121,7 +241,8 @@ public class PlacementEditorViewModelTests
         }
         else
         {
-            Assert.Equal((AspectRatio.Widescreen16x9, false), (settings.AspectRatio, settings.KeepAspectRatio));
+            var expected = preset == PlacementPreset.FillDisplay ? AspectRatio.FillDisplay : AspectRatio.Widescreen16x9;
+            Assert.Equal((expected, false), (settings.AspectRatio, settings.KeepAspectRatio));
         }
 
         Assert.True(editor.IsValid);

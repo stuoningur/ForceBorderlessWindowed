@@ -20,14 +20,32 @@ public sealed record RunningProgramItem(RunningProgram Program, string? UsedBy, 
 {
     public bool IsAlreadyAdded => UsedBy is not null;
 
-    /// <summary>Second line: the exe name, and the display if there are several.</summary>
-    public string Details => DisplayLabel is null ? Program.ExecutableName : $"{Program.ExecutableName} · {DisplayLabel}";
+    /// <summary>Second line: the exe name, its window class (tells two windows of one exe apart), the display if there are several.</summary>
+    public string Details => string.Join(" · ", new[] { Program.ExecutableName, Program.WindowClassName, DisplayLabel }
+        .Where(part => !string.IsNullOrWhiteSpace(part)));
 
     /// <summary>"Already added: Elden Ring", or null.</summary>
     public string? UsedByText => UsedBy is null ? null : string.Format(CultureInfo.CurrentCulture, Formats.Games_Add_UsedBy, UsedBy);
 
     /// <summary>What a screen reader says for the entry: everything the row shows.</summary>
     public string AccessibleName => string.Join(", ", new[] { Program.WindowTitle, Details, UsedByText }.Where(s => s is not null));
+}
+
+/// <summary>Which games the list shows, next to the search text.</summary>
+public enum GameListFilter
+{
+    All,
+    Running,
+    Enabled,
+
+    /// <summary>The window status needs a look (a warning or an error), or the exe name can't be saved.</summary>
+    Problems,
+}
+
+/// <summary>An entry in the list filter ComboBox. ToString is what screen readers announce.</summary>
+public sealed record GameListFilterOption(GameListFilter Filter, string DisplayName)
+{
+    public override string ToString() => DisplayName;
 }
 
 /// <summary>The "Games" tab: list of game profiles plus the selected one in the detail view.</summary>
@@ -42,6 +60,7 @@ public partial class GamesViewModel : ObservableObject
     private readonly Func<GameProfile, RunningGameWindow?>? _runningGame;
     private readonly RunningProgramsReader _reader;
     private IReadOnlyList<RunningProgram> _runningPrograms = [];
+    private IReadOnlyList<RunningProgram> _gameWindows = [];
     private IReadOnlyDictionary<Guid, GameWindowStatus> _statuses = new Dictionary<Guid, GameWindowStatus>();
 
     /// <param name="defaultPlacement">The editor of the global default, shown under each game's "Use default".</param>
@@ -63,6 +82,10 @@ public partial class GamesViewModel : ObservableObject
         _defaultPlacement = defaultPlacement;
         RunningPrograms = [];
 
+        _filterOption = FilterOptions[0];
+        _view = System.Windows.Data.CollectionViewSource.GetDefaultView(Profiles);
+        _view.Filter = item => item is GameProfileViewModel profile && PassesFilter(profile);
+
         foreach (var profile in profiles)
         {
             AddProfile(new GameProfileViewModel(profile, defaultPlacement));
@@ -72,6 +95,7 @@ public partial class GamesViewModel : ObservableObject
         Profiles.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(IsEmpty));
+            OnPropertyChanged(nameof(NoMatches));
             RemoveAllCommand.NotifyCanExecuteChanged();
             OnChanged();
         };
@@ -83,9 +107,95 @@ public partial class GamesViewModel : ObservableObject
 
     public ObservableCollection<GameProfileViewModel> Profiles { get; } = [];
 
+    // ---- search and filter: the list's own view hides games, the games themselves stay (and are saved) ----
+
+    private readonly System.ComponentModel.ICollectionView _view;
+    private GameListFilterOption _filterOption;
+
+    public IReadOnlyList<GameListFilterOption> FilterOptions { get; } =
+    [
+        new(GameListFilter.All, Strings.Games_Filter_All),
+        new(GameListFilter.Running, Strings.Games_Filter_Running),
+        new(GameListFilter.Enabled, Strings.Games_Filter_Enabled),
+        new(GameListFilter.Problems, Strings.Games_Filter_Problems),
+    ];
+
+    public GameListFilterOption SelectedFilter
+    {
+        get => _filterOption;
+        set
+        {
+            if (SetProperty(ref _filterOption, value))
+            {
+                RefreshFilter();
+            }
+        }
+    }
+
+    /// <summary>Matched against the name and the exe name, case-insensitive; empty = every game.</summary>
+    [ObservableProperty]
+    public partial string FilterText { get; set; } = "";
+
+    partial void OnFilterTextChanged(string value) => RefreshFilter();
+
+    /// <summary>Search or filter is set: the list may hide games, which the list says.</summary>
+    public bool IsFiltering => FilterText.Trim().Length > 0 || _filterOption.Filter != GameListFilter.All;
+
+    /// <summary>Games exist, but none passes the search and filter: shown instead of a list that looks empty.</summary>
+    public bool NoMatches => Profiles.Count > 0 && IsFiltering && !_view.Cast<object>().Any();
+
+    /// <summary>
+    /// The selected game always stays in the list: it is being edited, and a game that vanishes under the cursor
+    /// (renamed, turned off) would take the details with it.
+    /// </summary>
+    private bool PassesFilter(GameProfileViewModel profile)
+    {
+        if (profile == SelectedProfile || !IsFiltering)
+        {
+            return true;
+        }
+
+        var text = FilterText.Trim();
+        if (text.Length > 0
+            && !profile.Title.Contains(text, StringComparison.CurrentCultureIgnoreCase)
+            && !profile.ExecutableName.Contains(text, StringComparison.CurrentCultureIgnoreCase))
+        {
+            return false;
+        }
+
+        return _filterOption.Filter switch
+        {
+            GameListFilter.Running => profile.IsRunning,
+            GameListFilter.Enabled => profile.Enabled,
+            GameListFilter.Problems => profile.HasProblem || profile.ExecutableError is not null,
+            _ => true,
+        };
+    }
+
+    private void RefreshFilter()
+    {
+        _view.Refresh();
+        OnPropertyChanged(nameof(IsFiltering));
+        OnPropertyChanged(nameof(NoMatches));
+    }
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RemoveCommand))]
     public partial GameProfileViewModel? SelectedProfile { get; set; }
+
+    partial void OnSelectedProfileChanged(GameProfileViewModel? value)
+    {
+        OnPropertyChanged(nameof(ToggleEnabledText));
+        ToggleEnabledCommand.NotifyCanExecuteChanged();
+        DuplicateCommand.NotifyCanExecuteChanged();
+        ResetPlacementCommand.NotifyCanExecuteChanged();
+
+        // The one that was selected may not pass the filter (anymore): it only stayed because it was selected
+        if (IsFiltering)
+        {
+            RefreshFilter();
+        }
+    }
 
     /// <summary>No games yet: the details area shows the "add your first game" page instead.</summary>
     public bool IsEmpty => Profiles.Count == 0;
@@ -217,10 +327,11 @@ public partial class GamesViewModel : ObservableObject
 
         var displays = _displays;
         var snapshot = await Task.Run(() => _reader.Read(configured, monitorCandidates, savedPaths, displays));
-        var (programs, icons, gameMonitors, programMonitors) = snapshot;
+        var (programs, icons, gameMonitors, programMonitors, gameWindows) = snapshot;
 
         // Back on the UI thread
         _runningPrograms = programs;
+        _gameWindows = gameWindows;
 
         // Refreshed together with the running markers (every 3 s while the window is open)
         _statuses = _statusProvider.GetStatuses();
@@ -228,7 +339,7 @@ public partial class GamesViewModel : ObservableObject
         foreach (var profile in Profiles)
         {
             UpdateIsRunning(profile);
-            profile.Icon ??= _icons.GetIcon(profile.ExecutableName);
+            profile.Icon ??= _icons.GetIcon(profile.ExecutableName, profile.ExecutablePath);
             profile.Placement.GameMonitor = profile.IsRunning && gameMonitors.TryGetValue(profile.Id, out var monitor) ? monitor : null;
         }
 
@@ -263,19 +374,72 @@ public partial class GamesViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanAddRunning))]
     private void AddRunning(RunningProgramItem? item)
     {
-        if (item is null || IsConfigured(item.Program))
+        if (item is null)
         {
             return;
         }
 
         var friendlyName = GameNames.GetFriendlyName(item.Program.ExecutablePath);
-        var profile = new GameProfileViewModel(GameProfile.FromRunningProgram(item.Program, friendlyName), _defaultPlacement);
+        var model = GameProfile.FromRunningProgram(item.Program, friendlyName);
+
+        // A program that a game in the list takes already (a launcher, an emulator, java): another game for this window,
+        // told apart by its window class, or else its title. Otherwise it would only be a duplicate of the first one.
+        if (IsConfigured(item.Program))
+        {
+            model = !string.IsNullOrWhiteSpace(item.Program.WindowClassName)
+                ? model with { WindowClassName = item.Program.WindowClassName }
+                : model with { WindowTitleContains = item.Program.WindowTitle };
+        }
+
+        var profile = new GameProfileViewModel(model, _defaultPlacement);
         _icons.Remember(item.Program.ExecutableName, item.Program.ExecutablePath);
         AddProfile(profile);
         SelectedProfile = profile;
     }
 
-    private static bool CanAddRunning(RunningProgramItem? item) => item is { IsAlreadyAdded: false };
+    private static bool CanAddRunning(RunningProgramItem? item) => item is not null;
+
+    // ---- the list's context menu: acts on the selected game (a right click selects it first) ----
+
+    /// <summary>"Turn off" or "Turn on", for the selected game.</summary>
+    public string ToggleEnabledText => SelectedProfile is { Enabled: false } ? Strings.Games_Menu_TurnOn : Strings.Games_Menu_TurnOff;
+
+    [RelayCommand(CanExecute = nameof(CanRemove))]
+    private void ToggleEnabled()
+    {
+        if (SelectedProfile is { } profile)
+        {
+            profile.Enabled = !profile.Enabled;
+            OnPropertyChanged(nameof(ToggleEnabledText));
+        }
+    }
+
+    /// <summary>A copy with its own id, right below the original: for the same program with another window class or title.</summary>
+    [RelayCommand(CanExecute = nameof(CanRemove))]
+    private void Duplicate()
+    {
+        if (SelectedProfile is not { } profile)
+        {
+            return;
+        }
+
+        var copy = new GameProfileViewModel(profile.ToProfile() with { Id = Guid.NewGuid() }, _defaultPlacement);
+        copy.Icon = profile.Icon;
+        AddProfile(copy);
+        SelectedProfile = copy;
+    }
+
+    /// <summary>The game's own placement goes, "Use default" applies again (applied with Save, like any edit).</summary>
+    [RelayCommand(CanExecute = nameof(CanResetPlacement))]
+    private void ResetPlacement()
+    {
+        if (SelectedProfile is { } profile)
+        {
+            profile.Placement.Choice = PlacementChoice.UseDefault;
+        }
+    }
+
+    private bool CanResetPlacement() => SelectedProfile is { Placement.CanUseDefault: true };
 
     [RelayCommand]
     private void AddManually()
@@ -394,13 +558,29 @@ public partial class GamesViewModel : ObservableObject
 
         // The running-programs list only has windows with a title; the watcher also handles untitled ones,
         // and any status from it means it found the game's window
+        var wasRunning = profile.IsRunning;
+        var oldProblem = profile.HasProblem;
         profile.IsRunning = hasStatus || _runningPrograms.Any(profile.Matches);
         profile.Placement.IsGameRunning = profile.IsRunning;
+        if (IsFiltering && (wasRunning != profile.IsRunning || oldProblem != profile.HasProblem))
+        {
+            RefreshFilter();   // the game may belong to another filter now
+        }
 
         // The suggestion for the title and class filters: the program's window, even if the filters typed so far exclude it
         var suggestion = _runningPrograms.FirstOrDefault(profile.MatchesIgnoringWindowFilters);
         profile.CurrentWindowTitle = suggestion?.WindowTitle;
         profile.CurrentWindowClass = suggestion?.WindowClassName;
+
+        // Every window of the program, when it has several: the user picks which one the filter is taken from
+        var windows = _gameWindows.Where(profile.MatchesIgnoringWindowFilters)
+            .Select(w => new WindowChoice(w.WindowTitle, w.WindowClassName ?? ""))
+            .Distinct()
+            .ToList();
+        if (!windows.SequenceEqual(profile.CurrentWindows))
+        {
+            profile.CurrentWindows = windows;
+        }
     }
 
     private bool _isDetectionPaused;
@@ -431,7 +611,7 @@ public partial class GamesViewModel : ObservableObject
         }
 
         UpdateIsRunning(profile);
-        profile.Icon = _icons.GetIcon(profile.ExecutableName);
+        profile.Icon = _icons.GetIcon(profile.ExecutableName, profile.ExecutablePath);
         profile.PropertyChanged += OnProfileChanged;
         profile.Placement.PropertyChanged += OnProfileChanged;
 
@@ -493,13 +673,18 @@ public partial class GamesViewModel : ObservableObject
         {
             _quietUntilSave.Remove(profile);   // typed into it: from now on an empty field is an error
             UpdateIsRunning(profile);
-            profile.Icon = _icons.GetIcon(profile.ExecutableName);
+            profile.Icon = _icons.GetIcon(profile.ExecutableName, profile.ExecutablePath);
         }
 
         // "Browse…" to another exe with the same file name: only the path changes, and with it the icon
         if (e.PropertyName == nameof(GameProfileViewModel.ExecutablePath) && sender is GameProfileViewModel browsed)
         {
-            browsed.Icon = _icons.GetIcon(browsed.ExecutableName);
+            browsed.Icon = _icons.GetIcon(browsed.ExecutableName, browsed.ExecutablePath);
+        }
+
+        if (IsFiltering && sender is GameProfileViewModel && e.PropertyName is nameof(GameProfileViewModel.Enabled))
+        {
+            RefreshFilter();
         }
 
         // Only what decides which game wins a window, or what an exe name check says: not the placement's numbers, nor

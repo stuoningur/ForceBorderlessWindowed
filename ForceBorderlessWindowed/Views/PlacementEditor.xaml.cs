@@ -10,6 +10,22 @@ public partial class PlacementEditor : UserControl
     public PlacementEditor()
     {
         InitializeComponent();
+        Preview.DisplayClicked += (_, point) =>
+        {
+            if (DataContext is ViewModels.PlacementEditorViewModel editor)
+            {
+                editor.SetAnchorFromPreview(point.X, point.Y);
+            }
+        };
+    }
+
+    /// <summary>"Use default" shows the default placement: this goes to where it is edited (General tab).</summary>
+    private void OnEditDefaultClick(object sender, RoutedEventArgs e)
+    {
+        if (Window.GetWindow(this) is SettingsWindow window)
+        {
+            window.ShowDefaultPlacement();
+        }
     }
 
     /// <summary>The presets button opens its menu below itself on a click, like the Add button of the Games tab.</summary>

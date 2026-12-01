@@ -260,7 +260,9 @@ internal static class ElevatedAutostart
             task = QueryTask(LegacyTaskName);
         }
 
-        return string.Equals(task?.Command?.Trim().Trim('"'), InstalledExePath, StringComparison.OrdinalIgnoreCase);
+        // A task switched off in Task Scheduler is still there, but doesn't start anything at sign-in
+        return task?.Enabled != false
+            && string.Equals(task?.Command?.Trim().Trim('"'), InstalledExePath, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -534,8 +536,15 @@ internal static class ElevatedAutostart
         || ListTasks() is { } list && !list.Contains($"\"\\{taskName}\"", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>True if any user still has one of our tasks. When unsure (query failed): true, so nothing is deleted.</summary>
-    private static bool AnyTaskLeft() =>
-        ListTasks() is not { } list || list.Contains($"\"\\{TaskNamePrefix}", StringComparison.OrdinalIgnoreCase);
+    private static bool AnyTaskLeft() => ListTasks() is not { } list || ListContainsTaskStartingWith(list, TaskNamePrefix);
+
+    /// <summary>
+    /// The first column of the CSV list is the task name ("\name"). Only that column is compared, and only the start
+    /// of the name: "ForceBorderlessWindowed" and "ForceBorderlessWindowed-S-1-5-..." are ours, another task that merely
+    /// has the text somewhere in its name or in another column is not.
+    /// </summary>
+    internal static bool ListContainsTaskStartingWith(string csvList, string prefix) =>
+        csvList.Split('\n').Any(line => line.TrimStart().StartsWith($"\"\\{prefix}", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>All tasks in the root folder as CSV ("\name" quoted in the first column), or null if schtasks failed.</summary>
     private static string? ListTasks() => RunSchtasksForOutput("/Query /FO CSV /NH");
@@ -544,8 +553,8 @@ internal static class ElevatedAutostart
     private static bool IsLegacyTaskOf(string userSid) =>
         QueryTask(LegacyTaskName)?.UserId is { } owner && string.Equals(ToSid(owner), userSid, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The task's command and user, or null if it doesn't exist (or can't be read).</summary>
-    private static (string? Command, string? UserId)? QueryTask(string taskName)
+    /// <summary>The task's command, user and whether it is switched on, or null if it doesn't exist (or can't be read).</summary>
+    private static (string? Command, string? UserId, bool? Enabled)? QueryTask(string taskName)
     {
         try
         {
@@ -557,7 +566,9 @@ internal static class ElevatedAutostart
 
             var elements = XDocument.Parse(xml).Descendants().ToList();
             string? Value(string name) => elements.FirstOrDefault(e => e.Name.LocalName == name)?.Value;
-            return (Value("Command"), Value("UserId"));
+            // The task's own switch is Settings/Enabled; the trigger has an Enabled of its own
+            var enabled = elements.FirstOrDefault(e => e.Name.LocalName == "Enabled" && e.Parent?.Name.LocalName == "Settings")?.Value;
+            return (Value("Command"), Value("UserId"), bool.TryParse(enabled, out var on) ? on : null);
         }
         catch (System.Xml.XmlException)
         {
@@ -626,6 +637,9 @@ internal static class ElevatedAutostart
             """;
     }
 
+    /// <summary>What the last failed schtasks call said on stderr; empty if it said nothing. For the log.</summary>
+    internal static volatile string? LastSchtasksError;
+
     private static bool RunSchtasks(string arguments) => RunSchtasksForOutput(arguments) is not null;
 
     private static Encoding OemEncoding()
@@ -649,8 +663,10 @@ internal static class ElevatedAutostart
         {
             UseShellExecute = false,
             CreateNoWindow = true,
-            // Only stdout: a redirected stream that is never read could fill up and block schtasks
+            // Both read in the background below: a redirected stream that is never read could fill up and block schtasks
             RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardErrorEncoding = OemEncoding(),
             // schtasks writes in the console's OEM code page, not UTF-8: a user name with an umlaut would otherwise
             // come back garbled, and the task list would not match the name searched for
             StandardOutputEncoding = OemEncoding(),
@@ -662,6 +678,7 @@ internal static class ElevatedAutostart
 
             // Read in the background: reading to the end would wait for schtasks without a time limit
             var output = process.StandardOutput.ReadToEndAsync();
+            var errors = process.StandardError.ReadToEndAsync();
             if (!process.WaitForExit(SchtasksTimeout))
             {
                 try
@@ -676,7 +693,15 @@ internal static class ElevatedAutostart
                 return null;
             }
 
-            return process.ExitCode == 0 ? output.GetAwaiter().GetResult() : null;
+            if (process.ExitCode == 0)
+            {
+                return output.GetAwaiter().GetResult();
+            }
+
+            // What schtasks said, for the log: "Access is denied", "The system cannot find the file specified"...
+            var text = errors.GetAwaiter().GetResult().Trim();
+            LastSchtasksError = text.Length > 300 ? text[..300] : text;
+            return null;
         }
         catch (System.ComponentModel.Win32Exception)
         {

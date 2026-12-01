@@ -15,6 +15,7 @@ public enum SettingsField
     Width,
     Height,
     OffsetX,
+    OffsetY,
     Hotkey,
 }
 

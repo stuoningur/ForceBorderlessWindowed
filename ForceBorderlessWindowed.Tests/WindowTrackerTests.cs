@@ -186,6 +186,48 @@ public class WindowTrackerTests
     }
 
     [Fact]
+    public void GameResizingItselfToTheMonitor_EndsTheFight_AndIsLeftAlone()
+    {
+        var window = _desktop.AddWindow(1, 100, GameExe);
+
+        // No restyle, only a resize to the whole monitor after every change of ours
+        for (var i = 0; i <= WindowTracker.MaxApplies; i++)
+        {
+            Check();
+            window.FillsMonitor = true;
+            window.Rect = (0, 0, 3440, 1440);   // the whole (default) monitor
+            _time.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        Assert.Equal(GameWindowStatus.FightPaused, StatusOf(GameExe));
+
+        Check();   // after the pause the first check sees what the game made of its window
+        _time.Advance(WindowTracker.FightPause);
+        Check();
+
+        Assert.Equal(WindowTracker.MaxApplies + 1, _desktop.MakeBorderlessCalls);   // never touched again
+        Assert.NotEqual(GameWindowStatus.Borderless, StatusOf(GameExe));
+    }
+
+    [Fact]
+    public void GameThatOnlyUndoesTheChange_IsStillTriedAgainAfterTheFightPause()
+    {
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        for (var i = 0; i <= WindowTracker.MaxApplies; i++)
+        {
+            Check();
+            window.HasFrame = true;
+            _time.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        Check();
+        _time.Advance(WindowTracker.FightPause);
+        Check();
+
+        Assert.Equal(WindowTracker.MaxApplies + 2, _desktop.MakeBorderlessCalls);
+    }
+
+    [Fact]
     public void SlowResets_DoNotHitTheFightLimit()
     {
         var window = _desktop.AddWindow(1, 100, GameExe);
@@ -791,6 +833,35 @@ public class WindowTrackerTests
     }
 
     [Fact]
+    public void ReleaseGame_PutsTheWindowsOfThatGameBack_AndReapplyGameMakesThemBorderlessAgain()
+    {
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        Check();
+        var gameId = _settings.Games[0].Id;
+
+        var result = _tracker.ReleaseGame(gameId, _settings);
+        Check();
+        Check();
+
+        Assert.Equal(ReleaseResult.Released, result);
+        Assert.True(window.HasFrame);   // and it stays so across checks
+
+        _tracker.ReapplyGame(gameId);
+        Check();
+
+        Assert.False(window.HasFrame);
+        Assert.Equal(GameWindowStatus.Borderless, StatusOf(GameExe));
+    }
+
+    [Fact]
+    public void ReleaseGame_ForAGameWithoutChangedWindow_SaysSo()
+    {
+        Check();
+
+        Assert.Equal(ReleaseResult.NotAGame, _tracker.ReleaseGame(_settings.Games[0].Id, _settings));
+    }
+
+    [Fact]
     public void Release_PressedAgain_MakesTheWindowBorderlessAgain()
     {
         var window = _desktop.AddWindow(1, 100, GameExe);
@@ -901,6 +972,45 @@ public class WindowTrackerTests
         Check();
 
         Assert.Equal(new MoveDisplayOutcome(MoveDisplayResult.Moved, 1), second);
+        Assert.True(IsInside(window.Rect, _desktop.Displays[0].Bounds), $"{window.Rect}");
+    }
+
+    [Fact]
+    public void MoveToNextDisplay_GoesLeftToRight_NotByDisplayNumber()
+    {
+        // Display 1 is the one at the right, display 2 sits at its left
+        var left = new MonitorBounds(-1920, 0, 1920, 1080);
+        _desktop.Displays.Add(new DisplayInfo("monitor-2", "Monitor 2", 2, left, IsPrimary: false));
+        _tracker.RefreshDisplays();
+        _desktop.AddWindow(1, 100, GameExe);
+        _desktop.WindowMonitors[1] = left;
+        Check();
+
+        var outcome = _tracker.MoveToNextDisplay(1, _settings);
+
+        Assert.Equal(new MoveDisplayOutcome(MoveDisplayResult.Moved, 1), outcome);
+    }
+
+    [Fact]
+    public void MoveToNextDisplay_WhenThatDisplayIsUnplugged_GoesBackToTheConfiguredDisplay()
+    {
+        _desktop.Displays.Add(new DisplayInfo("monitor-2", "Monitor 2", 2, SecondMonitor, IsPrimary: false));
+        _tracker.RefreshDisplays();
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        Check();
+        _tracker.MoveToNextDisplay(1, _settings);
+        Check();
+        Assert.True(IsInside(window.Rect, SecondMonitor));
+
+        _desktop.Displays.RemoveAt(1);
+        _desktop.WindowMonitors[1] = _desktop.Displays[0].Bounds;
+        _tracker.RefreshDisplays();
+        Check();
+        // Plugged in again: the window stays where the settings say, the choice of the hotkey is gone
+        _desktop.Displays.Add(new DisplayInfo("monitor-2", "Monitor 2", 2, SecondMonitor, IsPrimary: false));
+        _tracker.RefreshDisplays();
+        Check();
+
         Assert.True(IsInside(window.Rect, _desktop.Displays[0].Bounds), $"{window.Rect}");
     }
 
