@@ -231,6 +231,21 @@ public sealed class GameWindowWatcherTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Stop_WhileThePollRunsOften_NeverMakesTheWindowBorderlessAgain()
+    {
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        await StartAsync();
+        await WaitFor(() => !window.HasFrame, "the first change");
+
+        await _watcher.StopAsync(CancellationToken.None);
+        _started = false;
+
+        // The poll runs every 100 ms: a check that was already queued must not undo the restore
+        await Task.Delay(400, TestContext.Current.CancellationToken);
+        Assert.True(window.HasFrame);
+    }
+
+    [Fact]
     public async Task CommandsBeforeTheWatcherStarted_AreIgnoredQuietly()
     {
         var called = false;

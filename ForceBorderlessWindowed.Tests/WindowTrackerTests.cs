@@ -1128,6 +1128,14 @@ public class WindowTrackerTests
     }
 
     [Fact]
+    public void IsGameWindow_OfOurOwnProcess_IsFalse()
+    {
+        _desktop.AddWindow(1, (uint)Environment.ProcessId, GameExe);
+
+        Assert.False(_tracker.IsGameWindow(1, _settings));
+    }
+
+    [Fact]
     public void GameSize_WithAMenuBar_DoesNotShrinkTheWindowOnEveryCheck()
     {
         _settings = new AppSettings { DefaultPlacement = new PlacementSettings { Mode = PlacementMode.GameSize }, Games = _settings.Games };

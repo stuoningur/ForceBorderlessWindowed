@@ -107,11 +107,10 @@ internal sealed class WindowManipulator : IWindowManipulator
             return null;
         }
 
-        return new WindowLook
-        {
-            Style = (uint)PInvoke.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_STYLE) & ~LookIgnoredStyles,
-            Bounds = bounds,
-        };
+        var style = (uint)PInvoke.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_STYLE) & ~LookIgnoredStyles;
+
+        // Closed while we read it: the style of a dead window is no look of ours
+        return PInvoke.IsWindow(hwnd) ? new WindowLook { Style = style, Bounds = bounds } : null;
     }
 
     /// <summary>

@@ -921,6 +921,7 @@ internal sealed partial class WindowTracker(
             }
 
             tracked.LastResult = WindowChangeResult.Failed;
+            tracked.LastError = null;
             return;
         }
 
