@@ -4,6 +4,29 @@ Every release gets a section here before its tag is pushed: the release workflow
 and stops if the section is missing. Newest first; the heading is `## [version] - date`, with the version exactly as
 in `<Version>` of `ForceBorderlessWindowed.csproj`.
 
+## [Unreleased]
+
+Not released yet: rename this heading to the version and date when the release is made.
+
+### Changed
+
+- The minimize button state of a borderless window is kept, so a click on its taskbar button can minimize it again. The maximize box and the system menu are still removed.
+- Changing a window now only writes the style values that actually change and recalculates the frame only when a style changed, so a game is sent fewer messages.
+- A game window that is closed before our first change is read no longer gets a snapshot with empty styles.
+
+### Fixed
+
+- "Game size" no longer shrinks a window that keeps a menu bar (for example an emulator or an older program) a little more on every check until the app gives up on it.
+- A game that runs as administrator is no longer written to the recovery file and removed from it again on every check.
+- A game that was loading or minimized when first seen, and then switched to its own fullscreen mode, is left alone instead of being resized. If it changed its size in the meantime, the window is restored to that size, not the one from its start-up.
+- Closing the app no longer lets a check that was already queued make a game borderless again or switch the mouse lock and taskbar hiding back on after the windows were put back. Hotkey commands during exit are ignored.
+- Closing a splash screen or launcher makes the game's real window borderless right away instead of at the next 5 second check.
+- When no window is in the foreground (a UAC prompt, the secure desktop), the mouse lock and taskbar hiding are released at once.
+- A window that closes in the middle of a check can no longer make the app watch the moves of every program. The app also skips its own windows when looking for games.
+- Window events are ignored without any lookup while the app is paused or no game is enabled. A problem inside an event handler is logged instead of reaching Windows.
+- No extra move for a display that was unplugged since the displays were last read.
+- Recording a hotkey no longer writes to the log file inside the keyboard hook, which Windows drops when it answers too slowly.
+
 ## [0.11.3-beta] - 2026-12-01
 
 ### Changed
