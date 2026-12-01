@@ -492,6 +492,16 @@ public partial class SettingsWindow : Window
         }
     }
 
+    // A game selected from code (tray "Show details", an error's field, a new game) may be outside the visible part of a
+    // long list: scroll to it. Covers clicks too, where it's a no-op.
+    private void OnGamesListSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (GamesList.SelectedItem is { } selected)
+        {
+            GamesList.ScrollIntoView(selected);
+        }
+    }
+
     /// <summary>The Games tab with this game selected (from the tray's "Show details…"). Unknown IDs just show the tab.</summary>
     public void ShowGame(Guid gameId)
     {

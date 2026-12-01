@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 
@@ -35,8 +37,28 @@ public partial class AddGameDialog : Window
         AccessKeyCues.ShowOnlyWhileAltHeld(this);
         TitleBarIcon.Attach(this);
         DataContext = _viewModel = viewModel;
+        viewModel.PropertyChanged += OnViewModelPropertyChanged;
         Loaded += (_, _) => SearchBox.Focus();
         Closed += (_, _) => viewModel.Dispose();
+    }
+
+    /// <summary>
+    /// The list runs empty while typing (nothing matches), which a screen reader can't see: the focus stays in the
+    /// search box. Same polite UIA notification as the InfoBar, read without moving the focus.
+    /// </summary>
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(AddGameDialogViewModel.EmptyText) || _viewModel.HasItems)
+        {
+            return;
+        }
+
+        var peer = UIElementAutomationPeer.FromElement(EmptyStateText) ?? UIElementAutomationPeer.CreatePeerForElement(EmptyStateText);
+        peer?.RaiseNotificationEvent(
+            AutomationNotificationKind.Other,
+            AutomationNotificationProcessing.MostRecent,
+            _viewModel.EmptyText,
+            "EmptySearch");
     }
 
     public AddGameChoice Choice { get; private set; }

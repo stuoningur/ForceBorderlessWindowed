@@ -246,7 +246,7 @@
                              (in light mode the bare list was indistinguishable from it).
                              The "remove game" shortcut (Del by default) is bound in code, see ApplyShortcuts. -->
                         <Border Style="{StaticResource CardStyle}" Margin="0" Padding="0">
-                            <ListBox x:Name="GamesList"
+                            <ListBox x:Name="GamesList" SelectionChanged="OnGamesListSelectionChanged"
                                      ItemsSource="{Binding Profiles}"
                                      SelectedItem="{Binding SelectedProfile}"
                                      Background="Transparent" BorderThickness="0" Padding="0,4"
@@ -508,6 +508,7 @@
                                                     <Button Margin="0,8,0,2" HorizontalAlignment="Left"
                                                             ToolTipService.ShowOnDisabled="True"
                                                             ToolTip="{x:Static res:Strings.Games_RestartAsAdmin_Tooltip}"
+                                                            AutomationProperties.HelpText="{x:Static res:Strings.Games_RestartAsAdmin_Tooltip}"
                                                             Command="{Binding DataContext.RestartAsAdminCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                             Visibility="{Binding CanRestartAsAdmin, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
                                                             AutomationProperties.Name="{x:Static res:Strings.Games_RestartAsAdmin}">
@@ -561,6 +562,7 @@
                                                                 <TextBlock Style="{StaticResource SecondaryTextStyle}" Margin="0,2,0,0"
                                                                            TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                                                                            Text="{Binding ExecutablePathText}"
+                                                                           ToolTipService.ShowOnDisabled="True"
                                                                            ToolTip="{Binding ExecutablePathText}" />
                                                             </StackPanel>
                                                         </CheckBox>
@@ -580,13 +582,14 @@
                                                                 <TextBox x:Name="WindowTitleBox"
                                                                          Text="{Binding WindowTitleContains, UpdateSourceTrigger=PropertyChanged}"
                                                                          AutomationProperties.HelpText="{x:Static res:Strings.Games_WindowTitleContains_Hint}" />
-                                                                <TextBlock x:Name="WindowTitleSuggestion" IsHitTestVisible="False"
+                                                                <!-- Decorative: a visual suggestion only; the box's HelpText and the button's name say it for screen readers -->
+                                                                <controls:DecorativeTextBlock x:Name="WindowTitleSuggestion" IsHitTestVisible="False"
                                                                            Margin="11,0,11,0" VerticalAlignment="Center"
                                                                            TextTrimming="CharacterEllipsis"
                                                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                                            Text="{Binding CurrentWindowTitle}">
-                                                                    <TextBlock.Style>
-                                                                        <Style TargetType="TextBlock">
+                                                                    <controls:DecorativeTextBlock.Style>
+                                                                        <Style TargetType="controls:DecorativeTextBlock">
                                                                             <Setter Property="Visibility" Value="Collapsed" />
                                                                             <Style.Triggers>
                                                                                 <DataTrigger Binding="{Binding Text, ElementName=WindowTitleBox}" Value="">
@@ -594,8 +597,8 @@
                                                                                 </DataTrigger>
                                                                             </Style.Triggers>
                                                                         </Style>
-                                                                    </TextBlock.Style>
-                                                                </TextBlock>
+                                                                    </controls:DecorativeTextBlock.Style>
+                                                                </controls:DecorativeTextBlock>
                                                             </Grid>
                                                             <Button Grid.Column="1" Margin="8,0,0,0" MinWidth="88"
                                                                     Command="{Binding UseCurrentTitleCommand}"
@@ -621,13 +624,13 @@
                                                                 <TextBox x:Name="WindowClassBox"
                                                                          Text="{Binding WindowClassName, UpdateSourceTrigger=PropertyChanged}"
                                                                          AutomationProperties.HelpText="{x:Static res:Strings.Games_WindowClass_Hint}" />
-                                                                <TextBlock IsHitTestVisible="False"
+                                                                <controls:DecorativeTextBlock IsHitTestVisible="False"
                                                                            Margin="11,0,11,0" VerticalAlignment="Center"
                                                                            TextTrimming="CharacterEllipsis"
                                                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                                            Text="{Binding CurrentWindowClass}">
-                                                                    <TextBlock.Style>
-                                                                        <Style TargetType="TextBlock">
+                                                                    <controls:DecorativeTextBlock.Style>
+                                                                        <Style TargetType="controls:DecorativeTextBlock">
                                                                             <Setter Property="Visibility" Value="Collapsed" />
                                                                             <Style.Triggers>
                                                                                 <DataTrigger Binding="{Binding Text, ElementName=WindowClassBox}" Value="">
@@ -635,8 +638,8 @@
                                                                                 </DataTrigger>
                                                                             </Style.Triggers>
                                                                         </Style>
-                                                                    </TextBlock.Style>
-                                                                </TextBlock>
+                                                                    </controls:DecorativeTextBlock.Style>
+                                                                </controls:DecorativeTextBlock>
                                                             </Grid>
                                                             <Button Grid.Column="1" Margin="8,0,0,0" MinWidth="88"
                                                                     Command="{Binding UseCurrentClassCommand}"
@@ -845,6 +848,7 @@
                             Style="{DynamicResource AccentButtonStyle}"
                             Command="{Binding SaveCommand}"
                             ToolTip="{Binding SaveShortcutText}"
+                            AutomationProperties.AcceleratorKey="{Binding SaveShortcutText}"
                             AutomationProperties.Name="{Binding Source={x:Static res:Strings.Settings_SaveAndApply}, Converter={x:Static views:AccessKeyConverter.Instance}}">
                         <AccessText Text="{x:Static res:Strings.Settings_SaveAndApply}" />
                     </Button>
@@ -860,7 +864,10 @@
                                       IsOpen="{Binding IsRestartRequired}">
                         <controls:InfoBar.ActionContent>
                             <Button Content="{x:Static res:Strings.Settings_RestartNow}"
-                                    Command="{Binding RestartCommand}" />
+                                    Command="{Binding RestartCommand}"
+                                    ToolTipService.ShowOnDisabled="True"
+                                    ToolTip="{x:Static res:Strings.Settings_RestartNow_Tooltip}"
+                                    AutomationProperties.HelpText="{x:Static res:Strings.Settings_RestartNow_Tooltip}" />
                         </controls:InfoBar.ActionContent>
                     </controls:InfoBar>
 

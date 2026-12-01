@@ -99,7 +99,7 @@
                 </ListBox>
 
                 <!-- Nothing runs, or nothing matches the search -->
-                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" TextWrapping="Wrap"
+                <TextBlock x:Name="EmptyStateText" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" TextWrapping="Wrap"
                            TextAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                            Text="{Binding EmptyText}">
                     <TextBlock.Style>

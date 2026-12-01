@@ -94,6 +94,14 @@ public class HotkeyBox : TextBox
         // Not recording (after Esc): a normal read-only field, every key does what it does anywhere else
         if (!IsRecording)
         {
+            // Space or Enter starts recording again, like a click does: the way back for keyboard-only use
+            if (key is Key.Space or Key.Enter && modifiers == ModifierKeys.None)
+            {
+                BeginRecording();
+                e.Handled = true;
+                return;
+            }
+
             base.OnPreviewKeyDown(e);
             return;
         }

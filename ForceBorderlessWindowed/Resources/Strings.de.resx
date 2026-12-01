@@ -303,6 +303,9 @@
   <data name="Settings_RestartNow" xml:space="preserve">
     <value>Jetzt neu starten</value>
   </data>
+  <data name="Settings_RestartNow_Tooltip" xml:space="preserve">
+    <value>Startet Force Borderless Windowed neu. Speichere vorher deine Änderungen.</value>
+  </data>
   <data name="Settings_RestartRequired" xml:space="preserve">
     <value>Starte die App neu, um die Sprachänderung zu übernehmen.</value>
   </data>

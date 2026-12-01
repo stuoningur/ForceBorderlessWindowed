@@ -305,6 +305,9 @@
   <data name="Settings_RestartNow" xml:space="preserve">
     <value>Restart now</value>
   </data>
+  <data name="Settings_RestartNow_Tooltip" xml:space="preserve">
+    <value>Restarts Force Borderless Windowed. Save your changes first.</value>
+  </data>
   <data name="Settings_RestartRequired" xml:space="preserve">
     <value>Restart the app to apply the language change.</value>
   </data>
