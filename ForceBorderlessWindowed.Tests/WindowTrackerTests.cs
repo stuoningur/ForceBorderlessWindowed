@@ -232,6 +232,48 @@ public class WindowTrackerTests
     }
 
     [Fact]
+    public void StartupDelay_LeavesANewWindowAloneUntilItHasBeenThereLongEnough()
+    {
+        _settings = _settings with { Games = [_settings.Games[0] with { StartupDelaySeconds = 10 }] };
+        var window = _desktop.AddWindow(1, 100, GameExe);
+
+        Check();
+        _time.Advance(TimeSpan.FromSeconds(9));
+        Check();
+        Assert.True(window.HasFrame);   // still starting up
+
+        _time.Advance(TimeSpan.FromSeconds(2));
+        Check();
+
+        Assert.False(window.HasFrame);
+    }
+
+    [Fact]
+    public void WithoutAStartupDelay_ANewWindowIsChangedAtOnce()
+    {
+        var window = _desktop.AddWindow(1, 100, GameExe);
+
+        Check();
+
+        Assert.False(window.HasFrame);
+    }
+
+    [Fact]
+    public void AlwaysOnTop_IsAskedForOnTheChange_AndTakenBackWithTheRestore()
+    {
+        _settings = _settings with { Games = [_settings.Games[0] with { AlwaysOnTop = true }] };
+        var window = _desktop.AddWindow(1, 100, GameExe);
+
+        Check();
+        Assert.True(window.OnTop);
+
+        _tracker.Reconcile(_settings with { IsPaused = true });
+
+        Assert.False(window.OnTop);
+        Assert.True(window.HasFrame);
+    }
+
+    [Fact]
     public void GameUndoingTheChange_HitsTheFightLimit_AndIsTriedAgainLater()
     {
         var window = _desktop.AddWindow(1, 100, GameExe);

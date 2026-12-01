@@ -21,7 +21,7 @@ public partial class GameProfileViewModel : ObservableObject
     /// </summary>
     public static bool IsEdit(string? propertyName) => propertyName is
         nameof(ExecutableName) or nameof(DisplayName) or nameof(ExecutablePath) or nameof(Enabled)
-        or nameof(LockCursor) or nameof(HideTaskbar) or nameof(BlackBackground) or nameof(PreventDisplaySleep) or nameof(ApplyToAllWindows) or nameof(MatchExecutablePath)
+        or nameof(LockCursor) or nameof(HideTaskbar) or nameof(BlackBackground) or nameof(PreventDisplaySleep) or nameof(ApplyToAllWindows) or nameof(AlwaysOnTop) or nameof(StartupDelayText) or nameof(BackdropOpacityPercent) or nameof(DimOtherDisplays) or nameof(MatchExecutablePath)
         or nameof(WindowTitleContains) or nameof(WindowClassName) or nameof(WindowTitleExcludes) or nameof(WindowClassExcludes);
 
     /// <param name="defaultPlacement">The editor of the global default, for "Use default (currently: ...)".</param>
@@ -42,6 +42,10 @@ public partial class GameProfileViewModel : ObservableObject
         BlackBackground = profile.BlackBackground;
         PreventDisplaySleep = profile.PreventDisplaySleep;
         ApplyToAllWindows = profile.ApplyToAllWindows;
+        AlwaysOnTop = profile.AlwaysOnTop;
+        BackdropOpacityPercent = profile.BackdropOpacityPercent;
+        DimOtherDisplays = profile.DimOtherDisplays;
+        StartupDelayText = profile.StartupDelaySeconds.ToString(CultureInfo.CurrentCulture);
         Placement = new PlacementEditorViewModel(profile.Placement, defaultPlacement);
     }
 
@@ -194,6 +198,33 @@ public partial class GameProfileViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool ApplyToAllWindows { get; set; }
+
+    [ObservableProperty]
+    public partial bool AlwaysOnTop { get; set; }
+
+    /// <summary>How dark the black background is (a slider, 30 to 100 percent).</summary>
+    [ObservableProperty]
+    public partial int BackdropOpacityPercent { get; set; } = 100;
+
+    [ObservableProperty]
+    public partial bool DimOtherDisplays { get; set; }
+
+    /// <summary>The startup delay as typed (seconds). Anything that isn't a number from 0 to 30 counts as 0 and shows its error.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StartupDelayError))]
+    public partial string StartupDelayText { get; set; } = "0";
+
+    /// <summary>The startup delay in seconds, 0 when the text isn't a usable number.</summary>
+    public int StartupDelaySeconds =>
+        int.TryParse(StartupDelayText.Trim(), NumberStyles.None, CultureInfo.CurrentCulture, out var seconds) && seconds <= GameProfile.MaxStartupDelaySeconds
+            ? seconds : 0;
+
+    /// <summary>What is wrong with the startup delay, shown below its field; null = fine.</summary>
+    public string? StartupDelayError =>
+        string.IsNullOrWhiteSpace(StartupDelayText)
+        || (int.TryParse(StartupDelayText.Trim(), NumberStyles.None, CultureInfo.CurrentCulture, out var seconds) && seconds <= GameProfile.MaxStartupDelaySeconds)
+            ? null
+            : string.Format(CultureInfo.CurrentCulture, Formats.Games_StartupDelay_Error, GameProfile.MaxStartupDelaySeconds);
 
     /// <summary>The program's icon, null = unknown (the list then shows a generic one). Not saved.</summary>
     [ObservableProperty]
@@ -389,6 +420,10 @@ public partial class GameProfileViewModel : ObservableObject
         BlackBackground = BlackBackground,
         PreventDisplaySleep = PreventDisplaySleep,
         ApplyToAllWindows = ApplyToAllWindows,
+        AlwaysOnTop = AlwaysOnTop,
+        BackdropOpacityPercent = Math.Clamp(BackdropOpacityPercent, GameProfile.MinBackdropOpacity, 100),
+        DimOtherDisplays = DimOtherDisplays,
+        StartupDelaySeconds = StartupDelaySeconds,
         Placement = Placement.ToSettings(),
     };
 }

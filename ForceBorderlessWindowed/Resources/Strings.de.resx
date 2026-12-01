@@ -1373,4 +1373,31 @@
   <data name="Overlay_Effect_BlackBackground_Off" xml:space="preserve">
     <value>schwarzer Hintergrund aus</value>
   </data>
+  <data name="Games_AlwaysOnTop" xml:space="preserve">
+    <value>Fenster immer im Vordergrund halten</value>
+  </data>
+  <data name="Games_AlwaysOnTop_Hint" xml:space="preserve">
+    <value>Über allen anderen Fenstern, auch über der Taskleiste, die sichtbar bleibt. Wird zurückgenommen, wenn das Fenster wiederhergestellt wird.</value>
+  </data>
+  <data name="Games_StartupDelay" xml:space="preserve">
+    <value>Vor der Änderung des Fensters warten</value>
+  </data>
+  <data name="Games_StartupDelay_Hint" xml:space="preserve">
+    <value>Sekunden, nachdem das Fenster zum ersten Mal erscheint. Manche Spiele berechnen ihre Bildschirmgröße falsch, wenn sie noch beim Starten geändert werden. 0 = sofort.</value>
+  </data>
+  <data name="Games_StartupDelay_Error" xml:space="preserve">
+    <value>Gib eine ganze Zahl von Sekunden von 0 bis {0} ein.</value>
+  </data>
+  <data name="Games_BackdropOpacity" xml:space="preserve">
+    <value>Dunkelheit des Hintergrunds</value>
+  </data>
+  <data name="Games_BackdropOpacity_Hint" xml:space="preserve">
+    <value>Wie dunkel der schwarze Hintergrund ist. Weniger als 100 % lässt durchscheinen, was hinter dem Spiel liegt.</value>
+  </data>
+  <data name="Games_DimOtherDisplays" xml:space="preserve">
+    <value>Auch die anderen Bildschirme abdecken</value>
+  </data>
+  <data name="Games_DimOtherDisplays_Hint" xml:space="preserve">
+    <value>Der Hintergrund deckt alle Bildschirme ab, nicht nur den des Spiels: Die anderen werden so stark abgedunkelt wie oben eingestellt. Für ein OLED oder um den Blick beim Spiel zu halten.</value>
+  </data>
 </root>

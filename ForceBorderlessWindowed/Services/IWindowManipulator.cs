@@ -32,6 +32,10 @@ public enum WindowChangeResult
 /// </summary>
 public readonly record struct WindowChangeError(string Operation, int Win32Error);
 
+/// <summary>What else to do to a window besides removing its frame (see <see cref="IWindowManipulator.MakeBorderless"/>).</summary>
+/// <param name="AlwaysOnTop">Put the window above all others; <see cref="IWindowManipulator.Restore"/> takes it back.</param>
+public readonly record struct WindowOptions(bool AlwaysOnTop = false);
+
 /// <summary>
 /// The window's state before we changed it, for <see cref="IWindowManipulator.Restore"/>.
 /// Opaque on purpose: only the manipulator knows what's inside.
@@ -103,7 +107,7 @@ public interface IWindowManipulator
     /// caller write its recovery record only for windows that really get changed.
     /// </param>
     WindowChangeResult MakeBorderless(nint windowHandle, WindowRect placement, MonitorBounds monitor, out bool modified, out WindowChangeError? failure,
-        Func<bool>? beforeModify = null);
+        Func<bool>? beforeModify = null, WindowOptions options = default);
 
     /// <summary>
     /// The window's look now (right after our change to <paramref name="placement"/> on <paramref name="monitor"/>),

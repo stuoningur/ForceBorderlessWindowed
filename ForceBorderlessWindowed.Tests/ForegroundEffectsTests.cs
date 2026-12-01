@@ -255,6 +255,37 @@ public class ForegroundEffectsTests
         Assert.Empty(_shell.Requests);
     }
 
+    // ---- backdrop opacity and all displays ----
+
+    [Fact]
+    public void Backdrop_GetsItsOpacity_AndIsShownAgainWhenItChanges()
+    {
+        _effects.Update(GameHandle, false, false, true, backdropOpacity: 60);
+        _effects.Update(GameHandle, false, false, true, backdropOpacity: 60);
+        _effects.Update(GameHandle, false, false, true, backdropOpacity: 80);
+
+        var backdrop = _backdrops.Single();
+        Assert.Equal([60, 80], backdrop.Opacities);
+    }
+
+    [Fact]
+    public void Backdrop_OfAGameThatCoversAllDisplays_TakesTheWholeVirtualScreen()
+    {
+        _shell.MonitorRect = new RECT(0, 0, 1920, 1080);   // the game's display is only part of the screen
+        _effects.Update(GameHandle, false, false, true, dimOtherDisplays: true);
+
+        var shown = Assert.Single(_backdrops.Single().Shown);
+        Assert.True(Same(FakeScreen.Screen, shown.Monitor));
+    }
+
+    [Fact]
+    public void Backdrop_OpacityBelowTheMinimum_IsRaised()
+    {
+        _effects.Update(GameHandle, false, false, true, backdropOpacity: 0);
+
+        Assert.Equal([ForceBorderlessWindowed.Models.GameProfile.MinBackdropOpacity], _backdrops.Single().Opacities);
+    }
+
     // ---- keep awake ----
 
     [Fact]

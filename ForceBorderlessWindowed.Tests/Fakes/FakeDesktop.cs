@@ -41,6 +41,9 @@ internal sealed class FakeWindow
     /// <summary>The game runs as administrator: every change is refused.</summary>
     public bool AccessDenied { get; set; }
 
+    /// <summary>The window was put above all others by <see cref="WindowOptions.AlwaysOnTop"/>.</summary>
+    public bool OnTop { get; set; }
+
     /// <summary>The game made its window as large as its monitor, without restyling it.</summary>
     public bool FillsMonitor { get; set; }
 
@@ -113,7 +116,7 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
         : null;
 
     public WindowChangeResult MakeBorderless(nint windowHandle, WindowRect placement, MonitorBounds monitor, out bool modified, out WindowChangeError? error,
-        Func<bool>? beforeModify = null)
+        Func<bool>? beforeModify = null, WindowOptions options = default)
     {
         modified = false;
         error = null;
@@ -150,6 +153,7 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
         w.HasFrame = false;
         w.Rect = target;
         w.FillsMonitor = false;
+        w.OnTop = options.AlwaysOnTop;
         modified = true;
         return WindowChangeResult.Applied;
     }
@@ -175,6 +179,7 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
         }
 
         RestoreCalls++;
+        w.OnTop = false;
         w.HasFrame = true;
         w.Rect = snapshot.NormalRect;
         return WindowChangeResult.Applied;

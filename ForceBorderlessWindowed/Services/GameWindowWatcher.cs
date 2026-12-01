@@ -500,7 +500,8 @@ internal sealed partial class GameWindowWatcher(
         var game = tracker.GetForegroundGame(foreground, settings.Current);
 
         _effects.Update(game is null ? 0 : foreground, game?.LockCursor == true, game?.HideTaskbar == true,
-            game?.BlackBackground == true, game?.PreventDisplaySleep == true);
+            game?.BlackBackground == true, game?.PreventDisplaySleep == true,
+            game?.BackdropOpacityPercent ?? 100, game?.DimOtherDisplays == true);
 
         // Windows resets the mouse clip now and then (e.g. UAC prompt, some games): re-check while active
         if (_effectsTimer is not null)

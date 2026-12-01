@@ -180,7 +180,7 @@ internal sealed class WindowManipulator : IWindowManipulator
     }
 
     public WindowChangeResult MakeBorderless(nint windowHandle, WindowRect placement, MonitorBounds monitor, out bool modified, out WindowChangeError? error,
-        Func<bool>? beforeModify = null)
+        Func<bool>? beforeModify = null, WindowOptions options = default)
     {
         modified = false;
         error = null;
@@ -208,7 +208,8 @@ internal sealed class WindowManipulator : IWindowManipulator
 
         // Idempotent: our own SetWindowPos below triggers a "location changed" event too. Ending up here
         // with nothing to do is what stops that from becoming a loop.
-        if (!isMaximized && style == newStyle && exStyle == newExStyle
+        var needsTopmost = options.AlwaysOnTop && (exStyle & WINDOW_EX_STYLE.WS_EX_TOPMOST) == 0;
+        if (!isMaximized && style == newStyle && exStyle == newExStyle && !needsTopmost
             && PInvoke.GetWindowRect(hwnd, out var rect)
             && rect.left == x && rect.top == y
             && rect.right - rect.left == placement.Width && rect.bottom - rect.top == placement.Height)
@@ -283,6 +284,15 @@ internal sealed class WindowManipulator : IWindowManipulator
 
         modified = true;
         SetSquareCorners(hwnd, square: true);
+
+        // Above everything, also above a taskbar that stays visible. Best effort: a window that refuses stays where it is.
+        if (needsTopmost)
+        {
+            PInvoke.SetWindowPos(hwnd, new HWND(-1), 0, 0, 0, 0,
+                SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE
+                | SET_WINDOW_POS_FLAGS.SWP_NOOWNERZORDER | SET_WINDOW_POS_FLAGS.SWP_ASYNCWINDOWPOS);
+        }
+
         return WindowChangeResult.Applied;
     }
 
@@ -383,6 +393,17 @@ internal sealed class WindowManipulator : IWindowManipulator
         }
 
         SetSquareCorners(hwnd, square: false);
+
+        // Above all others because we asked for it (the original didn't have it): back to the normal order. A window
+        // that was topmost before stays so.
+        if ((snapshot.ExStyle & (uint)WINDOW_EX_STYLE.WS_EX_TOPMOST) == 0
+            && ((WINDOW_EX_STYLE)(uint)PInvoke.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE) & WINDOW_EX_STYLE.WS_EX_TOPMOST) != 0)
+        {
+            PInvoke.SetWindowPos(hwnd, new HWND(-2), 0, 0, 0, 0,
+                SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE
+                | SET_WINDOW_POS_FLAGS.SWP_NOOWNERZORDER | SET_WINDOW_POS_FLAGS.SWP_ASYNCWINDOWPOS);
+        }
+
         return WindowChangeResult.Applied;
     }
 

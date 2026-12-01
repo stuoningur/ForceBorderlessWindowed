@@ -40,7 +40,15 @@ There is also a global hotkey that adds whatever program you're using to the lis
 - Several games sharing one exe (`javaw.exe`, emulators): match by window class, window title or full path.
 - Pause from the tray menu or a hotkey; windows get their frame back until you resume.
 - A one-off hotkey that makes the current window borderless without adding it to the list.
+- Per game: keep the window on top, wait a few seconds before changing a new window, keep the display awake, make the black background lighter or cover the other displays too, skip windows (a launcher) by title or window class, or handle every window of the game.
+- Export the games list to a file and import it again (with or without the exe paths).
+- Hotkeys for the next and previous display, for turning the mouse lock, the taskbar hiding and the black background on or off for now, for opening the settings and for applying everything now.
 - Light and dark theme, English and German.
+
+## Command line
+
+A second start of the exe can control the running one, for a launcher, a script or a Stream Deck: `--pause`, `--resume`, `--toggle-pause`, `--reapply`, `--open-settings` and `--exit`. The exit code says what happened: 0 sent, 1 nothing is running, 2 the running copy can't be reached (an older version, or one running as administrator while this one doesn't).
+
 
 ## Games that run as administrator
 
@@ -56,7 +64,8 @@ The app only changes the window's style, size and position through normal Window
 
 - Settings: `%APPDATA%\ForceBorderlessWindowed\settings.json`
 - Logs (the last 14 log files) and the list of windows it changed: `%LOCALAPPDATA%\ForceBorderlessWindowed`
-- The tray menu has Troubleshooting → Open log folder.
+- The tray menu has Troubleshooting → Open log folder; the General tab has the same and a summary to copy for a bug report.
+- Portable: start the exe with `--data-dir <folder>`, or put a file called `portable.flag` next to it (the folder `data` next to the exe is then used). Everything above goes into that one folder and nothing is written to your profile. Not meant to be combined with "With administrator rights", whose copy in Program Files doesn't see the flag.
 
 If the app is closed unexpectedly while a game is borderless, it puts that window back the next time it starts.
 

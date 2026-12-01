@@ -858,10 +858,49 @@
                                                                        Description="{x:Static res:Strings.Games_BlackBackground_Hint}">
                                                     <CheckBox MinWidth="0" Padding="0" IsChecked="{Binding BlackBackground}" />
                                                 </controls:SettingsCard>
+                                                <!-- Only with the black background -->
+                                                <controls:SettingsCard Glyph="&#xE790;"
+                                                                       Header="{x:Static res:Strings.Games_BackdropOpacity}"
+                                                                       Description="{x:Static res:Strings.Games_BackdropOpacity_Hint}"
+                                                                       Visibility="{Binding BlackBackground, Converter={StaticResource BoolToVisibility}}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Slider x:Name="BackdropOpacitySlider" Width="140" Minimum="30" Maximum="100" SmallChange="5" LargeChange="10"
+                                                                TickFrequency="10" IsSnapToTickEnabled="False"
+                                                                Value="{Binding BackdropOpacityPercent}"
+                                                                AutomationProperties.Name="{x:Static res:Strings.Games_BackdropOpacity}" />
+                                                        <TextBlock Margin="8,0,0,0" MinWidth="40" VerticalAlignment="Center"
+                                                                   Style="{StaticResource SecondaryTextStyle}"
+                                                                   Text="{Binding Value, ElementName=BackdropOpacitySlider, StringFormat={}{0:0} %}" />
+                                                    </StackPanel>
+                                                </controls:SettingsCard>
+                                                <controls:SettingsCard Glyph="&#xE7F4;"
+                                                                       Header="{x:Static res:Strings.Games_DimOtherDisplays}"
+                                                                       Description="{x:Static res:Strings.Games_DimOtherDisplays_Hint}"
+                                                                       Visibility="{Binding BlackBackground, Converter={StaticResource BoolToVisibility}}">
+                                                    <CheckBox MinWidth="0" Padding="0" IsChecked="{Binding DimOtherDisplays}" />
+                                                </controls:SettingsCard>
                                                 <controls:SettingsCard Glyph="&#xE8A9;"
                                                                        Header="{x:Static res:Strings.Games_ApplyToAll}"
                                                                        Description="{x:Static res:Strings.Games_ApplyToAll_Hint}">
                                                     <CheckBox MinWidth="0" Padding="0" IsChecked="{Binding ApplyToAllWindows}" />
+                                                </controls:SettingsCard>
+                                                <controls:SettingsCard Glyph="&#xE840;"
+                                                                       Header="{x:Static res:Strings.Games_AlwaysOnTop}"
+                                                                       Description="{x:Static res:Strings.Games_AlwaysOnTop_Hint}">
+                                                    <CheckBox MinWidth="0" Padding="0" IsChecked="{Binding AlwaysOnTop}" />
+                                                </controls:SettingsCard>
+                                                <controls:SettingsCard Glyph="&#xE916;"
+                                                                       Header="{x:Static res:Strings.Games_StartupDelay}"
+                                                                       Description="{x:Static res:Strings.Games_StartupDelay_Hint}">
+                                                    <StackPanel>
+                                                        <DockPanel Width="100">
+                                                            <TextBlock DockPanel.Dock="Right" Margin="6,0,0,0" VerticalAlignment="Center"
+                                                                       Style="{StaticResource SecondaryTextStyle}" Text="s" />
+                                                            <TextBox x:Name="StartupDelayBox" Text="{Binding StartupDelayText, UpdateSourceTrigger=PropertyChanged}"
+                                                                     AutomationProperties.Name="{x:Static res:Strings.Games_StartupDelay}" />
+                                                        </DockPanel>
+                                                        <controls:FieldError Text="{Binding StartupDelayError}" Target="{Binding ElementName=StartupDelayBox}" />
+                                                    </StackPanel>
                                                 </controls:SettingsCard>
                                                 <controls:SettingsCard Glyph="&#xE708;"
                                                                        Header="{x:Static res:Strings.Games_PreventSleep}"

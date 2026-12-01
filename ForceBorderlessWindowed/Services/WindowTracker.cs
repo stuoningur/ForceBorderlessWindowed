@@ -46,6 +46,9 @@ internal sealed partial class WindowTracker(
     /// <summary>Frameless windows we decided not to touch, with their game; for the "no frame" status and to log it once.</summary>
     private readonly Dictionary<nint, (string Exe, Guid ProfileId)> _ignored = [];
 
+    /// <summary>When a window of a game with a startup delay was first seen (see GameProfile.StartupDelaySeconds).</summary>
+    private readonly Dictionary<nint, DateTime> _firstSeen = [];
+
     /// <summary>
     /// Exe name per process ID for the event filter (null = no exe name available).
     /// Cleared on every poll, so a reused process ID can't stay wrong for long.
@@ -165,7 +168,8 @@ internal sealed partial class WindowTracker(
     /// the foreground effects and the file of changed windows need updating.
     /// </summary>
     public bool ForgetDestroyed(nint handle) =>
-        _tracked.Remove(handle) | _ignored.Remove(handle) | _oneOff.Remove(handle) | _released.Remove(handle) | _releasedGame.Remove(handle);   // | on purpose: all must run
+        _tracked.Remove(handle) | _ignored.Remove(handle) | _oneOff.Remove(handle) | _released.Remove(handle) | _releasedGame.Remove(handle)
+        | _firstSeen.Remove(handle);   // | on purpose: all must run
 
     /// <summary>
     /// The "put the game window back" hotkey: puts a changed game window back the way it was and leaves it alone, or
@@ -879,6 +883,16 @@ internal sealed partial class WindowTracker(
             return;
         }
 
+        // A game that wants time to start: its window is only looked at once it has been there for the delay
+        if (game.StartupDelaySeconds > 0 && !(_tracked.TryGetValue(window.Handle, out var known) && known.WasChanged))
+        {
+            var seen = _firstSeen.TryGetValue(window.Handle, out var first) ? first : _firstSeen[window.Handle] = UtcNow;
+            if (UtcNow < seen + TimeSpan.FromSeconds(Math.Min(game.StartupDelaySeconds, GameProfile.MaxStartupDelaySeconds)))
+            {
+                return;
+            }
+        }
+
         if (!_tracked.TryGetValue(window.Handle, out var tracked))
         {
             // Agreed rule: only windows that still have a frame. Frameless ones are probably
@@ -1027,7 +1041,8 @@ internal sealed partial class WindowTracker(
             return false;
         };
 
-        var result = manipulator.MakeBorderless(window.Handle, placement, monitor, out var modified, out var error, beforeModify);
+        var result = manipulator.MakeBorderless(window.Handle, placement, monitor, out var modified, out var error, beforeModify,
+            new WindowOptions(game.AlwaysOnTop));
         tracked.ChangeStarting = false;   // nothing changed after all: the check's last write drops it again
 
         if (recordFailed)

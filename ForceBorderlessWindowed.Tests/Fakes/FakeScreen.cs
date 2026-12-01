@@ -144,11 +144,17 @@ internal sealed class FakeBackdrop : IBackdrop
 {
     public List<(nint Game, RECT Monitor)> Shown { get; } = [];
 
+    public List<int> Opacities { get; } = [];
+
     public int Hidden { get; private set; }
 
     public bool Disposed { get; private set; }
 
-    public void Show(nint gameWindow, RECT monitor) => Shown.Add((gameWindow, monitor));
+    public void Show(nint gameWindow, RECT monitor, int opacityPercent = 100)
+    {
+        Shown.Add((gameWindow, monitor));
+        Opacities.Add(opacityPercent);
+    }
 
     public List<nint> Reasserted { get; } = [];
 

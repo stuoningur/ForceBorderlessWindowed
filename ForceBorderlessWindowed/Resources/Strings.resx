@@ -1381,4 +1381,31 @@
   <data name="Overlay_Effect_BlackBackground_Off" xml:space="preserve">
     <value>black background off</value>
   </data>
+  <data name="Games_AlwaysOnTop" xml:space="preserve">
+    <value>Keep the window on top</value>
+  </data>
+  <data name="Games_AlwaysOnTop_Hint" xml:space="preserve">
+    <value>Above every other window, also above the taskbar, which stays visible. Taken back when the window is put back.</value>
+  </data>
+  <data name="Games_StartupDelay" xml:space="preserve">
+    <value>Wait before changing the window</value>
+  </data>
+  <data name="Games_StartupDelay_Hint" xml:space="preserve">
+    <value>Seconds after the window first shows up. Some games miscalculate their screen size when changed while they are still starting. 0 = at once.</value>
+  </data>
+  <data name="Games_StartupDelay_Error" xml:space="preserve">
+    <value>Enter a whole number of seconds from 0 to {0}.</value>
+  </data>
+  <data name="Games_BackdropOpacity" xml:space="preserve">
+    <value>Background darkness</value>
+  </data>
+  <data name="Games_BackdropOpacity_Hint" xml:space="preserve">
+    <value>How dark the black background is. Less than 100 % lets what is behind the game shine through.</value>
+  </data>
+  <data name="Games_DimOtherDisplays" xml:space="preserve">
+    <value>Cover the other displays too</value>
+  </data>
+  <data name="Games_DimOtherDisplays_Hint" xml:space="preserve">
+    <value>The background covers every display, not only the game’s: the others are darkened as much as set above. For an OLED or to keep the eye on the game.</value>
+  </data>
 </root>

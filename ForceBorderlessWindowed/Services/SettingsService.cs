@@ -16,7 +16,7 @@ internal sealed partial class SettingsService : ISettingsService
     public string? ActiveLanguage { get; }
 
     public SettingsService(ILogger<SettingsService> logger)
-        : this(logger, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ForceBorderlessWindowed"))
+        : this(logger, AppInfo.SettingsFolder)
     {
     }
 

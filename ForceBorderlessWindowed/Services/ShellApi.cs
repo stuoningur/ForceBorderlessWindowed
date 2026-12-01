@@ -18,7 +18,8 @@ internal interface IForegroundEffects
     bool IsActive { get; }
 
     /// <param name="gameWindow">The foreground game window, or 0 if no (configured) game is in the foreground.</param>
-    void Update(nint gameWindow, bool lockCursor, bool hideTaskbar, bool blackBackground, bool preventSleep = false);
+    void Update(nint gameWindow, bool lockCursor, bool hideTaskbar, bool blackBackground, bool preventSleep = false,
+        int backdropOpacity = 100, bool dimOtherDisplays = false);
 
     /// <summary>Releases everything for good (app exit). Any thread.</summary>
     void Stop();
@@ -86,7 +87,8 @@ internal interface IEffectsStateStore
 /// <summary>The black window behind a game, see <see cref="GameBackdrop"/>.</summary>
 internal interface IBackdrop : IDisposable
 {
-    void Show(nint gameWindow, RECT monitor);
+    /// <param name="opacityPercent">How dark it is: 100 = solid black.</param>
+    void Show(nint gameWindow, RECT monitor, int opacityPercent = 100);
 
     /// <summary>Puts the backdrop directly below the game again if another window slipped in between. Cheap otherwise.</summary>
     void Reassert(nint gameWindow);

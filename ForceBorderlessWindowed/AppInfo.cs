@@ -12,9 +12,44 @@ internal static class AppInfo
     /// <summary>"ForceBorderlessWindowed": the assembly's name, and the exe's unless the user renamed it.</summary>
     public static string AssemblyName { get; } = Assembly.GetName().Name!;
 
-    /// <summary>%LOCALAPPDATA%\ForceBorderlessWindowed: logs, recovery file and window positions (not the settings).</summary>
-    public static string LocalDataFolder { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ForceBorderlessWindowed");
+    /// <summary>
+    /// The one folder that holds everything the app stores, in portable mode (see <see cref="ResolvePortableFolder"/>);
+    /// null otherwise: settings in %APPDATA%, the rest in %LOCALAPPDATA%.
+    /// </summary>
+    public static string? PortableFolder { get; } = ResolvePortableFolder(
+        Environment.GetCommandLineArgs().Skip(1), AppContext.BaseDirectory, File.Exists);
+
+    /// <summary>
+    /// Portable mode is on with "--data-dir &lt;folder&gt;" on the command line, or with a file called portable.flag next to
+    /// the exe (then the folder "data" next to it is used). Everything the app stores (settings, window positions, the
+    /// recovery file, logs) then goes there, and nothing is written to the user's profile.
+    /// </summary>
+    internal static string? ResolvePortableFolder(IEnumerable<string> args, string exeFolder, Func<string, bool> fileExists)
+    {
+        var list = args.ToList();
+        var index = list.FindIndex(a => string.Equals(a, "--data-dir", StringComparison.OrdinalIgnoreCase));
+        if (index >= 0 && index + 1 < list.Count && !string.IsNullOrWhiteSpace(list[index + 1]))
+        {
+            try
+            {
+                return Path.GetFullPath(list[index + 1]);
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                return null;   // not a usable folder: the normal folders are used
+            }
+        }
+
+        return fileExists(Path.Combine(exeFolder, "portable.flag")) ? Path.Combine(exeFolder, "data") : null;
+    }
+
+    /// <summary>%APPDATA%\ForceBorderlessWindowed, or the portable folder: settings.json.</summary>
+    public static string SettingsFolder { get; } = PortableFolder
+        ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ForceBorderlessWindowed");
+
+    /// <summary>%LOCALAPPDATA%\ForceBorderlessWindowed, or the portable folder: logs, recovery file and window positions (not the settings).</summary>
+    public static string LocalDataFolder { get; } = PortableFolder
+        ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ForceBorderlessWindowed");
 
     private static string Product { get; } = Assembly.GetCustomAttribute<AssemblyProductAttribute>()!.Product;
 

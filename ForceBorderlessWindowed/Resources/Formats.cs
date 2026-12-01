@@ -135,6 +135,9 @@ internal static class Formats
     public static CompositeFormat Overlay_Effect =>
         field ??= CompositeFormat.Parse(Strings.Overlay_Effect);
 
+    public static CompositeFormat Games_StartupDelay_Error =>
+        field ??= CompositeFormat.Parse(Strings.Games_StartupDelay_Error);
+
     public static CompositeFormat Overlay_AlreadyAddedOff =>
         field ??= CompositeFormat.Parse(Strings.Overlay_AlreadyAddedOff);
 

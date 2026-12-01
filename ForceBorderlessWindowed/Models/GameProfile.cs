@@ -116,6 +116,39 @@ public sealed record GameProfile
     /// <summary>Keep the display (and the PC) awake while the game is in the foreground: for games played with a gamepad.</summary>
     public bool PreventDisplaySleep { get; init; }
 
+    /// <summary>How dark the black background is, in percent (<see cref="MinBackdropOpacity"/> to 100). 100 = solid black.</summary>
+    /// <remarks>
+    /// A missing key (settings of older versions) is read as 0 by the JSON reader, like a missing bool as false (see
+    /// <see cref="EnabledForJson"/>): 0 is no valid value, so it means the default, solid black.
+    /// </remarks>
+    public int BackdropOpacityPercent
+    {
+        get;
+        init => field = value == 0 ? 100 : Math.Clamp(value, MinBackdropOpacity, 100);
+    } = 100;
+
+    public const int MinBackdropOpacity = 30;
+
+    /// <summary>
+    /// The black background covers all displays instead of only the game's: the others are darkened (or blacked out), to spare
+    /// an OLED or to keep the eye on the game. Only with <see cref="BlackBackground"/>.
+    /// </summary>
+    public bool DimOtherDisplays { get; init; }
+
+    /// <summary>
+    /// Keep the window above all others (and the taskbar, which stays visible) while it is borderless. Taken back when
+    /// the window is put back.
+    /// </summary>
+    public bool AlwaysOnTop { get; init; }
+
+    /// <summary>
+    /// Seconds to wait after a window of the game first shows up before it is changed (0 to 30). Some games miscalculate
+    /// their screen size when their window is restyled while they are still starting.
+    /// </summary>
+    public int StartupDelaySeconds { get; init; }
+
+    public const int MaxStartupDelaySeconds = 30;
+
     /// <summary>null = use <see cref="AppSettings.DefaultPlacement"/>.</summary>
     public PlacementSettings? Placement { get; init; }
 }

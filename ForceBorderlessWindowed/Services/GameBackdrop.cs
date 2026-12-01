@@ -23,7 +23,8 @@ internal sealed unsafe class GameBackdrop : IBackdrop
 
     // POPUP: no frame. TOOLWINDOW: not in Alt+Tab / taskbar. NOACTIVATE: a click doesn't take the focus from the game.
     private const WINDOW_STYLE Style = WINDOW_STYLE.WS_POPUP;
-    private const WINDOW_EX_STYLE ExStyle = WINDOW_EX_STYLE.WS_EX_TOOLWINDOW | WINDOW_EX_STYLE.WS_EX_NOACTIVATE;
+    // LAYERED: the opacity ("black background" can be lighter than solid black)
+    private const WINDOW_EX_STYLE ExStyle = WINDOW_EX_STYLE.WS_EX_TOOLWINDOW | WINDOW_EX_STYLE.WS_EX_NOACTIVATE | WINDOW_EX_STYLE.WS_EX_LAYERED;
 
     // Messages to the backdrop's own thread (WM_APP range)
     private const uint WmShow = 0x8001;
@@ -40,7 +41,7 @@ internal sealed unsafe class GameBackdrop : IBackdrop
 
     // The last request, read by the backdrop's thread when the message arrives: the newest one wins, a burst of
     // requests only ever draws the last one
-    private (nint Game, RECT Monitor)? _showRequest;
+    private (nint Game, RECT Monitor, int Opacity)? _showRequest;
     private nint _reassertGame;
 
     // The window class belongs to the first backdrop that registers it and keeps that backdrop's window procedure for
@@ -128,11 +129,11 @@ internal sealed unsafe class GameBackdrop : IBackdrop
     }
 
     /// <summary>Covers <paramref name="monitor"/> (screen coordinates, physical pixels), right below the game window.</summary>
-    public void Show(nint gameWindow, RECT monitor)
+    public void Show(nint gameWindow, RECT monitor, int opacityPercent = 100)
     {
         lock (_lock)
         {
-            _showRequest = (gameWindow, monitor);
+            _showRequest = (gameWindow, monitor, opacityPercent);
         }
 
         Post(WmShow);
@@ -209,7 +210,7 @@ internal sealed unsafe class GameBackdrop : IBackdrop
 
     private void ApplyShow(HWND window)
     {
-        (nint Game, RECT Monitor) request;
+        (nint Game, RECT Monitor, int Opacity) request;
         lock (_lock)
         {
             if (_showRequest is not { } latest)
@@ -221,6 +222,8 @@ internal sealed unsafe class GameBackdrop : IBackdrop
         }
 
         var monitor = request.Monitor;
+        PInvoke.SetLayeredWindowAttributes(window, new COLORREF(0), (byte)Math.Round(Math.Clamp(request.Opacity, 0, 100) * 255 / 100.0),
+            LAYERED_WINDOW_ATTRIBUTES_FLAGS.LWA_ALPHA);
         PInvoke.SetWindowPos(window, new HWND(request.Game),
             monitor.left, monitor.top, monitor.right - monitor.left, monitor.bottom - monitor.top,
             SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_NOOWNERZORDER | SET_WINDOW_POS_FLAGS.SWP_SHOWWINDOW);

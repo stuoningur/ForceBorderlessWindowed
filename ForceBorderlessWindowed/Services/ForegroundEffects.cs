@@ -42,7 +42,7 @@ internal sealed class ForegroundEffects : IForegroundEffects
     private IBackdrop? _backdrop;
 
     /// <summary>Which game and monitor the backdrop covers now; null = hidden. Repeated updates then post nothing.</summary>
-    private (HWND Game, RECT Monitor)? _backdropShown;
+    private (HWND Game, RECT Monitor, int Opacity)? _backdropShown;
 
     /// <summary>Set on exit: from then on nothing is applied anymore.</summary>
     private bool _stopped;
@@ -77,7 +77,8 @@ internal sealed class ForegroundEffects : IForegroundEffects
     }
 
     /// <param name="gameWindow">The foreground game window, or 0 if no (configured) game is in the foreground.</param>
-    public void Update(nint gameWindow, bool lockCursor, bool hideTaskbar, bool blackBackground, bool preventSleep = false)
+    public void Update(nint gameWindow, bool lockCursor, bool hideTaskbar, bool blackBackground, bool preventSleep = false,
+        int backdropOpacity = 100, bool dimOtherDisplays = false)
     {
         lock (_lock)
         {
@@ -111,7 +112,7 @@ internal sealed class ForegroundEffects : IForegroundEffects
 
             if (blackBackground && !hwnd.IsNull)
             {
-                ShowBackdrop(hwnd);
+                ShowBackdrop(hwnd, Math.Clamp(backdropOpacity, Models.GameProfile.MinBackdropOpacity, 100), dimOtherDisplays);
             }
             else
             {
@@ -137,7 +138,7 @@ internal sealed class ForegroundEffects : IForegroundEffects
     public void UndoLeftovers() => UndoRecorded();
 
     /// <summary>Covers the game's monitor behind the game; follows the game to another monitor.</summary>
-    private void ShowBackdrop(HWND game)
+    private void ShowBackdrop(HWND game, int opacity, bool allDisplays)
     {
         if (!_api.TryGetMonitorRect(game, out var monitor))
         {
@@ -145,15 +146,21 @@ internal sealed class ForegroundEffects : IForegroundEffects
             return;
         }
 
-        if (_backdropShown is { } shown && shown.Game == game && Same(shown.Monitor, monitor))
+        // All displays: the backdrop sits right below the game in the z-order, so it covers whatever is on the other displays too
+        if (allDisplays)
+        {
+            monitor = _api.VirtualScreen();
+        }
+
+        if (_backdropShown is { } shown && shown.Game == game && Same(shown.Monitor, monitor) && shown.Opacity == opacity)
         {
             // Nothing to move, but another window may have slipped in between the game and its backdrop
             _backdrop?.Reassert(game);
             return;
         }
 
-        (_backdrop ??= _createBackdrop()).Show(game, monitor);
-        _backdropShown = (game, monitor);
+        (_backdrop ??= _createBackdrop()).Show(game, monitor, opacity);
+        _backdropShown = (game, monitor, opacity);
     }
 
     private void HideBackdrop()
