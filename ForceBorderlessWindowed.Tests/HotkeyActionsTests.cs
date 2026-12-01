@@ -31,6 +31,13 @@ public class HotkeyActionsTests
         public void Failure() => Played.Add("failure");
     }
 
+    [Fact]
+    public void AccessDeniedFormat_WhenTheAppIsElevated_DoesNotBlameMissingAdministratorRights()
+    {
+        Assert.Same(Formats.Overlay_OneOffAccessDeniedElevated, HotkeyActions.AccessDeniedFormat(appIsElevated: true));
+        Assert.Same(Formats.Overlay_OneOffAccessDenied, HotkeyActions.AccessDeniedFormat(appIsElevated: false));
+    }
+
     private sealed class FakeForeground : IForegroundProgramFinder
     {
         public (nint Window, RunningProgram Program)? Current { get; set; }

@@ -70,6 +70,24 @@ public partial class LocalizationTests
     }
 
     [Theory]
+    [InlineData("mittig")]
+    [InlineData("UAC-Abfrage")]
+    public void German_UsesTheStandardTerm_NotTheLooseOne(string loose)
+    {
+        var offenders = Load(German).Where(e => e.Value.Contains(loose, StringComparison.OrdinalIgnoreCase)).Select(e => e.Key);
+
+        Assert.Empty(offenders);
+    }
+
+    [Fact]
+    public void English_UsesTypographicApostrophesAndQuotes()
+    {
+        var offenders = English().Where(e => e.Value.Contains('\'') || e.Value.Contains('"')).Select(e => e.Key);
+
+        Assert.Empty(offenders);
+    }
+
+    [Theory]
     [InlineData("Force Borderless Windowed\n1 game borderless")]
     [InlineData("Force Borderless Windowed (administrator)\n3 games borderless\n2 games without a frame\n1 game waiting\n4 games with a problem, see the settings")]
     public void ToolTip_NeverExceedsWhatWindowsShows(string text)

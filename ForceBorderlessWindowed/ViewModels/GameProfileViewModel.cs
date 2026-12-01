@@ -210,6 +210,7 @@ public partial class GameProfileViewModel : ObservableObject
         GameWindowStatus.NotResponding => Strings.Games_Status_NotResponding,
         GameWindowStatus.FightPaused => Strings.Games_Status_FightPaused,
         GameWindowStatus.Failed => Strings.Games_Status_Failed,
+        GameWindowStatus.AccessDenied when Environment.IsPrivilegedProcess => Strings.Games_Status_AccessDeniedElevated,
         GameWindowStatus.AccessDenied => Strings.Games_Status_AccessDenied,
         _ when IsRunningButOff => Strings.Games_Status_RunningOff,
         _ when IsRunningWhilePaused => Strings.Games_Status_Paused,

@@ -4,6 +4,17 @@ Every release gets a section here before its tag is pushed: the release workflow
 and stops if the section is missing. Newest first; the heading is `## [version] - date`, with the version exactly as
 in `<Version>` of `ForceBorderlessWindowed.csproj`.
 
+## [Unreleased]
+
+Not released yet: rename this heading to the version and date when the release is made.
+
+### Changed
+
+- When the app already runs as administrator and Windows still refuses to change a game window, the status and the hotkey message now say the game may be protected instead of guessing that it runs as administrator.
+- Wording in English and German: "restored" is used for putting a window back, "program file" replaces "executable" and "exe", and "system tray", "log file", "games list" and "full screen" are used consistently. German hotkey and error texts address you directly, and "zentriert", "Registerkarte" and "Benutzerkontensteuerung" replace looser terms.
+- The tray menu entries "Settings" and "Show details" no longer end with an ellipsis, since they open a window directly.
+- The preview and message windows are titled "Force Borderless Windowed – Preview" and "– Message" (German "Vorschau" and "Meldung"). English texts use typographic apostrophes and quotes.
+
 ## [0.11.4-beta] - 2026-12-01
 
 ### Changed

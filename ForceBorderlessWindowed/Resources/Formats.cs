@@ -144,6 +144,9 @@ internal static class Formats
     public static CompositeFormat Overlay_OneOffAccessDenied =>
         field ??= CompositeFormat.Parse(Strings.Overlay_OneOffAccessDenied);
 
+    public static CompositeFormat Overlay_OneOffAccessDeniedElevated =>
+        field ??= CompositeFormat.Parse(Strings.Overlay_OneOffAccessDeniedElevated);
+
     public static CompositeFormat Overlay_OneOffFailed =>
         field ??= CompositeFormat.Parse(Strings.Overlay_OneOffFailed);
 

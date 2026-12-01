@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO;
+using System.Text;
 
 using ForceBorderlessWindowed.Models;
 using ForceBorderlessWindowed.Resources;
@@ -152,7 +153,7 @@ internal sealed partial class HotkeyActions(
                 OneOffResult.Restored => (Formats.Overlay_OneOffRestored, OverlayKind.Success),
                 OneOffResult.AlreadyAGame => (Formats.Overlay_AlreadyAdded, OverlayKind.Info),
                 OneOffResult.NoFrame => (Formats.Overlay_OneOffNoFrame, OverlayKind.Warning),
-                OneOffResult.AccessDenied => (Formats.Overlay_OneOffAccessDenied, OverlayKind.Warning),
+                OneOffResult.AccessDenied => (AccessDeniedFormat(Environment.IsPrivilegedProcess), OverlayKind.Warning),
                 OneOffResult.Failed => (Formats.Overlay_OneOffFailed, OverlayKind.Warning),
                 _ => (Formats.Overlay_OneOffPaused, OverlayKind.Warning),
             };
@@ -161,6 +162,13 @@ internal sealed partial class HotkeyActions(
             FinishCommand(Format(message, name), kind);
         });
     }
+
+    /// <summary>
+    /// "Probably runs as administrator" only makes sense while this app doesn't; as administrator, a refusal
+    /// means the game is protected (e.g. by anti-cheat software).
+    /// </summary>
+    internal static CompositeFormat AccessDeniedFormat(bool appIsElevated) =>
+        appIsElevated ? Formats.Overlay_OneOffAccessDeniedElevated : Formats.Overlay_OneOffAccessDenied;
 
     /// <summary>Checks every game window right away (also ends a fight pause); the watcher does it on its thread.</summary>
     private void ReapplyNow() => gameWindows.ReapplyNow(result =>
@@ -193,7 +201,7 @@ internal sealed partial class HotkeyActions(
                 ReleaseResult.Reapplied => (Formats.Overlay_ReleasedUndone, OverlayKind.Success),
                 ReleaseResult.NotAGame => (Formats.Overlay_NotAChangedGame, OverlayKind.Warning),
                 ReleaseResult.NoFrame => (Formats.Overlay_OneOffNoFrame, OverlayKind.Warning),
-                ReleaseResult.AccessDenied => (Formats.Overlay_OneOffAccessDenied, OverlayKind.Warning),
+                ReleaseResult.AccessDenied => (AccessDeniedFormat(Environment.IsPrivilegedProcess), OverlayKind.Warning),
                 ReleaseResult.Failed => (Formats.Overlay_OneOffFailed, OverlayKind.Warning),
                 _ => (Formats.Overlay_OneOffPaused, OverlayKind.Warning),
             };

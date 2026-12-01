@@ -202,7 +202,7 @@
     <value>Global hotkeys</value>
   </data>
   <data name="Hotkeys_Section_Global_Description" xml:space="preserve">
-    <value>Work in any program, even while you're playing. Off until you set one.</value>
+    <value>Work in any program, even while you’re playing. Off until you set one.</value>
   </data>
   <data name="Hotkeys_Section_Window" xml:space="preserve">
     <value>Settings window</value>
@@ -211,13 +211,13 @@
     <value>Pause or resume</value>
   </data>
   <data name="Hotkeys_TogglePause_Description" xml:space="preserve">
-    <value>Turns detection off or on, like the tray menu.</value>
+    <value>Turns detection off or on, like the system tray menu.</value>
   </data>
   <data name="Hotkeys_AddForegroundGame" xml:space="preserve">
     <value>Add the game in the foreground</value>
   </data>
   <data name="Hotkeys_AddForegroundGame_Description" xml:space="preserve">
-    <value>Adds the program you're using to the games and makes it borderless, unless detection is paused.</value>
+    <value>Adds the program you’re using to your games list and makes it borderless, unless detection is paused.</value>
   </data>
   <data name="Hotkeys_Save" xml:space="preserve">
     <value>Save settings</value>
@@ -229,13 +229,13 @@
     <value>Remove the selected game</value>
   </data>
   <data name="Hotkeys_RemoveGame_Description" xml:space="preserve">
-    <value>Works while the games list has the focus.</value>
+    <value>Works while the games list has focus.</value>
   </data>
   <data name="Hotkeys_NotSet" xml:space="preserve">
     <value>Not set</value>
   </data>
   <data name="Hotkeys_Box_Hint" xml:space="preserve">
-    <value>Click here and press a key combination</value>
+    <value>Click here and press a key combination.</value>
   </data>
   <data name="Hotkeys_Clear" xml:space="preserve">
     <value>Turn off</value>
@@ -244,26 +244,26 @@
     <value>Reset to default</value>
   </data>
   <data name="Hotkeys_Error_NeedsModifier" xml:space="preserve">
-    <value>Combine it with Ctrl, Alt or Win, or use an F key.</value>
+    <value>Combine it with Ctrl, Alt, or Win, or use an F key.</value>
   </data>
   <data name="Hotkeys_Error_NavigationKey" xml:space="preserve">
     <value>The games list needs this key for moving around. Choose a different one.</value>
   </data>
   <data name="Hotkeys_Error_Invalid" xml:space="preserve">
-    <value>This key can't be used as a hotkey.</value>
+    <value>This key can’t be used as a hotkey.</value>
   </data>
   <data name="Hotkeys_Error_Duplicate" xml:space="preserve">
-    <value>Already used for "{0}".</value>
+    <value>Already used for “{0}”.</value>
     <comment>{0} = the other hotkey's name, e.g. "Save settings"</comment>
   </data>
   <data name="Hotkeys_RegistrationFailedOne" xml:space="preserve">
-    <value>{0} doesn't work: another program probably already uses this combination. Choose a different one.</value>
+    <value>{0} doesn’t work: another program probably already uses this combination. Choose a different one.</value>
   </data>
   <data name="Hotkeys_RegistrationFailedMany" xml:space="preserve">
-    <value>These hotkeys don't work: {0}. Other programs probably already use these combinations. Choose different ones.</value>
+    <value>These hotkeys don’t work: {0}. Other programs probably already use these combinations. Choose different ones.</value>
   </data>
   <data name="Hotkeys_Warning_InUse" xml:space="preserve">
-    <value>Another program is using this combination right now, so it wouldn't work. Choose a different one if you can.</value>
+    <value>Another program is using this combination right now, so it wouldn’t work. Choose a different one if you can.</value>
   </data>
   <data name="Hotkeys_Warning_CommonShortcut" xml:space="preserve">
     <value>Many programs use this combination themselves. As a global hotkey, it no longer reaches any of them.</value>
@@ -325,7 +325,7 @@
     <comment>Button in the settings window's error bar. No access key: Alt+F belongs to a field on the Games tab.</comment>
   </data>
   <data name="Tray_Settings" xml:space="preserve">
-    <value>_Settings…</value>
+    <value>_Settings</value>
   </data>
   
   <data name="Settings_Tab_General" xml:space="preserve">
@@ -377,7 +377,7 @@
     <value>_Display name</value>
   </data>
   <data name="Games_ExecutableName" xml:space="preserve">
-    <value>_Executable (e.g. game.exe)</value>
+    <value>_Program file (e.g. game.exe)</value>
   </data>
   <data name="Games_Enabled" xml:space="preserve">
     <value>Make borderless</value>
@@ -410,7 +410,7 @@
     <value>21:9 (ultrawide)</value>
   </data>
   <data name="Settings_UnsavedChanges_Message" xml:space="preserve">
-    <value>Your changes will be lost if you don't save them.</value>
+    <value>Your changes will be lost if you don’t save them.</value>
   </data>
   <data name="Placement_Summary_Custom" xml:space="preserve">
     <value>Custom – {0} × {1}, {2}</value>
@@ -452,16 +452,19 @@
     <value>Running – changing the window failed</value>
   </data>
   <data name="Games_Status_AccessDenied" xml:space="preserve">
-    <value>Windows denied access – the game probably runs as administrator</value>
+    <value>Running – Windows denied access, the game probably runs as administrator</value>
+  </data>
+  <data name="Games_Status_AccessDeniedElevated" xml:space="preserve">
+    <value>Running – Windows denied access, the game may be protected</value>
   </data>
   <data name="Games_Problem_NoFrame" xml:space="preserve">
-    <value>The game’s window already has no frame: it’s in fullscreen or in the game’s own borderless mode, so it’s left as it is. To use the size and position from here instead, look for the display mode in the game’s settings and choose “Windowed” (some games call it “Window”). A game that only offers fullscreen can’t be changed.</value>
+    <value>The game’s window already has no frame: it’s in full screen or in the game’s own borderless mode, so it’s left as it is. To use the size and position from here instead, look for the display mode in the game’s settings and choose “Windowed” (some games call it “Window”). A game that only offers full screen can’t be changed.</value>
   </data>
   <data name="Games_Problem_FightPaused" xml:space="preserve">
     <value>Trying again shortly. If this keeps happening, check the game’s display settings.</value>
   </data>
   <data name="Games_Problem_Failed" xml:space="preserve">
-    <value>The game’s window could not be changed. Details are in the log (tray menu → Troubleshooting → Open log folder).</value>
+    <value>The game’s window could not be changed. Details are in the log file (system tray menu → Troubleshooting → Open log folder).</value>
   </data>
   <data name="Games_Problem_AccessDenied" xml:space="preserve">
     <value>Windows doesn’t allow changing this game’s window. Usually that means the game runs as administrator: Windows then only allows changes if Force Borderless Windowed runs as administrator too. Start this app as administrator, or start the game without administrator rights.</value>
@@ -519,7 +522,7 @@
     <value>With _administrator rights</value>
   </data>
   <data name="Settings_StartAsAdmin_Hint" xml:space="preserve">
-    <value>Only needed for games that run as administrator. Copies the app to the Program Files folder, where only administrators can change it, and starts that copy without a UAC prompt when you sign in. Turning it on or off asks for administrator permission once.</value>
+    <value>Only needed for games that run as administrator. Copies the app to the Program Files folder, where only administrators can change it, and starts that copy without a User Account Control (UAC) prompt when you sign in. Turning it on or off asks for administrator permission once.</value>
   </data>
   <data name="Settings_StartAsAdmin_NeedsAutostart" xml:space="preserve">
     <value>Turn on “Start with Windows” first.</value>
@@ -554,7 +557,7 @@
     <value>Pause detection</value>
   </data>
   <data name="Settings_PauseDetection_Description" xml:space="preserve">
-    <value>While paused, game windows get their frame and position back. Resuming makes them borderless again. Applies immediately, like in the tray menu.</value>
+    <value>While paused, game windows get their frame and position back. Resuming makes them borderless again. Applies immediately, like in the system tray menu.</value>
   </data>
   <data name="Settings_Pause" xml:space="preserve">
     <value>Pause</value>
@@ -566,7 +569,7 @@
     <value>Restarts Force Borderless Windowed with administrator rights. Save your changes first.</value>
   </data>
   <data name="Common_DontSave" xml:space="preserve">
-    <value>Do_n't save</value>
+    <value>Do_n’t save</value>
   </data>
   <data name="Common_Cancel" xml:space="preserve">
     <value>Cancel</value>
@@ -578,13 +581,13 @@
     <value>Something went wrong</value>
   </data>
   <data name="Settings_Language_Description" xml:space="preserve">
-    <value>Takes effect after a restart</value>
+    <value>Takes effect after a restart.</value>
   </data>
   <data name="Settings_Theme_Description" xml:space="preserve">
-    <value>Light, dark, or the same as Windows</value>
+    <value>Light, dark, or the same as Windows.</value>
   </data>
   <data name="Settings_StartWithWindows_Description" xml:space="preserve">
-    <value>Runs in the notification area when you sign in</value>
+    <value>Runs in the system tray when you sign in.</value>
   </data>
   <data name="Settings_Section_Appearance" xml:space="preserve">
     <value>Appearance</value>
@@ -629,7 +632,7 @@
     <value>_Browse…</value>
   </data>
   <data name="Games_Browse_Title" xml:space="preserve">
-    <value>Choose the game's program file</value>
+    <value>Choose the game’s program file</value>
   </data>
   <data name="Games_Browse_Filter" xml:space="preserve">
     <value>Programs (*.exe)|*.exe</value>
@@ -638,7 +641,7 @@
     <value>No games yet</value>
   </data>
   <data name="Games_Empty_Message" xml:space="preserve">
-    <value>Start a game in windowed mode, add it here, then select Save &amp; apply. From then on it is made borderless every time it runs.</value>
+    <value>Start a game in windowed mode, add it here, then select “Save &amp; apply”. From then on it is made borderless every time it runs.</value>
   </data>
   <data name="Games_Empty_Add" xml:space="preserve">
     <value>Add a game</value>
@@ -662,7 +665,7 @@
     <value>Enter the name of the program file, e.g. game.exe.</value>
   </data>
   <data name="Games_Error_DuplicateExe_Field" xml:space="preserve">
-    <value>“{0}” has the same program file and filters. Change “Only this exe file”, the window title or the window class on one of them.</value>
+    <value>“{0}” has the same program file and filters. Change “Only this program file”, the window title, or the window class on one of them.</value>
   </data>
   <data name="Games_Error_ExeNotFileName_Field" xml:space="preserve">
     <value>Enter only the name of the program file, e.g. game.exe, without a folder.</value>
@@ -692,16 +695,16 @@
     <value>Saved</value>
   </data>
   <data name="Settings_AutostartNotChanged" xml:space="preserve">
-    <value>Start with Windows wasn't changed: administrator permission was declined, or the change didn't finish.</value>
+    <value>“Start with Windows” wasn’t changed: administrator permission was declined, or the change didn’t finish.</value>
   </data>
   <data name="Settings_AutostartNotChanged_OthersSaved" xml:space="preserve">
-    <value>Your other settings were saved. Start with Windows wasn't changed: administrator permission was declined, or the change didn't finish.</value>
+    <value>Your other settings were saved. “Start with Windows” wasn’t changed: administrator permission was declined, or the change didn’t finish.</value>
   </data>
   <data name="Settings_AutostartInUse" xml:space="preserve">
-    <value>Start with Windows wasn't changed: the app's copy in Program Files is running for another Windows user on this PC, so it can't be replaced. Try again once they've closed it.</value>
+    <value>“Start with Windows” wasn’t changed: the app’s copy in Program Files is running for another Windows user on this PC, so it can’t be replaced. Try again once they’ve closed it.</value>
   </data>
   <data name="Settings_AutostartInUse_OthersSaved" xml:space="preserve">
-    <value>Your other settings were saved. Start with Windows wasn't changed: the app's copy in Program Files is running for another Windows user on this PC, so it can't be replaced. Try again once they've closed it.</value>
+    <value>Your other settings were saved. “Start with Windows” wasn’t changed: the app’s copy in Program Files is running for another Windows user on this PC, so it can’t be replaced. Try again once they’ve closed it.</value>
   </data>
   <data name="Settings_Section_About" xml:space="preserve">
     <value>About</value>
@@ -719,10 +722,10 @@
     <value>Update</value>
   </data>
   <data name="Settings_AdminCopyNotUpdated" xml:space="preserve">
-    <value>Not updated: administrator permission was declined, or the update didn't finish.</value>
+    <value>Not updated: administrator permission was declined, or the update didn’t finish.</value>
   </data>
   <data name="Settings_AdminCopyInUse" xml:space="preserve">
-    <value>Not updated: the app's copy in Program Files is running for another Windows user on this PC, so it can't be replaced. Try again once they've closed it.</value>
+    <value>Not updated: the app’s copy in Program Files is running for another Windows user on this PC, so it can’t be replaced. Try again once they’ve closed it.</value>
   </data>
   <data name="Games_Status_NotResponding" xml:space="preserve">
     <value>Running – waiting, the game isn’t responding</value>
@@ -731,16 +734,16 @@
     <value>Windows reports the game as not responding, usually while it loads. Its window is changed as soon as it responds again.</value>
   </data>
   <data name="Games_MatchExecutablePath" xml:space="preserve">
-    <value>Only this exe _file</value>
+    <value>Only this program _file</value>
   </data>
   <data name="Games_MatchExecutablePath_NoPath" xml:space="preserve">
-    <value>Choose the file with Browse… to use this.</value>
+    <value>Choose the file with “Browse…” to use this.</value>
   </data>
   <data name="Games_WindowTitleContains" xml:space="preserve">
     <value>Window _title contains (optional)</value>
   </data>
   <data name="Games_WindowTitleContains_Hint" xml:space="preserve">
-    <value>Leave empty for every window of the program. Useful when several games share one exe, e.g. javaw.exe.</value>
+    <value>Leave empty for every window of the program. Useful when several games share one program file, e.g. javaw.exe.</value>
   </data>
   <data name="Placement_GameSize" xml:space="preserve">
     <value>The game’s own size</value>
@@ -761,7 +764,7 @@
     <value>Temporary, nothing is saved: makes the window you’re using borderless with the default placement. Press again to undo.</value>
   </data>
   <data name="Hotkeys_ApplyToForeground_Details" xml:space="preserve">
-    <value>The program isn’t added to the games. The window stays borderless until it closes, detection is paused or the app exits.</value>
+    <value>The program isn’t added to your games list. The window stays borderless until it closes, detection is paused, or the app exits.</value>
   </data>
   <data name="Games_BlackBackground" xml:space="preserve">
     <value>Black background</value>
@@ -815,13 +818,13 @@
     <value>Running</value>
   </data>
   <data name="Overlay_Added" xml:space="preserve">
-    <value>Added {0} to Games</value>
+    <value>Added {0} to your games list</value>
   </data>
   <data name="Overlay_AddedPaused" xml:space="preserve">
-    <value>Added {0} to Games – detection is paused</value>
+    <value>Added {0} to your games list – detection is paused</value>
   </data>
   <data name="Overlay_AlreadyAdded" xml:space="preserve">
-    <value>{0} is already in Games</value>
+    <value>{0} is already in your games list</value>
   </data>
   <data name="Overlay_NoProgram" xml:space="preserve">
     <value>This window can’t be used (desktop or a Windows program)</value>
@@ -830,22 +833,25 @@
     <value>{0}: borderless until it closes</value>
   </data>
   <data name="Overlay_OneOffRestored" xml:space="preserve">
-    <value>{0}: window put back</value>
+    <value>{0}: window restored</value>
   </data>
   <data name="Overlay_OneOffNoFrame" xml:space="preserve">
-    <value>{0} has no frame (fullscreen?), left as it is – use the game’s windowed mode</value>
+    <value>{0} has no frame (full screen?), left as it is – use the game’s windowed mode</value>
   </data>
   <data name="Overlay_OneOffAccessDenied" xml:space="preserve">
     <value>Windows denied access – {0} probably runs as administrator</value>
   </data>
+  <data name="Overlay_OneOffAccessDeniedElevated" xml:space="preserve">
+    <value>Windows denied access – {0} may be protected</value>
+  </data>
   <data name="Overlay_OneOffFailed" xml:space="preserve">
-    <value>{0}: the window couldn’t be changed (details in the log)</value>
+    <value>{0}: the window couldn’t be changed (details in the log file)</value>
   </data>
   <data name="Overlay_OneOffPaused" xml:space="preserve">
     <value>Detection is paused: {0} stays as it is</value>
   </data>
   <data name="Overlay_Paused" xml:space="preserve">
-    <value>Detection paused – game windows put back</value>
+    <value>Detection paused – game windows restored</value>
   </data>
   <data name="Overlay_Resumed" xml:space="preserve">
     <value>Detection resumed</value>
@@ -857,13 +863,13 @@
     <value>Show a message over the game</value>
   </data>
   <data name="Hotkeys_ShowMessages_Description" xml:space="preserve">
-    <value>A short note over the game when a global hotkey is pressed. Doesn’t appear over games in exclusive fullscreen.</value>
+    <value>A short note over the game when a global hotkey is pressed. Doesn’t appear over games in exclusive full screen.</value>
   </data>
   <data name="Tray_Status_NoFrameOne" xml:space="preserve">
-    <value>1 game already without frame</value>
+    <value>1 game already without a frame</value>
   </data>
   <data name="Tray_Status_NoFrameMany" xml:space="preserve">
-    <value>{0} games already without frame</value>
+    <value>{0} games already without a frame</value>
   </data>
   <data name="Tray_Status_WaitingOne" xml:space="preserve">
     <value>1 game not responding yet</value>
@@ -872,7 +878,7 @@
     <value>{0} games not responding yet</value>
   </data>
   <data name="Tray_ShowDetails" xml:space="preserve">
-    <value>Show _details…</value>
+    <value>Show _details</value>
   </data>
   <data name="Placement_KeepAspectRatio" xml:space="preserve">
     <value>Keep the aspect ratio on narrower displays (bars top and bottom)</value>
@@ -914,7 +920,7 @@
     <value>Exact offset</value>
   </data>
   <data name="Placement_Anchor_Offset_Tooltip" xml:space="preserve">
-    <value>A fixed distance from the left edge of the display, in pixels. Left, Center and Right follow the display instead.</value>
+    <value>A fixed distance from the left edge of the display, in pixels. Left, Center, and Right follow the display instead.</value>
   </data>
   <data name="Placement_Anchor_Top" xml:space="preserve">
     <value>Top</value>
@@ -965,7 +971,7 @@
     <value>Right half</value>
   </data>
   <data name="Games_Add_Intro" xml:space="preserve">
-    <value>Start the game, then pick its window. If it isn't running, choose its program file or enter the file name.</value>
+    <value>Start the game, then pick its window. If it isn’t running, choose its program file or enter the file name.</value>
   </data>
   <data name="Games_Add_Search" xml:space="preserve">
     <value>_Search by window title or file name</value>
@@ -989,7 +995,7 @@
     <value>Reset to defaults</value>
   </data>
   <data name="Settings_Reset_Description" xml:space="preserve">
-    <value>Language, theme, default window placement and hotkeys go back to their defaults. Your games and “Start with Windows” stay as they are.</value>
+    <value>Language, theme, default window placement, and hotkeys go back to their defaults. Your games and “Start with Windows” stay as they are.</value>
   </data>
   <data name="Settings_Reset_Button" xml:space="preserve">
     <value>Reset…</value>
@@ -998,7 +1004,7 @@
     <value>Reset to defaults?</value>
   </data>
   <data name="Settings_Reset_Confirm_Message" xml:space="preserve">
-    <value>Language, theme, the default window placement and all hotkeys go back to their defaults. Nothing changes until you save, and closing without saving undoes it.</value>
+    <value>Language, theme, the default window placement, and all hotkeys go back to their defaults. Nothing changes until you save, and closing without saving undoes it.</value>
   </data>
   <data name="Settings_Reset_Confirm_Primary" xml:space="preserve">
     <value>_Reset</value>
@@ -1028,13 +1034,13 @@
     <value>Detection is paused: nothing to apply</value>
   </data>
   <data name="Overlay_Released" xml:space="preserve">
-    <value>{0}: window put back for now</value>
+    <value>{0}: window restored for now</value>
   </data>
   <data name="Overlay_ReleasedUndone" xml:space="preserve">
     <value>{0}: borderless again</value>
   </data>
   <data name="Overlay_NotAChangedGame" xml:space="preserve">
-    <value>{0} is not a game window that was changed</value>
+    <value>{0} isn’t a changed game window</value>
   </data>
   <data name="Overlay_MovedToDisplay" xml:space="preserve">
     <value>{0}: moved to display {1}</value>
@@ -1049,10 +1055,10 @@
     <value>Checks every game window right away, even when a game keeps resetting its window and the app is waiting a moment.</value>
   </data>
   <data name="Hotkeys_ToggleForegroundGame" xml:space="preserve">
-    <value>Put the game window back or make it borderless again</value>
+    <value>Restore the game window or make it borderless again</value>
   </data>
   <data name="Hotkeys_ToggleForegroundGame_Description" xml:space="preserve">
-    <value>For the game in the foreground, until you press it again. Nothing is saved.</value>
+    <value>For the game in the foreground, until you press the hotkey again. Nothing is saved.</value>
   </data>
   <data name="Hotkeys_ToggleForegroundGame_Details" xml:space="preserve">
     <value>The window gets its frame and old position back and is left alone until you press the hotkey again, detection is paused, or the window closes.</value>
@@ -1064,7 +1070,7 @@
     <value>For the game in the foreground, with each press to the next display. Nothing is saved.</value>
   </data>
   <data name="Hotkeys_MoveToNextDisplay_Details" xml:space="preserve">
-    <value>The placement of the game stays as it is, only the display changes, until the window is put back or closes. To save a display, choose it in the game’s placement.</value>
+    <value>The placement of the game stays as it is, only the display changes, until the window is restored or closes. To save a display, choose it in the game’s placement.</value>
   </data>
   <data name="Games_WindowClass" xml:space="preserve">
     <value>W_indow class (optional)</value>
@@ -1086,11 +1092,11 @@
     <value>Running – no window matches the filters</value>
   </data>
   <data name="ScreenPreview_WindowTitle" xml:space="preserve">
-    <value>Force Borderless Windowed preview</value>
+    <value>Force Borderless Windowed – Preview</value>
     <comment>Title of the outline window "Show on display" draws on the monitor; read by screen readers.</comment>
   </data>
   <data name="GameOverlay_WindowTitle" xml:space="preserve">
-    <value>Force Borderless Windowed message</value>
+    <value>Force Borderless Windowed – Message</value>
     <comment>Title of the hotkey message window shown over the game; read by screen readers.</comment>
   </data>
 </root>
