@@ -10,7 +10,7 @@
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:AddGameDialogViewModel}"
         Title="{x:Static res:Strings.AppName}"
-        Width="600"
+        Width="640"
         SizeToContent="Height"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
@@ -36,8 +36,8 @@
                      PreviewKeyDown="OnSearchKeyDown" />
 
             <!-- The running windows. Fixed height: the dialog doesn't jump while filtering. -->
-            <Grid Height="320" Margin="0,12,0,0">
-                <Border Style="{StaticResource CardStyle}" />
+            <Border Style="{StaticResource CardStyle}" Height="320" Margin="0,12,0,0" Padding="0">
+              <Grid>
                 <ListBox x:Name="ProgramList"
                          ItemsSource="{Binding Items}"
                          SelectedItem="{Binding SelectedItem}"
@@ -113,7 +113,8 @@
                         </Style>
                     </TextBlock.Style>
                 </TextBlock>
-            </Grid>
+              </Grid>
+            </Border>
         </StackPanel>
 
         <!-- Footer: the other ways to add a game on the left, the dialog's own buttons on the right -->

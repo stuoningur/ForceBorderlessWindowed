@@ -116,6 +116,12 @@ public partial class MessageDialog : Window
             primary.IsCancel = true;
         }
 
+        // Three equal columns are narrow at 460: "Nicht speichern" clipped at a larger Windows text scale
+        if (secondaryText is not null && closeText is not null && !isLongText)
+        {
+            dialog.Width = 500;
+        }
+
         // A single button takes the right half, like in a WinUI ContentDialog: across the whole width it looked
         // like a banner rather than a button
         if (dialog.ButtonGrid.Children.Count == 1)

@@ -225,17 +225,17 @@
 
             <!-- ================= Games ================= -->
             <TabItem Header="{x:Static res:Strings.Settings_Tab_Games}" controls:TabIcon.Glyph="&#xE7FC;">   <!-- Game -->
-                <!-- Capped like the other tabs: the details get at most the same width (list 260 + gap 16 + 1016) -->
+                <!-- Capped like the other tabs: the details get at most the same width (list 280 + gap 16 + 1016) -->
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" MaxWidth="1292" />
+                        <ColumnDefinition Width="*" MaxWidth="1312" />
                     </Grid.ColumnDefinitions>
                     <Grid Margin="0,16,0,0" DataContext="{Binding Games}">
-                        <!-- The list takes a third, between 200 and 260: in a narrow window the details keep enough room -->
+                        <!-- The list takes 3 of 8 parts, between 200 and 280 (wide enough for the three buttons below in German at the default window width): in a narrow window the details keep enough room -->
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" MinWidth="200" MaxWidth="260" />
+                            <ColumnDefinition Width="3*" MinWidth="200" MaxWidth="280" />
                             <ColumnDefinition Width="16" />
-                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="5*" />
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*" />
@@ -855,8 +855,7 @@
                 </StackPanel>
 
                 <StackPanel VerticalAlignment="Center">
-                    <!-- The bottom margin keeps it from touching the save-problem bar when both are open -->
-                    <controls:InfoBar HorizontalAlignment="Left" Padding="12,2" Margin="0,0,0,4"
+                    <controls:InfoBar HorizontalAlignment="Left" Padding="12,2"
                                       Message="{x:Static res:Strings.Settings_RestartRequired}"
                                       IsOpen="{Binding IsRestartRequired}">
                         <controls:InfoBar.ActionContent>
@@ -866,9 +865,21 @@
                     </controls:InfoBar>
 
                     <!-- Save went through only partly (UAC declined): say what was and wasn't saved -->
+                    <!-- The top margin keeps it from touching the restart bar when both are open; alone it has none,
+                         so a single bar stays vertically centered -->
                     <controls:InfoBar HorizontalAlignment="Left" Padding="12,2" Severity="Warning"
                                       Message="{Binding SaveProblem}"
-                                      IsOpen="{Binding HasSaveProblem}" />
+                                      IsOpen="{Binding HasSaveProblem}">
+                        <controls:InfoBar.Style>
+                            <Style TargetType="controls:InfoBar" BasedOn="{StaticResource {x:Type controls:InfoBar}}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsRestartRequired}" Value="True">
+                                        <Setter Property="Margin" Value="0,4,0,0" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </controls:InfoBar.Style>
+                    </controls:InfoBar>
                 </StackPanel>
             </controls:FooterPanel>
         </Border>

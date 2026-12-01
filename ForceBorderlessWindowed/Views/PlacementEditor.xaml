@@ -139,8 +139,10 @@
                           SelectedItem="{Binding SelectedAspectRatio}" />
             </StackPanel>
             <CheckBox Margin="28,0,0,6" IsChecked="{Binding KeepAspectRatio}"
-                      Content="{x:Static res:Strings.Placement_KeepAspectRatio}"
-                      Visibility="{Binding IsAutomatic, Converter={StaticResource BoolToVisibility}}" />
+                      Visibility="{Binding IsAutomatic, Converter={StaticResource BoolToVisibility}}">
+                <!-- Wraps instead of being cut off at the card's edge (long German label, narrow window) -->
+                <TextBlock TextWrapping="Wrap" Text="{x:Static res:Strings.Placement_KeepAspectRatio}" />
+            </CheckBox>
             <TextBlock Margin="28,0,0,8" Style="{StaticResource SecondaryTextStyle}">
                 <TextBlock.Text>
                     <MultiBinding StringFormat="{x:Static res:Strings.Placement_AutomaticPreview}">
@@ -170,7 +172,9 @@
             <WrapPanel>
                 <WrapPanel.Resources>
                     <Style x:Key="NumberFieldStyle" TargetType="StackPanel">
-                        <Setter Property="Width" Value="140" />
+                        <!-- The input stays 140 wide (see the DockPanels); an error text below may use up to 240 -->
+                        <Setter Property="MinWidth" Value="140" />
+                        <Setter Property="MaxWidth" Value="240" />
                         <Setter Property="Margin" Value="0,0,16,8" />
                     </Style>
                     <Style x:Key="UnitTextStyle" TargetType="TextBlock" BasedOn="{StaticResource SecondaryTextStyle}">
@@ -184,7 +188,7 @@
                 <StackPanel Style="{StaticResource NumberFieldStyle}">
                     <controls:FieldLabel Content="{x:Static res:Strings.Placement_Width}"
                                          Target="{Binding ElementName=WidthBox}" />
-                    <DockPanel Margin="0,4,0,0">
+                    <DockPanel Width="140" HorizontalAlignment="Left" Margin="0,4,0,0">
                         <TextBlock Style="{StaticResource UnitTextStyle}" />
                         <TextBox x:Name="WidthBox" Text="{Binding WidthText, UpdateSourceTrigger=PropertyChanged}" />
                     </DockPanel>
@@ -194,7 +198,7 @@
                 <StackPanel Style="{StaticResource NumberFieldStyle}">
                     <controls:FieldLabel Content="{x:Static res:Strings.Placement_Height}"
                                          Target="{Binding ElementName=HeightBox}" />
-                    <DockPanel Margin="0,4,0,0">
+                    <DockPanel Width="140" HorizontalAlignment="Left" Margin="0,4,0,0">
                         <TextBlock Style="{StaticResource UnitTextStyle}" />
                         <TextBox x:Name="HeightBox" Text="{Binding HeightText, UpdateSourceTrigger=PropertyChanged}" />
                     </DockPanel>
@@ -236,11 +240,11 @@
             </WrapPanel>
 
             <!-- The number for "Exact offset", right below the choice (Custom only; the anchors need no number) -->
-            <StackPanel Width="140" Margin="0,0,0,8" HorizontalAlignment="Left"
+            <StackPanel MinWidth="140" MaxWidth="360" Margin="0,0,0,8" HorizontalAlignment="Left"
                         Visibility="{Binding ShowOffsetX, Converter={StaticResource BoolToVisibility}}">
                 <controls:FieldLabel Content="{x:Static res:Strings.Placement_OffsetX}"
                                      Target="{Binding ElementName=OffsetBox}" />
-                <DockPanel Margin="0,4,0,0">
+                <DockPanel Width="140" HorizontalAlignment="Left" Margin="0,4,0,0">
                     <TextBlock DockPanel.Dock="Right" Margin="6,0,0,0" VerticalAlignment="Center"
                                Style="{StaticResource SecondaryTextStyle}" Text="px" />
                     <TextBox x:Name="OffsetBox" Text="{Binding OffsetXText, UpdateSourceTrigger=PropertyChanged}" />
