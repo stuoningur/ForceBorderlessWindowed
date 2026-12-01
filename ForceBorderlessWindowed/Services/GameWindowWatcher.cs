@@ -42,8 +42,8 @@ internal sealed partial class GameWindowWatcher(
     /// <summary>A steady stream of events postpones the check by this long at most, see <see cref="Debounce"/>.</summary>
     private static readonly TimeSpan MaxDebounceDelay = TimeSpan.FromSeconds(2);
 
-    /// <summary>When the events that the running debounce timer waits for began.</summary>
-    private DateTime _burstStarted;
+    /// <summary>When the events that the running debounce timer waits for began (Stopwatch ticks: a clock change can't skew it).</summary>
+    private long _burstStarted;
 
     /// <summary>How long exiting waits for the game windows to be restored, in case a game hangs.</summary>
     private static readonly TimeSpan RestoreTimeout = TimeSpan.FromSeconds(3);
@@ -64,7 +64,16 @@ internal sealed partial class GameWindowWatcher(
     private volatile Dictionary<Guid, GameWindowStatus> _statuses = [];
 
     private Thread? _thread;
-    private Dispatcher? _dispatcher;
+
+    // Set on the watcher thread, read by StopAsync and the event callbacks on other threads
+    private volatile Dispatcher? _dispatcher;
+
+    /// <summary>
+    /// Exiting: from now on nothing is checked or changed anymore. The windows were just put back; a poll or event that
+    /// was already queued must not make them borderless again or switch the mouse lock and taskbar hiding back on.
+    /// </summary>
+    private volatile bool _stopping;
+
     private DispatcherTimer? _pollTimer;
     private DispatcherTimer? _debounceTimer;
 
@@ -111,6 +120,7 @@ internal sealed partial class GameWindowWatcher(
                 return;
             }
 
+            LogStarted();
             started.SetResult();
             Dispatcher.Run();   // runs until StopAsync calls InvokeShutdown
 
@@ -128,7 +138,6 @@ internal sealed partial class GameWindowWatcher(
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         _thread.Start();
 
-        LogStarted();
         return started.Task;
     }
 
@@ -137,7 +146,7 @@ internal sealed partial class GameWindowWatcher(
     {
         try
         {
-            _hooks = new WindowEventHooks(OnWindowEvent);
+            _hooks = new WindowEventHooks(OnWindowEvent, LogUnexpectedError);
         }
         catch (InvalidOperationException ex)
         {
@@ -173,6 +182,7 @@ internal sealed partial class GameWindowWatcher(
     {
         settings.SettingsChanged -= OnSettingsChanged;
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+        _stopping = true;
 
         // Mouse and taskbar first, from this thread: they must never depend on the watcher thread,
         // which may be stuck waiting for a hung game right now
@@ -188,12 +198,20 @@ internal sealed partial class GameWindowWatcher(
         // once it runs, Invoke waits for it without a limit. Waiting on the operation's task is really bounded.
         var restore = _dispatcher.InvokeAsync(() =>
         {
+            // No more events and timers: what is queued already finds _stopping set and does nothing, and the window
+            // changes of the restore itself must not come back as events
+            _pollTimer?.Stop();
+            _debounceTimer?.Stop();
+            _effectsTimer?.Stop();
+            _hooks?.Dispose();
+            _hooks = null;
+
             tracker.BeginExit();
             tracker.RestoreAll("app exit");
 
             // Not responding right now (skipped) or refused: a few more tries while there's time
-            var deadline = DateTime.UtcNow + ExitRetryTime;
-            while (tracker.HasTrackedWindows && DateTime.UtcNow < deadline)
+            var started = System.Diagnostics.Stopwatch.GetTimestamp();
+            while (tracker.HasTrackedWindows && System.Diagnostics.Stopwatch.GetElapsedTime(started) < ExitRetryTime)
             {
                 Thread.Sleep(ExitRetryInterval);
                 tracker.RestoreAll("app exit");
@@ -234,22 +252,60 @@ internal sealed partial class GameWindowWatcher(
     /// so the work is handed over to the watcher thread. The check then applies new placements,
     /// restores windows of games that were disabled/removed, or restores everything when paused.
     /// </summary>
-    private void OnSettingsChanged(object? sender, EventArgs e) => _dispatcher?.BeginInvoke(() =>
+    private void OnSettingsChanged(object? sender, EventArgs e) => Post(() =>
     {
         tracker.ResetFightLimits();
         ReconcileGameWindows();
     });
 
+    /// <summary>Hands work to the watcher thread. Not while exiting: the windows are put back by then.</summary>
+    private void Post(Action work) => _dispatcher?.BeginInvoke(() =>
+    {
+        if (!_stopping)
+        {
+            work();
+        }
+    });
+
     /// <summary>Called for every window event on the system: must stay cheap.</summary>
     private void OnWindowEvent(WindowEventKind kind, nint handle)
     {
+        if (_stopping)
+        {
+            return;
+        }
+
+        // Nothing is in the foreground (UAC prompt, secure desktop): let go of the mouse and the taskbar right away
+        if (handle == 0)
+        {
+            UpdateForegroundEffects();
+            return;
+        }
+
         if (kind == WindowEventKind.Destroyed)
         {
             if (tracker.ForgetDestroyed(handle))
             {
-                PublishStatuses();
                 UpdateForegroundEffects();
-                tracker.PersistChangedWindows();
+
+                // The rest (status for the UI, the file of changed windows) isn't urgent and not for the event callback:
+                // subscribers of the status and disk access run after it returned
+                _dispatcher?.BeginInvoke(() =>
+                {
+                    if (_stopping)
+                    {
+                        return;
+                    }
+
+                    PublishStatuses();
+                    tracker.PersistChangedWindows();
+                });
+
+                // A splash screen or launcher closed: the game's real window may be the one to change now
+                if (!settings.Current.IsPaused)
+                {
+                    ScheduleCheck();
+                }
             }
             return;
         }
@@ -267,19 +323,26 @@ internal sealed partial class GameWindowWatcher(
         // Our own SetWindowPos also ends up here; the check then finds nothing to do (NoChange)
         if (isTracked || tracker.IsGameWindow(handle, settings.Current))
         {
-            // Restart the timer: the check runs once things have been quiet for the debounce time. Not for good: a
-            // window that keeps moving (a game animating its window, a drag) is checked after MaxDebounceDelay anyway.
-            var now = DateTime.UtcNow;
-            if (_debounceTimer is { IsEnabled: false })
-            {
-                _burstStarted = now;
-            }
+            ScheduleCheck();
+        }
+    }
 
-            if (now - _burstStarted < MaxDebounceDelay)
-            {
-                _debounceTimer?.Stop();
-                _debounceTimer?.Start();
-            }
+    /// <summary>
+    /// Restarts the timer: the check runs once things have been quiet for the debounce time. Not for good: a window
+    /// that keeps moving (a game animating its window, a drag) is checked after MaxDebounceDelay anyway.
+    /// </summary>
+    private void ScheduleCheck()
+    {
+        var now = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (_debounceTimer is { IsEnabled: false })
+        {
+            _burstStarted = now;
+        }
+
+        if (System.Diagnostics.Stopwatch.GetElapsedTime(_burstStarted, now) < MaxDebounceDelay)
+        {
+            _debounceTimer?.Stop();
+            _debounceTimer?.Start();
         }
     }
 
@@ -287,7 +350,7 @@ internal sealed partial class GameWindowWatcher(
     /// Monitor plugged in/out, resolution or arrangement changed: games may need to move right away.
     /// Raised on a SystemEvents thread, so the work is handed over to the watcher thread.
     /// </summary>
-    private void OnDisplaySettingsChanged(object? sender, EventArgs e) => _dispatcher?.BeginInvoke(() =>
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e) => Post(() =>
     {
         tracker.RefreshDisplays();
         ReconcileGameWindows();
@@ -295,6 +358,11 @@ internal sealed partial class GameWindowWatcher(
 
     private void Poll()
     {
+        if (_stopping)
+        {
+            return;
+        }
+
         tracker.ForgetProcessCache();
         tracker.RefreshDisplays();
         ReconcileGameWindows();
@@ -302,14 +370,14 @@ internal sealed partial class GameWindowWatcher(
 
     public IReadOnlyDictionary<Guid, GameWindowStatus> GetStatuses() => _statuses;
 
-    public void ToggleOneOff(nint windowHandle, Action<OneOffResult> done) => _dispatcher?.BeginInvoke(() =>
+    public void ToggleOneOff(nint windowHandle, Action<OneOffResult> done) => Post(() =>
     {
         var result = tracker.ToggleOneOff(windowHandle, settings.Current);
         ReconcileGameWindows();   // right away, not after the debounce: the user is waiting for it
         done(tracker.ConfirmOneOff(windowHandle, result));   // what actually happened, not only what was asked
     });
 
-    public void ReapplyNow(Action<ReapplyResult> done) => _dispatcher?.BeginInvoke(() =>
+    public void ReapplyNow(Action<ReapplyResult> done) => Post(() =>
     {
         // Like a save: a fight pause (a game that keeps resetting its window) ends and everything is checked now
         tracker.ResetFightLimits();
@@ -319,14 +387,14 @@ internal sealed partial class GameWindowWatcher(
             : ReapplyResult.Done);
     });
 
-    public void ToggleForegroundGame(nint windowHandle, Action<ReleaseResult> done) => _dispatcher?.BeginInvoke(() =>
+    public void ToggleForegroundGame(nint windowHandle, Action<ReleaseResult> done) => Post(() =>
     {
         var result = tracker.ToggleRelease(windowHandle, settings.Current);
         ReconcileGameWindows();   // right away: the user is waiting for it
         done(tracker.ConfirmRelease(windowHandle, result));
     });
 
-    public void MoveToNextDisplay(nint windowHandle, Action<MoveDisplayOutcome> done) => _dispatcher?.BeginInvoke(() =>
+    public void MoveToNextDisplay(nint windowHandle, Action<MoveDisplayOutcome> done) => Post(() =>
     {
         var outcome = tracker.MoveToNextDisplay(windowHandle, settings.Current);
         if (outcome.Result == MoveDisplayResult.Moved)
@@ -341,6 +409,14 @@ internal sealed partial class GameWindowWatcher(
 
     private void ReconcileGameWindows()
     {
+        if (_stopping)
+        {
+            return;
+        }
+
+        // This check covers whatever the armed debounce timer was waiting for
+        _debounceTimer?.Stop();
+
         // Pause puts the windows back first with the taskbar shown again: a window's saved position is relative to
         // the work area, which is larger while we hide the taskbar
         if (settings.Current.IsPaused)
@@ -359,7 +435,7 @@ internal sealed partial class GameWindowWatcher(
     /// <summary>Applies or releases mouse lock and taskbar hiding for whatever window is in the foreground now.</summary>
     private void UpdateForegroundEffects()
     {
-        if (_effects is null)
+        if (_effects is null || _stopping)
         {
             return;
         }

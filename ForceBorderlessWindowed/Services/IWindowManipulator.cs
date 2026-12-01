@@ -83,6 +83,12 @@ public interface IWindowManipulator
     (int Width, int Height)? GetClientSize(nint windowHandle);
 
     /// <summary>
+    /// The size of the whole window (outer rectangle) in physical pixels. null if the window is gone. For a window that
+    /// has no frame anymore: what is left outside the client area (a menu bar, a custom non-client area) is part of it.
+    /// </summary>
+    (int Width, int Height)? GetWindowSize(nint windowHandle);
+
+    /// <summary>
     /// Removes title bar and borders and moves the window to <paramref name="placement"/> on
     /// <paramref name="monitor"/>. Does nothing if it's already there.
     /// </summary>
@@ -91,7 +97,13 @@ public interface IWindowManipulator
     /// changed, but moving it was refused). Such a half-changed window still needs restoring.
     /// </param>
     /// <param name="failure">What failed, with AccessDenied or Failed; otherwise null.</param>
-    WindowChangeResult MakeBorderless(nint windowHandle, WindowRect placement, MonitorBounds monitor, out bool modified, out WindowChangeError? failure);
+    /// <param name="beforeModify">
+    /// Called once the window is known to be changeable (it answers, access is allowed, there is something to do),
+    /// right before the first change. Returns false to cancel: nothing is touched and the result is Failed. Lets the
+    /// caller write its recovery record only for windows that really get changed.
+    /// </param>
+    WindowChangeResult MakeBorderless(nint windowHandle, WindowRect placement, MonitorBounds monitor, out bool modified, out WindowChangeError? failure,
+        Func<bool>? beforeModify = null);
 
     /// <summary>
     /// The window's look now (right after our change to <paramref name="placement"/> on <paramref name="monitor"/>),

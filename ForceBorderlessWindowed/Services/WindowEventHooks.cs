@@ -34,6 +34,7 @@ public enum WindowEventKind
 internal sealed class WindowEventHooks : IDisposable
 {
     private readonly Action<WindowEventKind, nint> _callback;
+    private readonly Action<Exception>? _onError;
 
     // Kept in a field on purpose: Windows only holds a native pointer to the delegate.
     // A delegate that only lived in a local variable could be garbage collected → crash on the next event.
@@ -44,9 +45,15 @@ internal sealed class WindowEventHooks : IDisposable
     /// <summary>"Moved" hooks, one per watched process ID.</summary>
     private readonly Dictionary<uint, HWINEVENTHOOK> _moveHooks = [];
 
-    public WindowEventHooks(Action<WindowEventKind, nint> callback)
+    /// <param name="callback">
+    /// Gets the events. For <see cref="WindowEventKind.Foreground"/> the handle can be 0: no window is in the
+    /// foreground (secure desktop, UAC prompt, desktop switch).
+    /// </param>
+    /// <param name="onError">Gets what the callback throws: an exception must never travel back into Windows.</param>
+    public WindowEventHooks(Action<WindowEventKind, nint> callback, Action<Exception>? onError = null)
     {
         _callback = callback;
+        _onError = onError;
         _proc = OnEvent;
 
         try
@@ -96,10 +103,12 @@ internal sealed class WindowEventHooks : IDisposable
             _moveHooks.Remove(processId);
         }
 
-        foreach (var processId in processIds.Where(id => !_moveHooks.ContainsKey(id)))
+        // Never process 0: for SetWinEventHook that means every process, the very thing this method avoids
+        foreach (var processId in processIds.Where(id => id != 0 && !_moveHooks.ContainsKey(id)))
         {
+            // SKIPOWNPROCESS: our own windows are never games, whatever process ID ends up here
             var hook = PInvoke.SetWinEventHook(PInvoke.EVENT_OBJECT_LOCATIONCHANGE, PInvoke.EVENT_OBJECT_LOCATIONCHANGE,
-                HMODULE.Null, _proc, processId, 0, PInvoke.WINEVENT_OUTOFCONTEXT);
+                HMODULE.Null, _proc, processId, 0, PInvoke.WINEVENT_OUTOFCONTEXT | PInvoke.WINEVENT_SKIPOWNPROCESS);
 
             // Not fatal (e.g. the process just exited): the poll still catches changes, only later
             if (!hook.IsNull)
@@ -113,7 +122,14 @@ internal sealed class WindowEventHooks : IDisposable
     {
         // These events also fire for parts of windows (caret, cursor, scrollbars, child controls...).
         // Only the window itself is interesting. This filter runs for every event we receive, keep it cheap.
-        if (hwnd.IsNull || idObject != (int)OBJECT_IDENTIFIER.OBJID_WINDOW || idChild != PInvoke.CHILDID_SELF)
+        if (idObject != (int)OBJECT_IDENTIFIER.OBJID_WINDOW || idChild != PInvoke.CHILDID_SELF)
+        {
+            return;
+        }
+
+        // No window at all is only meaningful for "foreground": nothing is in front now (UAC prompt, secure desktop),
+        // so the mouse lock and taskbar hiding must let go
+        if (hwnd.IsNull && eventId != PInvoke.EVENT_SYSTEM_FOREGROUND)
         {
             return;
         }
@@ -128,9 +144,18 @@ internal sealed class WindowEventHooks : IDisposable
             _ => (WindowEventKind?)null,
         };
 
-        if (kind is { } k)
+        if (kind is not { } k)
+        {
+            return;
+        }
+
+        try
         {
             _callback(k, hwnd);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _onError?.Invoke(ex);
         }
     }
 

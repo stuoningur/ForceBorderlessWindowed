@@ -318,13 +318,15 @@ internal sealed partial class WindowTracker(
     /// <summary>Top-level window of a process whose exe is an enabled game. Called for window events: must stay cheap.</summary>
     public bool IsGameWindow(nint handle, AppSettings current)
     {
-        if (!queries.IsTopLevel(handle))
+        // Nothing to look for: no need to ask Windows about the window at all
+        if (current.IsPaused || GetEnabledGames(current).ByExe.Count == 0 || !queries.IsTopLevel(handle))
         {
             return false;
         }
 
+        // Never our own windows (settings, tray menu, overlays)
         var processId = queries.GetProcessId(handle);
-        if (processId == 0)
+        if (processId == 0 || processId == Environment.ProcessId)
         {
             return false;
         }
@@ -346,6 +348,12 @@ internal sealed partial class WindowTracker(
     /// <returns>The process IDs of the game and one-off windows, whose moves are worth watching.</returns>
     public HashSet<uint> Reconcile(AppSettings current)
     {
+        // Exiting: the windows were just put back, a late check must not change them again
+        if (_stopping)
+        {
+            return [];
+        }
+
         if (_recoveryPending)
         {
             RecoverFromLastRun();
@@ -658,7 +666,14 @@ internal sealed partial class WindowTracker(
                 continue;
             }
 
+            // Gone since the check above: process ID 0 must never reach the move hooks, where it means "every process"
             var processId = queries.GetProcessId(handle);
+            if (processId == 0)
+            {
+                _oneOff.Remove(handle);
+                continue;
+            }
+
             var exe = Path.GetFileName(queries.GetExecutablePath(processId)) ?? "?";
             try
             {
@@ -782,6 +797,31 @@ internal sealed partial class WindowTracker(
             _tracked[window.Handle] = tracked;
             _ignored.Remove(window.Handle);
         }
+        else if (!tracked.WasChanged)
+        {
+            // Seen before but never changed (minimized, not responding or refused so far): what it looked like then may
+            // be outdated. It may have gone fullscreen in the meantime (a loading game that is busy and then switches
+            // mode), which the "game switched mode" rule can't know without a change of ours: same rule as for a
+            // new window, left alone.
+            if (!manipulator.HasFrame(window.Handle))
+            {
+                _tracked.Remove(window.Handle);
+                if (!_ignored.ContainsKey(window.Handle))
+                {
+                    LogIgnoredFrameless(window.ExecutableName);
+                }
+
+                _ignored[window.Handle] = (window.ExecutableName, game.Id);
+                return;
+            }
+
+            if (manipulator.Capture(window.Handle) is not { } fresh)
+            {
+                return;   // closed in the meantime
+            }
+
+            tracked.Original = fresh;
+        }
         else if (GameWentFrameless(window.Handle, tracked))
         {
             // Same rule as for a new window: a game that removes its frame itself is left alone. Before the fight
@@ -825,14 +865,20 @@ internal sealed partial class WindowTracker(
             tracked.CompetingArea = queries.GetWindowArea(window.Handle);
         }
 
-        // The game's own size: read every time, so a resolution changed in the game is followed (not fought)
-        var gameSize = effective.Mode == PlacementMode.GameSize ? manipulator.GetClientSize(window.Handle) : null;
+        // The game's own size: read every time, so a resolution changed in the game is followed (not fought).
+        // While the frame is there, the inner area is the game's size. Once the frame is gone the whole window is: the
+        // inner area of a window that keeps a menu bar (or any other non-client area) is smaller than what we set, and
+        // setting that as the outer size would shrink it on every check.
+        var gameSize = effective.Mode != PlacementMode.GameSize ? null
+            : tracked.WasChanged && !manipulator.HasFrame(window.Handle) ? manipulator.GetWindowSize(window.Handle)
+            : manipulator.GetClientSize(window.Handle);
         var placement = PlacementCalculator.Resolve(game.Placement, defaultPlacement, monitor, gameSize);
-        // The first change of this window: its original state goes to disk *before* the change. Written only after
-        // it, a crash in between would leave a frameless window that the next start takes for the game's own mode.
-        // A minimized or not responding window isn't changed yet: no record either (that would write the file twice
-        // on every check until it can be changed). Skipped right here, not left to the manipulator's own check: a
-        // window that responds again (or is opened) in between would be changed without its record on disk.
+        // The first change of this window: its original state goes to disk *before* the change (see beforeModify
+        // below). Written only after it, a crash in between would leave a frameless window that the next start takes for
+        // the game's own mode.
+        // A minimized or not responding window isn't changed yet: no record either. Skipped right here, not left to
+        // the manipulator's own check: a window that responds again (or is opened) in between would otherwise be
+        // changed without its record on disk.
         // Not on disk (file locked, folder not writable, last run's file not read yet): no change at all, the next
         // check tries again. Shown as "failed" meanwhile, so it doesn't go unnoticed if it never works.
         if (!tracked.WasChanged && queries.IsMinimized(window.Handle))
@@ -847,24 +893,36 @@ internal sealed partial class WindowTracker(
             return;
         }
 
-        if (!tracked.WasChanged)
+        // The record is written by the manipulator's callback, once it knows the window can really be changed (it
+        // answers, access is allowed, there is something to do). A window that is refused (an elevated game) would
+        // otherwise get its record written and dropped again on every check.
+        var recordFailed = false;
+        Func<bool>? beforeModify = tracked.WasChanged ? null : () =>
         {
             tracked.ChangeStarting = true;
-            if (!PersistChangedWindows())
+            if (PersistChangedWindows())
             {
-                tracked.ChangeStarting = false;
-                if (tracked.LastResult != WindowChangeResult.Failed)
-                {
-                    LogNotRecorded(window.ExecutableName);
-                }
-
-                tracked.LastResult = WindowChangeResult.Failed;
-                return;
+                return true;
             }
-        }
 
-        var result = manipulator.MakeBorderless(window.Handle, placement, monitor, out var modified, out var error);
+            tracked.ChangeStarting = false;
+            recordFailed = true;
+            return false;
+        };
+
+        var result = manipulator.MakeBorderless(window.Handle, placement, monitor, out var modified, out var error, beforeModify);
         tracked.ChangeStarting = false;   // nothing changed after all: the check's last write drops it again
+
+        if (recordFailed)
+        {
+            if (tracked.LastResult != WindowChangeResult.Failed)
+            {
+                LogNotRecorded(window.ExecutableName);
+            }
+
+            tracked.LastResult = WindowChangeResult.Failed;
+            return;
+        }
 
         // Also when only part of the change worked: that window needs restoring as well
         if (modified)
@@ -1111,7 +1169,12 @@ internal sealed partial class WindowTracker(
 
         /// <summary>Identifies this run of the game on disk (see ChangedWindowsStore); null = unknown, not stored then.</summary>
         public long? ProcessStartTime { get; } = processStartTime;
-        public WindowSnapshot Original { get; } = original;
+
+        /// <summary>
+        /// The window's state before our change. Taken again on every check until the first change, so a window that
+        /// was minimized or not responding when first seen doesn't keep an outdated state from its start-up.
+        /// </summary>
+        public WindowSnapshot Original { get; set; } = original;
         public WindowChangeResult? LastResult { get; set; }
 
         /// <summary>What failed in the last change, so a retry that fails the same way isn't logged again.</summary>

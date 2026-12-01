@@ -112,7 +112,10 @@ internal sealed partial class HotkeyService(
         if (!TryRegister(ProbeId, hotkey))
         {
             var error = Marshal.GetLastPInvokeError();
-            LogProbeTaken(hotkey, error);
+
+            // Called from the low-level keyboard hook while recording (see HotkeyRecordingHook): Windows drops that hook
+            // when it is slow to answer, so no file access here
+            _ = Task.Run(() => LogProbeTaken(hotkey, error));
             return false;
         }
 

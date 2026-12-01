@@ -72,8 +72,9 @@ internal sealed class ProcessDiscoveryService : IProcessDiscoveryService
                 continue;
             }
 
+            // Never our own windows: matching one would ask it for its title (a message to our UI thread)
             var processId = GetProcessId(hwnd);
-            if (processId == 0)
+            if (processId == 0 || processId == Environment.ProcessId)
             {
                 continue;
             }

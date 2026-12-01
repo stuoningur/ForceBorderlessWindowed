@@ -44,6 +44,12 @@ internal sealed class FakeWindow
     /// <summary>The game switched to its own fullscreen/borderless mode since our change.</summary>
     public bool SwitchedOwnMode { get; set; }
 
+    /// <summary>
+    /// A menu bar (or other non-client area that stays without the frame): the window's inner area is this much
+    /// shorter than the window, with or without a frame.
+    /// </summary>
+    public int MenuHeight { get; set; }
+
     public (int Left, int Top, int Right, int Bottom) Rect { get; set; } = (100, 100, 1380, 820);
 
     public long Area => (long)(Rect.Right - Rect.Left) * (Rect.Bottom - Rect.Top);
@@ -91,15 +97,20 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
     /// <summary>Title bar 31 px, borders 8 px, like a default Windows 11 frame at 100 %.</summary>
     public (int Width, int Height)? GetClientSize(nint windowHandle) => Find(windowHandle) is { } w
         ? w.HasFrame
-            ? (w.Rect.Right - w.Rect.Left - 16, w.Rect.Bottom - w.Rect.Top - 39)
-            : (w.Rect.Right - w.Rect.Left, w.Rect.Bottom - w.Rect.Top)
+            ? (w.Rect.Right - w.Rect.Left - 16, w.Rect.Bottom - w.Rect.Top - 39 - w.MenuHeight)
+            : (w.Rect.Right - w.Rect.Left, w.Rect.Bottom - w.Rect.Top - w.MenuHeight)
+        : null;
+
+    public (int Width, int Height)? GetWindowSize(nint windowHandle) => Find(windowHandle) is { } w
+        ? (w.Rect.Right - w.Rect.Left, w.Rect.Bottom - w.Rect.Top)
         : null;
 
     public WindowSnapshot? Capture(nint windowHandle) => Find(windowHandle) is { } w
         ? new WindowSnapshot { Style = w.HasFrame ? 0x00CF0000u : 0, NormalRect = w.Rect }
         : null;
 
-    public WindowChangeResult MakeBorderless(nint windowHandle, WindowRect placement, MonitorBounds monitor, out bool modified, out WindowChangeError? error)
+    public WindowChangeResult MakeBorderless(nint windowHandle, WindowRect placement, MonitorBounds monitor, out bool modified, out WindowChangeError? error,
+        Func<bool>? beforeModify = null)
     {
         modified = false;
         error = null;
@@ -124,6 +135,11 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
         {
             error = new WindowChangeError("SetWindowLong (style)", 5);
             return WindowChangeResult.AccessDenied;
+        }
+
+        if (beforeModify is not null && !beforeModify())
+        {
+            return WindowChangeResult.Failed;
         }
 
         BeforeChange?.Invoke(windowHandle);

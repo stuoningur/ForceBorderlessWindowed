@@ -12,10 +12,12 @@ namespace ForceBorderlessWindowed.Services;
 internal sealed class WindowManipulator : IWindowManipulator
 {
     // Everything that draws a title bar or border. WS_CAPTION = WS_BORDER | WS_DLGFRAME.
-    // The min/max boxes and the system menu only make sense with a title bar, so they go too.
+    // The maximize box and the system menu only make sense with a title bar, so they go too (no Aero Snap
+    // maximizing, no Alt+Space menu in a game). The minimize box stays: without a title bar it draws nothing, and
+    // it is what lets a click on the taskbar button minimize the window.
     private const WINDOW_STYLE FrameStyles =
         WINDOW_STYLE.WS_CAPTION | WINDOW_STYLE.WS_THICKFRAME | WINDOW_STYLE.WS_SYSMENU
-        | WINDOW_STYLE.WS_MINIMIZEBOX | WINDOW_STYLE.WS_MAXIMIZEBOX;
+        | WINDOW_STYLE.WS_MAXIMIZEBOX;
 
     // Only the extended styles that draw edges. Unlike Borderless Gaming we keep WS_EX_LAYERED
     // (removing it can make a window invisible) and WS_EX_APPWINDOW (removes the taskbar button).
@@ -28,12 +30,13 @@ internal sealed class WindowManipulator : IWindowManipulator
     private const WINDOW_STYLE StateStyles =
         WINDOW_STYLE.WS_MAXIMIZE | WINDOW_STYLE.WS_MINIMIZE | WINDOW_STYLE.WS_VISIBLE;
 
-    // FRAMECHANGED: Windows recalculates the frame. Without it the old border stays until the next redraw.
+    // FRAMECHANGED (added only when styles changed): Windows recalculates the frame. Without it the old border stays
+    // until the next redraw. A move or resize alone doesn't need it.
     // NOACTIVATE / NOZORDER / NOOWNERZORDER: don't steal focus or reorder windows.
     // ASYNCWINDOWPOS: hand the move to the game's thread instead of waiting for it, so a game that is
     // busy loading doesn't block the watcher (and with it alt-tab handling for the mouse lock).
     private const SET_WINDOW_POS_FLAGS PositionFlags =
-        SET_WINDOW_POS_FLAGS.SWP_FRAMECHANGED | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE
+        SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE
         | SET_WINDOW_POS_FLAGS.SWP_NOZORDER | SET_WINDOW_POS_FLAGS.SWP_NOOWNERZORDER
         | SET_WINDOW_POS_FLAGS.SWP_ASYNCWINDOWPOS;
 
@@ -61,10 +64,18 @@ internal sealed class WindowManipulator : IWindowManipulator
 
         // GetWindowPlacement instead of GetWindowRect: it also knows the normal size of a maximized window
         var normal = placement.rcNormalPosition;
+        var style = (uint)PInvoke.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_STYLE);
+        var exStyle = (uint)PInvoke.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
+        // Closed while we read it: the zero styles of a dead window must never become a snapshot
+        if (!PInvoke.IsWindow(hwnd))
+        {
+            return null;
+        }
+
         return new WindowSnapshot
         {
-            Style = (uint)PInvoke.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_STYLE),
-            ExStyle = (uint)PInvoke.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE),
+            Style = style,
+            ExStyle = exStyle,
             NormalRect = (normal.left, normal.top, normal.right, normal.bottom),
             // A minimized window is never "zoomed", even one that comes back maximized: the placement knows that
             WasMaximized = PInvoke.IsZoomed(hwnd)
@@ -74,6 +85,9 @@ internal sealed class WindowManipulator : IWindowManipulator
 
     public (int Width, int Height)? GetClientSize(nint windowHandle) =>
         PInvoke.GetClientRect(new HWND(windowHandle), out var rect) ? (rect.right - rect.left, rect.bottom - rect.top) : null;
+
+    public (int Width, int Height)? GetWindowSize(nint windowHandle) =>
+        PInvoke.GetWindowRect(new HWND(windowHandle), out var rect) ? (rect.right - rect.left, rect.bottom - rect.top) : null;
 
     // State bits plus "disabled" (a game disables its window while it shows a dialog): none of them is a change of mode
     private const uint LookIgnoredStyles = (uint)(StateStyles | WINDOW_STYLE.WS_DISABLED);
@@ -151,7 +165,8 @@ internal sealed class WindowManipulator : IWindowManipulator
             && rect.right >= info.rcMonitor.right && rect.bottom >= info.rcMonitor.bottom;
     }
 
-    public WindowChangeResult MakeBorderless(nint windowHandle, WindowRect placement, MonitorBounds monitor, out bool modified, out WindowChangeError? error)
+    public WindowChangeResult MakeBorderless(nint windowHandle, WindowRect placement, MonitorBounds monitor, out bool modified, out WindowChangeError? error,
+        Func<bool>? beforeModify = null)
     {
         modified = false;
         error = null;
@@ -196,6 +211,12 @@ internal sealed class WindowManipulator : IWindowManipulator
             return unresponsive;
         }
 
+        // Changeable and something to do: the caller's last chance to cancel (its recovery record goes to disk here)
+        if (beforeModify is not null && !beforeModify())
+        {
+            return WindowChangeResult.Failed;
+        }
+
         // A maximized window ignores size changes. SHOWNOACTIVATE un-maximizes without stealing focus
         // (SW_RESTORE would activate it).
         if (isMaximized)
@@ -213,9 +234,10 @@ internal sealed class WindowManipulator : IWindowManipulator
 
         // Only moved or resized (the frame is gone already): the styles are left alone, so the game isn't sent
         // style-change messages for nothing (each one waits for the game to answer)
-        if (style != newStyle || exStyle != newExStyle)
+        var stylesChanged = style != newStyle || exStyle != newExStyle;
+        if (stylesChanged)
         {
-            var result = SetStyles(hwnd, (uint)newStyle, (uint)newExStyle, ref modified, out error);
+            var result = SetStyles(hwnd, (uint)style, (uint)newStyle, (uint)exStyle, (uint)newExStyle, ref modified, out error);
             if (result != WindowChangeResult.Applied)
             {
                 return result;
@@ -238,7 +260,9 @@ internal sealed class WindowManipulator : IWindowManipulator
             modified = true;   // moved: its old place is part of what a restore puts back
         }
 
-        if (!PInvoke.SetWindowPos(hwnd, HWND.Null, x, y, placement.Width, placement.Height, PositionFlags))
+        // The frame is recalculated once, with the final size (not on the first move above, not when only moving)
+        var finalFlags = stylesChanged ? PositionFlags | SET_WINDOW_POS_FLAGS.SWP_FRAMECHANGED : PositionFlags;
+        if (!PInvoke.SetWindowPos(hwnd, HWND.Null, x, y, placement.Width, placement.Height, finalFlags))
         {
             return LastErrorResult("SetWindowPos", out error);
         }
@@ -271,20 +295,13 @@ internal sealed class WindowManipulator : IWindowManipulator
         var exStyle = (currentExStyle & ~(uint)EdgeExStyles) | (snapshot.ExStyle & (uint)EdgeExStyles);
 
         var restoredAny = false;   // not needed here: a failed restore is simply retried as a whole
-        var result = SetStyles(hwnd, style, exStyle, ref restoredAny, out error);
+        var result = SetStyles(hwnd, currentStyle, style, currentExStyle, exStyle, ref restoredAny, out error);
         if (result != WindowChangeResult.Applied)
         {
             return result;
         }
 
-        // Make the frame visible again before moving, then let SetWindowPlacement put back
-        // the normal size/position and the maximized state in one go
-        if (!PInvoke.SetWindowPos(hwnd, HWND.Null, 0, 0, 0, 0,
-                PositionFlags | SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE))
-        {
-            return LastErrorResult("SetWindowPos (frame)", out error);
-        }
-
+        // SetWindowPlacement puts back the normal size/position and the maximized state in one go
         var (left, top, right, bottom) = snapshot.NormalRect;
         var placement = new WINDOWPLACEMENT
         {
@@ -315,9 +332,20 @@ internal sealed class WindowManipulator : IWindowManipulator
             placement.showCmd = snapshot.WasMaximized ? SHOW_WINDOW_CMD.SW_SHOWMAXIMIZED : SHOW_WINDOW_CMD.SW_SHOWNOACTIVATE;
         }
 
-        return PInvoke.SetWindowPlacement(hwnd, in placement)
-            ? WindowChangeResult.Applied
-            : LastErrorResult("SetWindowPlacement", out error);
+        if (!PInvoke.SetWindowPlacement(hwnd, in placement))
+        {
+            return LastErrorResult("SetWindowPlacement", out error);
+        }
+
+        // Then Windows recalculates the frame at the restored place, so title bar and borders show up cleanly
+        if ((style != currentStyle || exStyle != currentExStyle)
+            && !PInvoke.SetWindowPos(hwnd, HWND.Null, 0, 0, 0, 0,
+                PositionFlags | SET_WINDOW_POS_FLAGS.SWP_FRAMECHANGED | SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE))
+        {
+            return LastErrorResult("SetWindowPos (frame)", out error);
+        }
+
+        return WindowChangeResult.Applied;
     }
 
     /// <summary>What the log says about a probe result: only a refused probe has a Win32 error to name.</summary>
@@ -358,30 +386,46 @@ internal sealed class WindowManipulator : IWindowManipulator
     }
 
     /// <summary>Whether the window is (mostly) on the monitor whose top-left corner is at the given point.</summary>
-    private static bool IsOnMonitorAt(HWND hwnd, int left, int top) =>
-        PInvoke.MonitorFromWindow(hwnd, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST)
-        == PInvoke.MonitorFromPoint(new System.Drawing.Point(left, top), MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONULL);
+    private static bool IsOnMonitorAt(HWND hwnd, int left, int top)
+    {
+        var target = PInvoke.MonitorFromPoint(new System.Drawing.Point(left, top), MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONULL);
 
+        // No monitor there (unplugged since the displays were read): nothing to move to, so no extra move
+        return target.IsNull
+            || PInvoke.MonitorFromWindow(hwnd, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST) == target;
+    }
+
+    /// <summary>Writes only the style words that differ from the current ones: each write sends the game a message.</summary>
     /// <param name="modified">Set to true as soon as one of the two styles was changed.</param>
-    private static WindowChangeResult SetStyles(HWND hwnd, uint style, uint exStyle, ref bool modified, out WindowChangeError? error)
+    private static WindowChangeResult SetStyles(HWND hwnd, uint currentStyle, uint style, uint currentExStyle, uint exStyle,
+        ref bool modified, out WindowChangeError? error)
     {
         error = null;
+
         // SetWindowLong returns the previous value, which can legitimately be 0.
         // Only "0 and last error set" means failure, so the last error has to be cleared first.
-        Marshal.SetLastPInvokeError(0);
-        if (PInvoke.SetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_STYLE, (int)style) == 0
-            && Marshal.GetLastPInvokeError() != 0)
+        if (style != currentStyle)
         {
-            return LastErrorResult("SetWindowLong (style)", out error);
+            Marshal.SetLastPInvokeError(0);
+            if (PInvoke.SetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_STYLE, (int)style) == 0
+                && Marshal.GetLastPInvokeError() != 0)
+            {
+                return LastErrorResult("SetWindowLong (style)", out error);
+            }
+
+            modified = true;
         }
 
-        modified = true;
-
-        Marshal.SetLastPInvokeError(0);
-        if (PInvoke.SetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE, (int)exStyle) == 0
-            && Marshal.GetLastPInvokeError() != 0)
+        if (exStyle != currentExStyle)
         {
-            return LastErrorResult("SetWindowLong (extended style)", out error);
+            Marshal.SetLastPInvokeError(0);
+            if (PInvoke.SetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE, (int)exStyle) == 0
+                && Marshal.GetLastPInvokeError() != 0)
+            {
+                return LastErrorResult("SetWindowLong (extended style)", out error);
+            }
+
+            modified = true;
         }
 
         return WindowChangeResult.Applied;

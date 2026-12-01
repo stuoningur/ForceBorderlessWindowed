@@ -1115,4 +1115,98 @@ public class WindowTrackerTests
         Assert.False(_tracker.IsGameWindow(2, _settings));
         Assert.False(_tracker.IsGameWindow(3, _settings));
     }
+
+    [Fact]
+    public void IsGameWindow_WhenPausedOrNoGameIsEnabled_IsFalse()
+    {
+        _desktop.AddWindow(1, 100, GameExe);
+
+        Assert.False(_tracker.IsGameWindow(1, _settings with { IsPaused = true }));
+        Assert.False(_tracker.IsGameWindow(1, _settings with { Games = [] }));
+        Assert.False(_tracker.IsGameWindow(1, _settings with { Games = [new GameProfile { ExecutableName = GameExe, Enabled = false }] }));
+        Assert.True(_tracker.IsGameWindow(1, _settings));
+    }
+
+    [Fact]
+    public void GameSize_WithAMenuBar_DoesNotShrinkTheWindowOnEveryCheck()
+    {
+        _settings = new AppSettings { DefaultPlacement = new PlacementSettings { Mode = PlacementMode.GameSize }, Games = _settings.Games };
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        window.MenuHeight = 20;   // stays after the frame is gone: the inner area is 20 px shorter than the window
+        window.Rect = (100, 100, 100 + 1920 + 16, 100 + 1080 + 39 + 20);   // 1920 × 1080 inside its frame
+
+        Check();
+        Assert.Equal((760, 180, 2680, 1260), window.Rect);
+
+        Check();
+        Check();
+        Check();
+
+        Assert.Equal((760, 180, 2680, 1260), window.Rect);
+        Assert.Equal(1, _desktop.MakeBorderlessCalls);
+    }
+
+    [Fact]
+    public void RefusedWindow_IsNotWrittenToDiskOnEveryCheck()
+    {
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        window.AccessDenied = true;   // an elevated game: nothing will ever be changed, so there is nothing to record
+
+        Check();
+        var afterFirstCheck = _store.SaveCalls;   // the very first write always happens: the file's state isn't known yet
+        Check();
+        Check();
+
+        Assert.Equal(afterFirstCheck, _store.SaveCalls);
+        Assert.Empty(_store.Records);
+    }
+
+    [Fact]
+    public void WindowSeenWhileMinimized_ThatThenGoesFramelessBeforeItIsChanged_IsLeftAlone()
+    {
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        window.Minimized = true;
+        Check();   // seen, not changed yet
+
+        // Opened again, but in the game's own fullscreen mode by now
+        window.Minimized = false;
+        window.HasFrame = false;
+        var before = window.Rect;
+        Check();
+
+        Assert.Equal(0, _desktop.MakeBorderlessCalls);
+        Assert.Equal(before, window.Rect);
+        Assert.Equal(GameWindowStatus.NoFrame, StatusOf(GameExe));
+    }
+
+    [Fact]
+    public void WindowSeenWhileHung_ThatWasResizedMeanwhile_IsRestoredToItsSizeFromBeforeOurChange()
+    {
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        window.Hung = true;
+        Check();   // seen while loading, with its start-up size
+
+        window.Hung = false;
+        window.Rect = (200, 200, 1000, 800);   // finished loading, took its real size
+        Check();
+        Assert.False(window.HasFrame);
+
+        _settings = _settings with { IsPaused = true };
+        Check();
+
+        Assert.True(window.HasFrame);
+        Assert.Equal((200, 200, 1000, 800), window.Rect);
+    }
+
+    [Fact]
+    public void Reconcile_AfterExitBegan_DoesNotChangeWindowsAgain()
+    {
+        var window = _desktop.AddWindow(1, 100, GameExe);
+
+        _tracker.BeginExit();
+        Check();
+
+        Assert.True(window.HasFrame);
+        Assert.Equal(0, _desktop.MakeBorderlessCalls);
+    }
 }
