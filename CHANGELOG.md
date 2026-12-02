@@ -4,6 +4,36 @@ Every release gets a section here before its tag is pushed: the release workflow
 and stops if the section is missing. Newest first; the heading is `## [version] - date`, with the version exactly as
 in `<Version>` of `ForceBorderlessWindowed.csproj`.
 
+## [0.12.2-beta] - 2026-12-02
+
+### Added
+
+- A message in the settings window when saving fails (a locked or unwritable folder, a full disk). It says why, keeps your changes and changes nothing else, instead of the "unexpected error" dialog.
+- The window inspector opens on the display of the settings window and is never wider or taller than that display, also on a 4K display with 300% scaling. Its list sits in a card like the rest of the window.
+- A screen reader announces when a hotkey field starts recording and which keys were recorded, and when "Copy summary" has copied.
+
+### Changed
+
+- The tray menu updates a game's status in place instead of rebuilding the list, so an open Games menu no longer flickers or loses its place.
+- Long game names in the tray menu are shortened with a tooltip, and the "Game settings" entries show the same window class and title filter as the Games menu. A `_` in a game or window name stays a `_` and no longer turns into an access key. The Games menu scrolls when it has many games, follows the Windows setting for menu animations and has no shadow in a contrast theme.
+- The settings window can be made lower (minimum height 440 instead of 560).
+- Disabled buttons are shown in the disabled text color in every window and dialog, and the label of a disabled "Save & apply" or "Add" button is readable in High Contrast themes.
+- The window title icon follows the colors of a contrast theme, and a switch between contrast themes with the same window colors is noticed too.
+- The ring around a game's status badge in the Games list is opaque, so the icon no longer shines through.
+- "Open file location" tells you to pick the file with "Browse..." when the path is unknown. The Export and Import dialogs have their own titles, and the Add dialog says so when every running program is in the list already.
+
+### Fixed
+
+- A settings file that starts with a UTF-8 byte order mark (saved by older Notepad or by Windows PowerShell) is read instead of being reported as unreadable and moved aside.
+- A hidden menu bar and a forced popup style are kept in the recovery file, so they are put back after the app crashed or was closed while a game ran.
+- With "Give the window the popup style", a window that was maximized keeps the popup style.
+- Autostart keeps the folder given with `--data-dir`, and the app keeps it when it restarts itself. A helper that can't be started (administrator rights declined) is reported instead of failing the restart.
+- In the placement editor, the vertical position, the locked width-to-height ratio, the work area option and the preview of a window below the display's top edge are right after a change, after "Fit to display", "Fill" and "Use the game's size" and when the editor opens.
+- Changing the title or class skip lists of a game updates the duplicate warning and the running status at once, and games that only skip windows by title are watched for title changes.
+- Loading settings corrects a startup delay outside 0 to 30 seconds, exclude lists with blanks, an offset that doesn't match the vertical position and a language the app doesn't offer.
+- The audio session name of the "mute in background" option is released after use.
+- "Copy summary" no longer stays on "Copied" when clicked twice.
+
 ## [0.12.1-beta] - 2026-12-02
 
 ### Fixed
