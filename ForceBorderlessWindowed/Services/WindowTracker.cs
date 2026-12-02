@@ -372,6 +372,32 @@ internal sealed partial class WindowTracker(
         });
     }
 
+    /// <summary>
+    /// The processes of the games with "mute in the background" that are not the program in the foreground: their audio
+    /// is muted until they come back. Only games whose window we changed; nothing while paused.
+    /// </summary>
+    public HashSet<uint> BackgroundMuteProcesses(nint foreground, AppSettings current)
+    {
+        var result = new HashSet<uint>();
+        if (current.IsPaused)
+        {
+            return result;
+        }
+
+        var games = GetEnabledGames(current).ById;
+        var foregroundProcess = foreground == 0 ? 0 : queries.GetProcessId(foreground);
+        foreach (var tracked in _tracked.Values)
+        {
+            if (tracked.WasChanged && !tracked.RestorePending && tracked.ProcessId != foregroundProcess
+                && games.TryGetValue(tracked.ProfileId, out var game) && game.MuteInBackground)
+            {
+                result.Add(tracked.ProcessId);
+            }
+        }
+
+        return result;
+    }
+
     private static GameProfile WithOverrides(GameProfile game, TrackedWindow tracked) =>
         !tracked.FlipLockCursor && !tracked.FlipHideTaskbar && !tracked.FlipBlackBackground
             ? game

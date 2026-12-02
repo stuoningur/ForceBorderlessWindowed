@@ -503,6 +503,8 @@ internal sealed partial class GameWindowWatcher(
             game?.BlackBackground == true, game?.PreventDisplaySleep == true,
             game?.BackdropOpacityPercent ?? 100, game?.DimOtherDisplays == true);
 
+        _effects.UpdateMute(tracker.BackgroundMuteProcesses(foreground, settings.Current));
+
         // Windows resets the mouse clip now and then (e.g. UAC prompt, some games): re-check while active
         if (_effectsTimer is not null)
         {

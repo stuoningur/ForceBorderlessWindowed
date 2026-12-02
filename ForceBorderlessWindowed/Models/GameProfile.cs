@@ -136,6 +136,12 @@ public sealed record GameProfile
     public bool DimOtherDisplays { get; init; }
 
     /// <summary>
+    /// Mute the game's audio (its entry in the Windows volume mixer) while it is not the window in the foreground, and give it
+    /// back when it is. Always given back on pause, exit and, after a crash, at the next start.
+    /// </summary>
+    public bool MuteInBackground { get; init; }
+
+    /// <summary>
     /// Keep the window above all others (and the taskbar, which stays visible) while it is borderless. Taken back when
     /// the window is put back.
     /// </summary>

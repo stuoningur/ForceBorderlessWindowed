@@ -115,7 +115,9 @@ internal sealed class FakeStateStore : IEffectsStateStore
     /// <summary>Writing and clearing fail like a registry that can't be written.</summary>
     public bool Fails { get; set; }
 
-    public void Write(string? clip, IReadOnlyList<string> taskbars)
+    public IReadOnlyList<string> Muted { get; private set; } = [];
+
+    public void Write(string? clip, IReadOnlyList<string> taskbars, IReadOnlyList<string>? mutedProcesses = null)
     {
         if (Fails)
         {
@@ -125,6 +127,7 @@ internal sealed class FakeStateStore : IEffectsStateStore
         Writes++;
         Clip = clip;
         Taskbars = taskbars;
+        Muted = mutedProcesses ?? [];
     }
 
     public void Clear()

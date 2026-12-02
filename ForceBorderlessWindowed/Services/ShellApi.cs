@@ -21,6 +21,12 @@ internal interface IForegroundEffects
     void Update(nint gameWindow, bool lockCursor, bool hideTaskbar, bool blackBackground, bool preventSleep = false,
         int backdropOpacity = 100, bool dimOtherDisplays = false);
 
+    /// <summary>
+    /// The processes whose audio is muted now (the games with "mute in the background" that are not in the foreground);
+    /// everything muted before that isn't in the set anymore is given back. Called with the full set every time.
+    /// </summary>
+    void UpdateMute(IReadOnlySet<uint> processIds);
+
     /// <summary>Releases everything for good (app exit). Any thread.</summary>
     void Stop();
 
@@ -77,8 +83,8 @@ internal interface IShellApi
 /// </summary>
 internal interface IEffectsStateStore
 {
-    /// <summary>Records what is applied: the mouse clip ("l,t,r,b") and the handles of the hidden taskbars.</summary>
-    void Write(string? clip, IReadOnlyList<string> taskbars);
+    /// <summary>Records what is applied: the mouse clip ("l,t,r,b"), the handles of the hidden taskbars, the muted process IDs.</summary>
+    void Write(string? clip, IReadOnlyList<string> taskbars, IReadOnlyList<string>? mutedProcesses = null);
 
     /// <summary>Nothing is applied anymore.</summary>
     void Clear();
@@ -166,9 +172,10 @@ internal sealed class RegistryEffectsStateStore : IEffectsStateStore
     public const string StateKeyPath = @"Software\ForceBorderlessWindowed\ActiveEffects";
     public const string ClipValue = "Clip";
     public const string TaskbarsValue = "HiddenTaskbars";
+    public const string MutedValue = "MutedProcesses";
 
     // Only the crash clean-up depends on it; the effects themselves work without: a failure here is not an error
-    public void Write(string? clip, IReadOnlyList<string> taskbars)
+    public void Write(string? clip, IReadOnlyList<string> taskbars, IReadOnlyList<string>? mutedProcesses = null)
     {
         try
         {
@@ -184,6 +191,7 @@ internal sealed class RegistryEffectsStateStore : IEffectsStateStore
             }
 
             key.SetValue(TaskbarsValue, taskbars.ToArray(), RegistryValueKind.MultiString);
+            key.SetValue(MutedValue, (mutedProcesses ?? []).ToArray(), RegistryValueKind.MultiString);
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or System.IO.IOException)
         {

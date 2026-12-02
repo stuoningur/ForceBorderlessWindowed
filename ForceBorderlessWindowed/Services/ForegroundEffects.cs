@@ -51,15 +51,63 @@ internal sealed class ForegroundEffects : IForegroundEffects
     private string? _recordedState;
 
     public ForegroundEffects()
-        : this(new Win32ShellApi(), new RegistryEffectsStateStore(), () => new GameBackdrop())
+        : this(new Win32ShellApi(), new RegistryEffectsStateStore(), () => new GameBackdrop(), new CoreAudioProcessAudio())
     {
     }
 
-    public ForegroundEffects(IShellApi api, IEffectsStateStore store, Func<IBackdrop> createBackdrop)
+    public ForegroundEffects(IShellApi api, IEffectsStateStore store, Func<IBackdrop> createBackdrop, IProcessAudio? audio = null)
     {
         _api = api;
         _store = store;
         _createBackdrop = createBackdrop;
+        _audio = audio;
+    }
+
+    private readonly IProcessAudio? _audio;
+
+    /// <summary>The processes whose audio we muted; the key is the process ID, the value when it was last (re)applied.</summary>
+    private readonly Dictionary<uint, long> _muted = [];
+
+    /// <summary>
+    /// A game opens its audio sessions when it likes, and a new one after we muted: muted processes are looked at again
+    /// this often. Cheap: a few Core Audio calls.
+    /// </summary>
+    private const long MuteRescanMilliseconds = 2000;
+
+    public void UpdateMute(IReadOnlySet<uint> processIds)
+    {
+        if (_audio is null)
+        {
+            return;
+        }
+
+        lock (_lock)
+        {
+            IReadOnlySet<uint> wanted = _stopped ? new HashSet<uint>() : processIds;
+            var now = Environment.TickCount64;
+
+            foreach (var gone in _muted.Keys.Where(pid => !wanted.Contains(pid)).ToList())
+            {
+                _audio.SetMuted(gone, false);
+                _muted.Remove(gone);
+            }
+
+            foreach (var pid in wanted)
+            {
+                if (!_muted.TryGetValue(pid, out var last))
+                {
+                    _muted[pid] = now;
+                    _audio.SetMuted(pid, true);
+                }
+                else if (now - last >= MuteRescanMilliseconds)
+                {
+                    _muted[pid] = now;
+                    _audio.SetMuted(pid, true);   // a session that started since
+                }
+            }
+
+            RecordState();
+        }
     }
 
     private bool _awake;
@@ -71,7 +119,7 @@ internal sealed class ForegroundEffects : IForegroundEffects
         {
             lock (_lock)
             {
-                return _clip is not null || _hiddenTaskbars.Count > 0 || _backdropShown is not null;
+                return _clip is not null || _hiddenTaskbars.Count > 0 || _backdropShown is not null || _muted.Count > 0;
             }
         }
     }
@@ -129,6 +177,7 @@ internal sealed class ForegroundEffects : IForegroundEffects
         lock (_lock)
         {
             _stopped = true;
+            UpdateMute(new HashSet<uint>());
             Update(0, lockCursor: false, hideTaskbar: false, blackBackground: false, preventSleep: false);
             _backdrop?.Dispose();
             _backdrop = null;
@@ -201,6 +250,14 @@ internal sealed class ForegroundEffects : IForegroundEffects
                             PInvoke.ShowWindowAsync(new HWND((nint)handle), SHOW_WINDOW_CMD.SW_SHOWNA);
                         }
                     }
+                }
+
+                // Muted processes: given back whatever the state of the mixer is, nothing else knows who muted what
+                if (key.GetValue(RegistryEffectsStateStore.MutedValue) is string[] muted)
+                {
+                    new CoreAudioProcessAudio().UnmuteAll(muted
+                        .Select(text => uint.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var pid) ? pid : 0)
+                        .Where(pid => pid != 0));
                 }
 
                 if (key.GetValue(RegistryEffectsStateStore.ClipValue) is string clipText && TryParseRect(clipText, out var clip)
@@ -328,14 +385,17 @@ internal sealed class ForegroundEffects : IForegroundEffects
     private void RecordState()
     {
         // The common case on the 500 ms ticks: nothing applied and nothing recorded, so nothing to build or compare
-        if (_clip is null && _hiddenTaskbars.Count == 0 && _recordedState is null)
+        if (_clip is null && _hiddenTaskbars.Count == 0 && _muted.Count == 0 && _recordedState is null)
         {
             return;
         }
 
         var clip = _clip is { } c ? string.Create(CultureInfo.InvariantCulture, $"{c.left},{c.top},{c.right},{c.bottom}") : null;
         var taskbars = _hiddenTaskbars.Select(t => ((nint)t).ToString(CultureInfo.InvariantCulture)).ToArray();
-        var state = clip is null && taskbars.Length == 0 ? null : $"{clip}|{string.Join(',', taskbars)}";
+        var muted = _muted.Keys.Order().Select(pid => pid.ToString(CultureInfo.InvariantCulture)).ToArray();
+        var state = clip is null && taskbars.Length == 0 && muted.Length == 0
+            ? null
+            : $"{clip}|{string.Join(',', taskbars)}|{string.Join(',', muted)}";
 
         // Nothing recorded and nothing applied: also true at startup, when UndoRecorded just removed the key
         if (state == _recordedState)
@@ -351,7 +411,7 @@ internal sealed class ForegroundEffects : IForegroundEffects
             }
             else
             {
-                _store.Write(clip, taskbars);
+                _store.Write(clip, taskbars, muted);
             }
 
             _recordedState = state;

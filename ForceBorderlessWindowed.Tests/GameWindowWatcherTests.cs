@@ -27,6 +27,10 @@ public sealed class GameWindowWatcherTests : IAsyncDisposable
         {
         }
 
+        public void UpdateMute(IReadOnlySet<uint> processIds)
+        {
+        }
+
         public void Stop() => Stopped = true;
 
         public void UndoLeftovers() => Leftovers++;

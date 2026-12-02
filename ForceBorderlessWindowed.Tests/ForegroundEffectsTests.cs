@@ -17,7 +17,26 @@ public class ForegroundEffectsTests
     private readonly FakeScreen _shell = new();
     private readonly FakeStateStore _store = new();
     private readonly List<FakeBackdrop> _backdrops = [];
+    private readonly FakeAudio _audio = new();
     private readonly ForegroundEffects _effects;
+
+    /// <summary>The volume mixer: which processes are muted now, and every request in order.</summary>
+    private sealed class FakeAudio : IProcessAudio
+    {
+        public HashSet<uint> Muted { get; } = [];
+
+        public List<string> Requests { get; } = [];
+
+        public List<uint> UnmutedAll { get; } = [];
+
+        public void SetMuted(uint processId, bool muted)
+        {
+            Requests.Add($"{(muted ? "mute" : "unmute")} {processId}");
+            _ = muted ? Muted.Add(processId) : Muted.Remove(processId);
+        }
+
+        public void UnmuteAll(IEnumerable<uint> processIds) => UnmutedAll.AddRange(processIds);
+    }
 
     public ForegroundEffectsTests()
     {
@@ -30,7 +49,7 @@ public class ForegroundEffectsTests
             var backdrop = new FakeBackdrop();
             _backdrops.Add(backdrop);
             return backdrop;
-        });
+        }, _audio);
     }
 
     private static bool Same(RECT a, RECT b) => (a.left, a.top, a.right, a.bottom) == (b.left, b.top, b.right, b.bottom);
@@ -284,6 +303,55 @@ public class ForegroundEffectsTests
         _effects.Update(GameHandle, false, false, true, backdropOpacity: 0);
 
         Assert.Equal([ForceBorderlessWindowed.Models.GameProfile.MinBackdropOpacity], _backdrops.Single().Opacities);
+    }
+
+    // ---- mute in the background ----
+
+    [Fact]
+    public void Mute_MutesTheProcessesAsked_AndGivesThemBackWhenTheyAreNotAskedForAnymore()
+    {
+        _effects.UpdateMute(new HashSet<uint> { 100, 200 });
+        Assert.Equal([100u, 200u], _audio.Muted.Order());
+
+        _effects.UpdateMute(new HashSet<uint> { 200 });
+
+        Assert.Equal([200u], _audio.Muted);
+        Assert.True(_effects.IsActive);   // still muted: the timer keeps looking at it
+
+        _effects.UpdateMute(new HashSet<uint>());
+        Assert.Empty(_audio.Muted);
+        Assert.False(_effects.IsActive);
+    }
+
+    [Fact]
+    public void Mute_IsRecordedForTheCrashCleanUp_AndTheRecordGoesWhenNothingIsMuted()
+    {
+        _effects.UpdateMute(new HashSet<uint> { 321 });
+        Assert.Equal(["321"], _store.Muted);
+
+        _effects.UpdateMute(new HashSet<uint>());
+        Assert.Equal(1, _store.Clears);
+    }
+
+    [Fact]
+    public void Mute_AskedAgainRightAway_DoesNotTalkToTheMixerAgain()
+    {
+        _effects.UpdateMute(new HashSet<uint> { 100 });
+        _effects.UpdateMute(new HashSet<uint> { 100 });
+        _effects.UpdateMute(new HashSet<uint> { 100 });
+
+        Assert.Equal(["mute 100"], _audio.Requests);
+    }
+
+    [Fact]
+    public void Mute_IsGivenBackOnStop_AndNothingIsMutedAfterwards()
+    {
+        _effects.UpdateMute(new HashSet<uint> { 100 });
+
+        _effects.Stop();
+        _effects.UpdateMute(new HashSet<uint> { 100 });
+
+        Assert.Empty(_audio.Muted);
     }
 
     // ---- keep awake ----

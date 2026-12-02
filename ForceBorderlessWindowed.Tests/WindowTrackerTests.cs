@@ -274,6 +274,33 @@ public class WindowTrackerTests
     }
 
     [Fact]
+    public void BackgroundMute_NamesTheGameProcess_OnlyWhileSomethingElseIsInTheForeground()
+    {
+        _settings = _settings with { Games = [_settings.Games[0] with { MuteInBackground = true }] };
+        _desktop.AddWindow(1, 100, GameExe);
+        _desktop.AddWindow(2, 200, "other.exe");
+        Check();
+
+        Assert.Equal<uint>([100], _tracker.BackgroundMuteProcesses(foreground: 2, _settings));
+        Assert.Empty(_tracker.BackgroundMuteProcesses(foreground: 1, _settings));   // the game itself is in front
+        Assert.Equal<uint>([100], _tracker.BackgroundMuteProcesses(foreground: 0, _settings));   // nothing in front
+        Assert.Empty(_tracker.BackgroundMuteProcesses(foreground: 2, _settings with { IsPaused = true }));
+    }
+
+    [Fact]
+    public void BackgroundMute_IgnoresGamesThatDidNotAskForIt_AndWindowsWeDidNotChange()
+    {
+        _desktop.AddWindow(1, 100, GameExe);
+        Check();
+        Assert.Empty(_tracker.BackgroundMuteProcesses(foreground: 2, _settings));
+
+        var asking = _settings with { Games = [_settings.Games[0] with { MuteInBackground = true }] };
+        _tracker.ToggleRelease(1, asking);   // put back: nothing of ours left to mute
+        Check();
+        Assert.Empty(_tracker.BackgroundMuteProcesses(foreground: 2, asking));
+    }
+
+    [Fact]
     public void GameUndoingTheChange_HitsTheFightLimit_AndIsTriedAgainLater()
     {
         var window = _desktop.AddWindow(1, 100, GameExe);

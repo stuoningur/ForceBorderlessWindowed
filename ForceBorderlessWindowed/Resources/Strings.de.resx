@@ -1400,4 +1400,10 @@
   <data name="Games_DimOtherDisplays_Hint" xml:space="preserve">
     <value>Der Hintergrund deckt alle Bildschirme ab, nicht nur den des Spiels: Die anderen werden so stark abgedunkelt wie oben eingestellt. Für ein OLED oder um den Blick beim Spiel zu halten.</value>
   </data>
+  <data name="Games_MuteInBackground" xml:space="preserve">
+    <value>Im Hintergrund stummschalten</value>
+  </data>
+  <data name="Games_MuteInBackground_Hint" xml:space="preserve">
+    <value>Schaltet den Eintrag des Spiels im Windows-Lautstärkemixer stumm, solange ein anderes Fenster im Vordergrund ist, und gibt den Ton zurück, wenn du wiederkommst. Wird auch beim Pausieren und Beenden zurückgegeben, nach einem Absturz beim nächsten Start.</value>
+  </data>
 </root>

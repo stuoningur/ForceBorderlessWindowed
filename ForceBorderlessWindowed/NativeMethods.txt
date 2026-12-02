@@ -99,3 +99,11 @@ WNDPROC
 DestroyWindow
 SetThreadExecutionState
 EXECUTION_STATE
+IMMDeviceEnumerator
+MMDeviceEnumerator
+IMMDevice
+IAudioSessionManager2
+IAudioSessionEnumerator
+IAudioSessionControl2
+ISimpleAudioVolume
+CoCreateInstance

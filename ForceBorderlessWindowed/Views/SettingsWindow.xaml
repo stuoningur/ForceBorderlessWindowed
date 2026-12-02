@@ -884,6 +884,11 @@
                                                                        Description="{x:Static res:Strings.Games_ApplyToAll_Hint}">
                                                     <CheckBox MinWidth="0" Padding="0" IsChecked="{Binding ApplyToAllWindows}" />
                                                 </controls:SettingsCard>
+                                                <controls:SettingsCard Glyph="&#xE74F;"
+                                                                       Header="{x:Static res:Strings.Games_MuteInBackground}"
+                                                                       Description="{x:Static res:Strings.Games_MuteInBackground_Hint}">
+                                                    <CheckBox MinWidth="0" Padding="0" IsChecked="{Binding MuteInBackground}" />
+                                                </controls:SettingsCard>
                                                 <controls:SettingsCard Glyph="&#xE840;"
                                                                        Header="{x:Static res:Strings.Games_AlwaysOnTop}"
                                                                        Description="{x:Static res:Strings.Games_AlwaysOnTop_Hint}">

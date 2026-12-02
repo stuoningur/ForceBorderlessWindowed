@@ -1408,4 +1408,10 @@
   <data name="Games_DimOtherDisplays_Hint" xml:space="preserve">
     <value>The background covers every display, not only the game’s: the others are darkened as much as set above. For an OLED or to keep the eye on the game.</value>
   </data>
+  <data name="Games_MuteInBackground" xml:space="preserve">
+    <value>Mute while in the background</value>
+  </data>
+  <data name="Games_MuteInBackground_Hint" xml:space="preserve">
+    <value>Mutes the game’s entry in the Windows volume mixer while another window is in the foreground, and gives the sound back when you return. Also given back on pause and exit, and at the next start after a crash.</value>
+  </data>
 </root>

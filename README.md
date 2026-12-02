@@ -40,7 +40,7 @@ There is also a global hotkey that adds whatever program you're using to the lis
 - Several games sharing one exe (`javaw.exe`, emulators): match by window class, window title or full path.
 - Pause from the tray menu or a hotkey; windows get their frame back until you resume.
 - A one-off hotkey that makes the current window borderless without adding it to the list.
-- Per game: keep the window on top, wait a few seconds before changing a new window, keep the display awake, make the black background lighter or cover the other displays too, skip windows (a launcher) by title or window class, or handle every window of the game.
+- Per game: mute the game while another window is in the foreground (its entry in the Windows volume mixer, given back on return, on pause and exit, and after a crash at the next start), keep the window on top, wait a few seconds before changing a new window, keep the display awake, make the black background lighter or cover the other displays too, skip windows (a launcher) by title or window class, or handle every window of the game.
 - Export the games list to a file and import it again (with or without the exe paths).
 - Hotkeys for the next and previous display, for turning the mouse lock, the taskbar hiding and the black background on or off for now, for opening the settings and for applying everything now.
 - Light and dark theme, English and German.
