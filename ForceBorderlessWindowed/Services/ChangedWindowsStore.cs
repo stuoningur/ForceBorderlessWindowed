@@ -17,6 +17,13 @@ namespace ForceBorderlessWindowed.Services;
 /// The window's size before our first change, for choosing the game's main window (see WindowTracker).
 /// 0 in files of older versions: the normal size from Left/Top/Right/Bottom is used then.
 /// </param>
+/// <param name="MenuHidden">
+/// We took the window's menu bar off. False in files of older versions: the menu is not put back after a recovery then.
+/// </param>
+/// <param name="Menu">
+/// The handle of that menu, which the game keeps while it runs: it is what goes back with <see cref="MenuHidden"/>.
+/// 0 in files of older versions.
+/// </param>
 /// <param name="Look">
 /// How the window looked after our last change, to notice that the game switched to its own mode while the app
 /// wasn't running. null in files of older versions, or if the change didn't go through.
@@ -35,7 +42,9 @@ public sealed record ChangedWindowRecord(
     bool WasMaximized,
     long Area = 0,
     ChangedWindowLook? Look = null,
-    bool PopupForced = false);
+    bool PopupForced = false,
+    bool MenuHidden = false,
+    long Menu = 0);
 
 /// <summary>See <see cref="WindowLook"/>: the style and the rectangle we put the window in (screen coordinates).</summary>
 public sealed record ChangedWindowLook(uint Style, int Left, int Top, int Right, int Bottom);

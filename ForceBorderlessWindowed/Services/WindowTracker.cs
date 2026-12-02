@@ -586,7 +586,9 @@ internal sealed partial class WindowTracker(
         tracked.LastAppliedLook is { } look
             ? new ChangedWindowLook(look.Style, look.Bounds.Left, look.Bounds.Top, look.Bounds.Right, look.Bounds.Bottom)
             : null,
-        tracked.PopupForced);
+        tracked.PopupForced,
+        tracked.MenuHidden,
+        tracked.Original.Menu);
 
     /// <summary>
     /// Takes over the windows an earlier run changed and couldn't put back: only those that are still the same
@@ -664,12 +666,14 @@ internal sealed partial class WindowTracker(
             ExStyle = record.ExStyle,
             NormalRect = (record.Left, record.Top, record.Right, record.Bottom),
             WasMaximized = record.WasMaximized,
+            Menu = (nint)record.Menu,
         };
 
         _tracked[handle] = new TrackedWindow(handle, record.ExecutableName, record.ProcessId, record.ProcessStartTime, snapshot)
         {
             WasChanged = true,
             PopupForced = record.PopupForced,
+            MenuHidden = record.MenuHidden,
             CompetingArea = record.Area > 0 ? record.Area : NormalArea(snapshot),
 
             // Our look too, so the first check notices a game that switched to its own fullscreen or borderless

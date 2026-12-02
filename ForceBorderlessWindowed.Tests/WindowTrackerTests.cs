@@ -717,6 +717,28 @@ public class WindowTrackerTests
     }
 
     [Fact]
+    public void HiddenMenuBar_IsWrittenToTheRecoveryRecord_AndPutBackAfterARecovery()
+    {
+        _settings = _settings with { Games = [_settings.Games[0] with { HideMenuBar = true }] };
+        _desktop.AddWindow(1, 100, GameExe);
+        Check();
+        _tracker.PersistChangedWindows();
+        var record = Assert.Single(_store.Records);
+        Assert.True(record.MenuHidden);
+        Assert.NotEqual(0, record.Menu);   // the game's own menu handle: it stays valid while the game runs
+
+        // A new run takes the window over from the record and puts the menu back with the rest
+        _store.Records = [record];
+        var second = new WindowTracker(_desktop, _desktop, _desktop, _desktop, _store, _time, NullLogger<WindowTracker>.Instance);
+        second.RecoverFromLastRun();
+        second.Reconcile(_settings);
+        second.Reconcile(_settings with { IsPaused = true });
+
+        Assert.True(_desktop.LastRestoreOptions.RestoreMenu);
+        Assert.Equal((nint)record.Menu, _desktop.LastRestoreSnapshot!.Menu);
+    }
+
+    [Fact]
     public void ForcedPopupStyle_IsWrittenToTheRecoveryRecord_AndTakenBackAfterARecovery()
     {
         _settings = _settings with { Games = [_settings.Games[0] with { ForcePopup = true }] };

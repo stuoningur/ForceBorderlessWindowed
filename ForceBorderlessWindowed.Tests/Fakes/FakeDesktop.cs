@@ -90,6 +90,8 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
 
     public RestoreOptions LastRestoreOptions { get; private set; }
 
+    public WindowSnapshot? LastRestoreSnapshot { get; private set; }
+
     /// <summary>Called right before a window is actually changed: lets a test look at the state at that moment.</summary>
     public Action<nint>? BeforeChange { get; set; }
     public int RestoreCalls { get; private set; }
@@ -197,6 +199,7 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
 
         RestoreCalls++;
         LastRestoreOptions = options;
+        LastRestoreSnapshot = snapshot;
         w.OnTop = false;
         w.HasFrame = true;
         w.Rect = snapshot.NormalRect;
