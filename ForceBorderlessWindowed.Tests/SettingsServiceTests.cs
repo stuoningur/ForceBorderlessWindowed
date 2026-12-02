@@ -111,6 +111,20 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public void Load_OfAFileWithAByteOrderMark_ReadsItInsteadOfCallingItBroken()
+    {
+        // Old Notepad and Windows PowerShell 5.1 (Set-Content -Encoding UTF8) write the three BOM bytes first
+        var json = System.Text.Encoding.UTF8.GetBytes("{ \"isPaused\": true }");
+        File.WriteAllBytes(Path.Combine(_folder, "settings.json"), [0xEF, 0xBB, 0xBF, .. json]);
+
+        var service = Load();
+
+        Assert.True(service.Current.IsPaused);
+        Assert.Null(service.LoadProblem);
+        Assert.Empty(Directory.GetFiles(_folder, "settings.broken-*"));
+    }
+
+    [Fact]
     public void NoFile_GivesTheDefaults()
     {
         var settings = Load().Current;

@@ -119,6 +119,10 @@ internal sealed partial class SettingsService : ISettingsService
                     bytes = buffer.ToArray();
                 }
 
+                // The byte overload of the serializer rejects the three BOM bytes that old Notepad and Windows
+                // PowerShell 5.1 put at the start of a file: the settings would be called broken and moved away
+                bytes = WithoutByteOrderMark(bytes);
+
                 var loaded = Repair(JsonSerializer.Deserialize(bytes, SettingsJsonContext.Default.AppSettings) ?? new AppSettings());
                 KeepLastGood(bytes);
                 return loaded;
@@ -147,6 +151,9 @@ internal sealed partial class SettingsService : ISettingsService
             }
         }
     }
+
+    private static byte[] WithoutByteOrderMark(byte[] bytes) =>
+        bytes is [0xEF, 0xBB, 0xBF, ..] ? bytes[3..] : bytes;
 
     /// <summary>
     /// A copy of the settings file that was read without a problem, next to it. If a later write or a disk problem
