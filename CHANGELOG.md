@@ -15,7 +15,7 @@ in `<Version>` of `ForceBorderlessWindowed.csproj`.
 - Placement: aspect ratios 32:9, 3:2 and 9:16, and "Fill the display" that follows the display. A vertical offset, an option to stay out of the taskbar, "Use the game's current size", a lock for the width-to-height ratio, "Identify displays", a link from "Use default" to the default placement, and clicking the drawing of the display to pick a side.
 - Hotkeys for the previous display, for opening the settings, and for turning the mouse lock, the taskbar hiding and the black background on or off for now.
 - Tray menu: running games come first, a "Reapply now" item, and a "Game settings" submenu that opens the settings on a game.
-- Settings window: "Discard changes", "Try the feedback" on the Hotkeys tab, and on the General tab troubleshooting buttons (log and settings folders, a summary to copy for a bug report, a window inspector that shows the open windows and which game takes each or why none does) and effects for windows made borderless with the one-off hotkey.
+- Settings window: "Discard changes" (puts every tab back to what is saved without closing the window), "Try the feedback" on the Hotkeys tab, and on the General tab troubleshooting buttons (log and settings folders, a summary to copy for a bug report, a window inspector that shows the open windows and which game takes each or why none does) and effects for windows made borderless with the one-off hotkey.
 - Microsoft Store apps are found and placed through their frame window. Their own title strip stays inside the window.
 - Borderless windows get square corners on Windows 11; the corners come back with the window.
 
@@ -32,6 +32,7 @@ in `<Version>` of `ForceBorderlessWindowed.csproj`.
 
 ### Fixed
 
+- The horizontal and vertical position choices in the placement editor line up in their columns, also with the longer German texts.
 - A display change in progress no longer makes placing a window fail when Windows can't tell its monitor for a moment.
 
 ## [0.11.5-beta] - 2026-12-01

@@ -127,6 +127,25 @@ public partial class GeneralSettingsViewModel : ObservableObject
         OneOffBlackBackground = defaults.OneOffBlackBackground;
     }
 
+    /// <summary>
+    /// Everything on this tab back to what is saved, in place (the theme preview goes back too). "Discard changes".
+    /// </summary>
+    /// <param name="autostart">The Windows registration as it is now; null while that isn't known yet.</param>
+    public void ResetTo(AppSettings saved, AutostartMode? autostart)
+    {
+        SelectedLanguage = Languages.FirstOrDefault(l => l.CultureName == saved.Language) ?? Languages[0];
+        SelectedTheme = Themes.FirstOrDefault(t => t.Theme == saved.Theme) ?? Themes[0];
+        OneOffLockCursor = saved.OneOffLockCursor;
+        OneOffHideTaskbar = saved.OneOffHideTaskbar;
+        OneOffBlackBackground = saved.OneOffBlackBackground;
+        DefaultPlacement.ResetTo(saved.DefaultPlacement);
+        DefaultPlacement.MarkSaved();
+        if (autostart is { } mode)
+        {
+            SetAutostart(mode);
+        }
+    }
+
     /// <summary>About: "Version 0.9.0-beta · © 2026 …", what a bug report needs.</summary>
     public string AboutDescription { get; } =
         $"{string.Format(CultureInfo.CurrentCulture, Formats.Settings_About_Version, AppInfo.DisplayVersion)} · {AppInfo.Copyright}";

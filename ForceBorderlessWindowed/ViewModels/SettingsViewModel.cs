@@ -78,6 +78,23 @@ public partial class SettingsViewModel : ObservableObject
         _settings.SettingsChanged += OnSettingsChanged;
     }
 
+    /// <summary>
+    /// "Discard changes": every tab goes back to what is saved, in place (no new window). Nothing is saved or changed in the
+    /// settings; the previews, the list and the hotkey fields are as after opening the window.
+    /// </summary>
+    public void DiscardChanges()
+    {
+        var saved = _settings.Current;
+        General.ResetTo(saved, _autostartMode);
+        Hotkeys.ResetTo(saved.Hotkeys);
+        Games.ResetTo(saved.Games);
+        Games.SetDetectionPaused(saved.IsPaused);
+        _savedGames = saved.Games;
+        SaveProblem = null;
+        HideSavedConfirmation();
+        RefreshUnsavedStateAndCommands();
+    }
+
     /// <summary>The games as last saved, to tell which ones a save outside this window added.</summary>
     private IReadOnlyList<GameProfile> _savedGames;
 

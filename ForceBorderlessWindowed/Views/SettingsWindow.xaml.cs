@@ -432,10 +432,7 @@ public partial class SettingsWindow : Window
         }
     }
 
-    /// <summary>
-    /// Throws the edits away: asks, then reopens the window from what is saved. A window that starts over is the one way
-    /// that surely resets every field, the previews and the theme (closing without saving puts that back too).
-    /// </summary>
+    /// <summary>Throws the edits away: asks, then every tab goes back to what is saved, in this window.</summary>
     private void OnDiscardChangesClick(object sender, RoutedEventArgs e)
     {
         if (MessageDialog.Show(this, Strings.Settings_Discard_Title, Strings.Settings_Discard_Message,
@@ -444,9 +441,7 @@ public partial class SettingsWindow : Window
             return;
         }
 
-        _closeConfirmed = true;
-        Close();
-        _ = Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => _shell?.ShowSettingsWindow());
+        _viewModel.DiscardChanges();
     }
 
     /// <summary>The Hotkeys tab: plays the sound and shows the message the hotkeys use, so they can be judged without a game.</summary>

@@ -87,6 +87,19 @@ public partial class HotkeysViewModel : ObservableObject
         ShowMessages = defaults.ShowMessages;
     }
 
+    /// <summary>Every hotkey, sounds and messages back to what is saved, in place. "Discard changes".</summary>
+    public void ResetTo(HotkeySettings saved)
+    {
+        foreach (var editor in All)
+        {
+            editor.Value = saved.Get(editor.Action);
+        }
+
+        PlaySounds = saved.PlaySounds;
+        ShowMessages = saved.ShowMessages;
+        _saved = saved;
+    }
+
     public HotkeySettings ToSettings() =>
         All.Aggregate(new HotkeySettings { ShowMessages = ShowMessages, PlaySounds = PlaySounds },
             (settings, editor) => settings.With(editor.Action, editor.Value));

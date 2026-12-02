@@ -251,7 +251,7 @@
                 <WrapPanel.Resources>
                     <Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}">
                         <Setter Property="Margin" Value="0,0,24,4" />
-                        <Setter Property="MinWidth" Value="0" />
+                        <Setter Property="MinWidth" Value="96" />
                     </Style>
                 </WrapPanel.Resources>
                 <RadioButton Content="{x:Static res:Strings.Placement_Anchor_Left}" IsChecked="{Binding IsAnchorLeft}" AutomationProperties.HelpText="{Binding Text, ElementName=HorizontalLabel}" />
@@ -281,7 +281,7 @@
                 <WrapPanel.Resources>
                     <Style TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}">
                         <Setter Property="Margin" Value="0,0,24,4" />
-                        <Setter Property="MinWidth" Value="0" />
+                        <Setter Property="MinWidth" Value="96" />
                     </Style>
                 </WrapPanel.Resources>
                 <RadioButton Content="{x:Static res:Strings.Placement_Anchor_Top}" IsChecked="{Binding IsAnchorTop}" AutomationProperties.HelpText="{Binding Text, ElementName=VerticalLabel}" />

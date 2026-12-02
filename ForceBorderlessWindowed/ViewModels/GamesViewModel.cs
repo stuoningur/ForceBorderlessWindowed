@@ -441,6 +441,29 @@ public partial class GamesViewModel : ObservableObject
 
     private bool CanResetPlacement() => SelectedProfile is { Placement.CanUseDefault: true };
 
+    /// <summary>
+    /// The list back to these games (as saved), in place: every edit, addition and removal since is gone. The selected game
+    /// stays selected if it still exists. "Discard changes".
+    /// </summary>
+    public void ResetTo(IReadOnlyList<GameProfile> saved)
+    {
+        var selectedId = SelectedProfile?.Id;
+        SelectedProfile = null;
+        foreach (var profile in Profiles.ToList())
+        {
+            RemoveProfile(profile);
+        }
+
+        _quietUntilSave.Clear();
+        foreach (var game in saved)
+        {
+            AddProfile(new GameProfileViewModel(game, _defaultPlacement));
+        }
+
+        SelectedProfile = Profiles.FirstOrDefault(p => p.Id == selectedId) ?? Profiles.FirstOrDefault();
+        RefreshValidation();
+    }
+
     /// <summary>What <see cref="ImportGames"/> did.</summary>
     public readonly record struct ImportResult(int Added, int Replaced, int Skipped);
 

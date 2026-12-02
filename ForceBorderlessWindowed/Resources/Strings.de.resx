@@ -1188,7 +1188,7 @@
     <value>Änderungen verwerfen?</value>
   </data>
   <data name="Settings_Discard_Message" xml:space="preserve">
-    <value>Alles, was du seit dem letzten Speichern geändert hast, geht verloren. Das Fenster öffnet sich danach mit den gespeicherten Einstellungen neu.</value>
+    <value>Alles, was du seit dem letzten Speichern geändert hast, geht verloren.</value>
   </data>
   <data name="Settings_Discard_Primary" xml:space="preserve">
     <value>Änderungen verwerfen</value>

@@ -1196,7 +1196,7 @@
     <value>Discard your changes?</value>
   </data>
   <data name="Settings_Discard_Message" xml:space="preserve">
-    <value>Everything you changed since the last save is lost. The window opens again with the saved settings.</value>
+    <value>Everything you changed since the last save is lost.</value>
   </data>
   <data name="Settings_Discard_Primary" xml:space="preserve">
     <value>Discard changes</value>

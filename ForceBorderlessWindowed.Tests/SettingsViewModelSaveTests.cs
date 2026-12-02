@@ -157,4 +157,42 @@ public class SettingsViewModelSaveTests
 
         Assert.Null(_vm.SaveProblem);
     }
+
+    [Fact]
+    public void DiscardChanges_BringsEveryTabBackToWhatIsSaved_InPlace()
+    {
+        var games = _vm.Games;
+        var originalProfile = games.Profiles.Single();
+
+        // Edits in all three tabs: a renamed game and a new one, a theme, a hotkey
+        originalProfile.DisplayName = "Renamed";
+        games.AddManuallyCommand.Execute(null);
+        games.Profiles.Last().ExecutableName = "new.exe";
+        _vm.General.SelectedTheme = _vm.General.Themes.Single(t => t.Theme == AppTheme.Dark);
+        _vm.Hotkeys.PlaySounds = !_settings.Current.Hotkeys.PlaySounds;
+        Assert.True(_vm.HasUnsavedChanges);
+
+        _vm.DiscardChanges();
+
+        Assert.False(_vm.HasUnsavedChanges);
+        Assert.Same(games, _vm.Games);   // the same view model: the window keeps its bindings
+        var back = Assert.Single(games.Profiles);
+        Assert.Equal(_game.Id, back.Id);
+        Assert.Null(back.DisplayName);
+        Assert.Equal(AppTheme.System, _vm.General.SelectedTheme.Theme);
+        Assert.Equal(_settings.Current.Hotkeys.PlaySounds, _vm.Hotkeys.PlaySounds);
+        Assert.Same(back, games.SelectedProfile);
+    }
+
+    [Fact]
+    public void DiscardChanges_AfterRemovingTheGame_PutsItBack()
+    {
+        _vm.Games.RemoveCommand.Execute(null);
+        Assert.Empty(_vm.Games.Profiles);
+
+        _vm.DiscardChanges();
+
+        Assert.Equal("game.exe", Assert.Single(_vm.Games.Profiles).ExecutableName);
+        Assert.False(_vm.HasUnsavedChanges);
+    }
 }
