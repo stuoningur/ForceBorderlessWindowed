@@ -298,6 +298,12 @@ internal sealed partial class AutostartService : IAutostartService
                 LogUacDeclined();
                 return null;
             }
+            catch (Win32Exception ex)
+            {
+                // Not a "No": the helper couldn't start at all (a blocked or missing exe, a policy). Nothing changed.
+                LogElevatedStartFailed(command, ex);
+                return null;
+            }
             catch (OperationCanceledException)
             {
                 // Left running: it's elevated, we couldn't end it anyway
@@ -314,6 +320,9 @@ internal sealed partial class AutostartService : IAutostartService
 
         return result;
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The elevated helper ({Command}) couldn't be started")]
+    private partial void LogElevatedStartFailed(string command, Exception ex);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Autostart set to {Mode} for {Path}")]
     private partial void LogAutostartChanged(AutostartMode mode, string path);

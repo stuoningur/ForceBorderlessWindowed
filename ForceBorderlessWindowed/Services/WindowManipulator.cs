@@ -180,6 +180,20 @@ internal sealed class WindowManipulator : IWindowManipulator
             && rect.right >= info.rcMonitor.right && rect.bottom >= info.rcMonitor.bottom;
     }
 
+    /// <summary>
+    /// The popup style on top (not for a child window: that would be a different kind of window), or taken off again
+    /// when the option was turned off. Also after a maximized window was restored: its styles are read again then.
+    /// </summary>
+    private static WINDOW_STYLE WithPopupRule(WINDOW_STYLE current, WINDOW_STYLE newStyle, WindowOptions options)
+    {
+        if (options.ForcePopup && (current & WINDOW_STYLE.WS_CHILD) == 0)
+        {
+            return newStyle | WINDOW_STYLE.WS_POPUP;
+        }
+
+        return options.RemovePopup && !options.ForcePopup ? newStyle & ~WINDOW_STYLE.WS_POPUP : newStyle;   // our popup style goes again
+    }
+
     public WindowChangeResult MakeBorderless(nint windowHandle, WindowRect placement, MonitorBounds monitor, out bool modified, out WindowChangeError? error,
         Func<bool>? beforeModify = null, WindowOptions options = default)
     {
@@ -197,15 +211,7 @@ internal sealed class WindowManipulator : IWindowManipulator
         var newStyle = style & ~FrameStyles;
         var newExStyle = exStyle & ~EdgeExStyles;
 
-        // The popup style on top (not for a child window: that would be a different kind of window)
-        if (options.ForcePopup && (style & WINDOW_STYLE.WS_CHILD) == 0)
-        {
-            newStyle |= WINDOW_STYLE.WS_POPUP;
-        }
-        else if (options.RemovePopup && !options.ForcePopup)
-        {
-            newStyle &= ~WINDOW_STYLE.WS_POPUP;   // the option was turned off: our popup style goes again
-        }
+        newStyle = WithPopupRule(style, newStyle, options);
 
         // Physical pixels: this app is PerMonitorV2 DPI aware, like MonitorBounds and WindowPlacement
         if (ScreenBounds(placement, monitor) is not { } bounds)
@@ -257,7 +263,7 @@ internal sealed class WindowManipulator : IWindowManipulator
             // window as maximized again (it would then count as "changed" on every check and trip the fight limit)
             style = (WINDOW_STYLE)(uint)PInvoke.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_STYLE);
             exStyle = (WINDOW_EX_STYLE)(uint)PInvoke.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
-            newStyle = style & ~FrameStyles;
+            newStyle = WithPopupRule(style, style & ~FrameStyles, options);
             newExStyle = exStyle & ~EdgeExStyles;
         }
 

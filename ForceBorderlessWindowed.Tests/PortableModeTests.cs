@@ -18,6 +18,18 @@ public class PortableModeTests
         Assert.Equal(@"E:\Games\fbw-data",
             AppInfo.ResolvePortableFolder(["--autostart", "--data-dir", @"E:\Games\fbw-data"], ExeFolder, _ => true));
 
+    [Fact]
+    public void RestartArguments_KeepADataDirFolder_AndNothingElse() =>
+        Assert.Equal(["--data-dir", @"E:\Data"],
+            AppInfo.ArgumentsForPortableFolder(["--autostart", "--data-dir", @"E:\Data"]));
+
+    [Theory]
+    [InlineData]
+    [InlineData("--autostart")]
+    [InlineData("--data-dir")]
+    public void RestartArguments_WithoutADataDirFolder_AreEmpty(params string[] args) =>
+        Assert.Empty(AppInfo.ArgumentsForPortableFolder(args));
+
     [Theory]
     [InlineData("--data-dir")]
     [InlineData("--DATA-DIR", "")]

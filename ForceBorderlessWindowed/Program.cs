@@ -139,6 +139,10 @@ internal static class Program
             UseShellExecute = true,
             Verb = asAdministrator ? "runas" : "",
         };
+        foreach (var argument in AppInfo.PortableArguments)
+        {
+            startInfo.ArgumentList.Add(argument);   // the same data folder in the new instance
+        }
 
         try
         {
@@ -167,7 +171,13 @@ internal static class Program
     {
         try
         {
-            Process.Start(Environment.ProcessPath!)?.Dispose();
+            var startInfo = new ProcessStartInfo(Environment.ProcessPath!);
+            foreach (var argument in AppInfo.PortableArguments)
+            {
+                startInfo.ArgumentList.Add(argument);
+            }
+
+            Process.Start(startInfo)?.Dispose();
         }
         catch (Win32Exception ex)
         {

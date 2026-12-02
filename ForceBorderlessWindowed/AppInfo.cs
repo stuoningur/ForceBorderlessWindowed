@@ -20,6 +20,16 @@ internal static class AppInfo
         Environment.GetCommandLineArgs().Skip(1), AppContext.BaseDirectory, File.Exists);
 
     /// <summary>
+    /// The arguments that keep the portable folder when the app starts itself again (language change, restart as
+    /// administrator): "--data-dir" with the folder if that is how portable mode was asked for. Empty otherwise: the
+    /// portable.flag file next to the exe is found by the new instance on its own.
+    /// </summary>
+    internal static IReadOnlyList<string> PortableArguments { get; } = ArgumentsForPortableFolder(Environment.GetCommandLineArgs().Skip(1));
+
+    internal static IReadOnlyList<string> ArgumentsForPortableFolder(IEnumerable<string> args) =>
+        ResolvePortableFolder(args, "", _ => false) is { } folder ? ["--data-dir", folder] : [];
+
+    /// <summary>
     /// Portable mode is on with "--data-dir &lt;folder&gt;" on the command line, or with a file called portable.flag next to
     /// the exe (then the folder "data" next to it is used). Everything the app stores (settings, window positions, the
     /// recovery file, logs) then goes there, and nothing is written to the user's profile.
