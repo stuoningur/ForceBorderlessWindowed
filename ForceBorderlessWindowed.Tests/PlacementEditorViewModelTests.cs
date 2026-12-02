@@ -70,6 +70,103 @@ public class PlacementEditorViewModelTests
     }
 
     [Fact]
+    public void VerticalOffset_WhileAnotherModeIsChosen_ShowsAndSavesTheCenter()
+    {
+        var editor = EditorFor(new WindowPlacement(1280, 720, 0, 40));
+        editor.Vertical = VerticalAnchor.Offset;
+
+        editor.IsAutomatic = true;
+
+        Assert.True(editor.IsAnchorCenterY);
+        Assert.False(editor.IsAnchorOffsetY);
+        Assert.Equal(VerticalAnchor.Center, editor.ToSettings()!.Vertical);
+    }
+
+    [Fact]
+    public void VerticalOffset_InvalidText_StopsCountingOnceAnotherAnchorIsPicked()
+    {
+        var editor = EditorFor(new WindowPlacement(1280, 720, 0, 0));
+        editor.Vertical = VerticalAnchor.Offset;
+        editor.OffsetYText = "500";
+        Assert.False(editor.IsValid);
+
+        var changed = new List<string?>();
+        editor.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        editor.IsAnchorTop = true;
+
+        Assert.Null(editor.OffsetYError);
+        Assert.True(editor.IsValid);
+        Assert.Contains(nameof(PlacementEditorViewModel.OffsetYError), changed);   // the field's error is told to go
+        Assert.Contains(nameof(PlacementEditorViewModel.IsValid), changed);
+    }
+
+    [Fact]
+    public void FitToDisplay_WithLockedAspect_SetsExactlyTheFittedSize()
+    {
+        var editor = EditorFor(new WindowPlacement(3000, 1080, 0));
+        editor.LockAspect = true;
+        Assert.True(editor.CanFitToDisplay);
+
+        editor.FitToDisplayCommand.Execute(null);
+
+        Assert.Equal(new WindowPlacement(1920, 1080, 0), editor.ToSettings()!.Custom);
+    }
+
+    [Fact]
+    public void FitToDisplay_WithLockedAspect_EditingOneSideAfterwardsKeepsTheNewShape()
+    {
+        var editor = EditorFor(new WindowPlacement(3000, 1080, 0));
+        editor.LockAspect = true;
+        editor.FitToDisplayCommand.Execute(null);   // 1920 × 1080
+
+        editor.WidthText = "960";
+
+        Assert.Equal("540", editor.HeightText);
+    }
+
+    private static DisplayInfo[] TwoDisplaysWithTaskbar(MonitorBounds ultrawide) =>
+    [
+        new("a", "A", 1, FullHd, IsPrimary: true),
+        new("b", "B", 2, ultrawide, IsPrimary: false, WorkArea: new MonitorBounds(ultrawide.Left, ultrawide.Top, ultrawide.Width, ultrawide.Height - 40)),
+    ];
+
+    [Fact]
+    public void UseWorkArea_TheDefaultsPreview_FollowsTheGamesMonitorWithoutItsTaskbar()
+    {
+        var ultrawide = new MonitorBounds(1920, 0, 3440, 1440);
+        var defaultEditor = new PlacementEditorViewModel(new PlacementSettings { Display = DisplayTarget.Current, UseWorkArea = true }, defaultEditor: null);
+        var usingDefault = new PlacementEditorViewModel(null, defaultEditor);
+        foreach (var editor in new[] { defaultEditor, usingDefault })
+        {
+            editor.SetDisplays(TwoDisplaysWithTaskbar(ultrawide), FullHd);
+        }
+
+        usingDefault.GameMonitor = ultrawide;
+
+        Assert.Equal(1400, usingDefault.Preview!.MonitorHeight);
+    }
+
+    [Fact]
+    public async Task UseWorkArea_ShowOnDisplay_OutlinesTheWorkAreaOfTheGamesMonitor()
+    {
+        var ultrawide = new MonitorBounds(1920, 0, 3440, 1440);
+        var screen = new Fakes.NoScreenPreview();
+        var editor = new PlacementEditorViewModel(
+            new PlacementSettings { Display = DisplayTarget.Current, UseWorkArea = true }, defaultEditor: null)
+        {
+            ScreenPreview = screen,
+            RunningGameProvider = () => new RunningGameWindow(ultrawide, null),
+        };
+        editor.SetDisplays(TwoDisplaysWithTaskbar(ultrawide), FullHd);
+
+        await editor.ShowOnDisplayCommand.ExecuteAsync(null);
+
+        var shown = Assert.Single(screen.Shown);
+        Assert.Equal(1400, shown.Monitor.Height);
+    }
+
+    [Fact]
     public void LockAspect_MakesTheOtherSideFollow()
     {
         var editor = EditorFor(new WindowPlacement(1600, 900, 0));

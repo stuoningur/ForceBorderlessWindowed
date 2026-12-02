@@ -118,9 +118,9 @@ internal sealed class FakeShell : IAppShell
 /// <summary>"Show on display" without drawing anything.</summary>
 internal sealed class NoScreenPreview : IScreenPreview
 {
-    public void Show(MonitorBounds monitor, WindowRect placement, string label)
-    {
-    }
+    public void Show(MonitorBounds monitor, WindowRect placement, string label) => Shown.Add((monitor, placement, label));
+
+    public List<(MonitorBounds Monitor, WindowRect Placement, string Label)> Shown { get; } = [];
 
     public List<(MonitorBounds Monitor, string Label)> Identified { get; } = [];
 

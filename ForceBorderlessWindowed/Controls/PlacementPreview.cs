@@ -203,7 +203,7 @@ public class PlacementPreview : FrameworkElement
         }
 
         var worldWidth = Math.Max(g.MonitorWidth, g.X + g.Width);
-        var worldHeight = Math.Max(g.MonitorHeight, g.Height);
+        var worldHeight = Math.Max(g.MonitorHeight, g.Y + g.Height);
         var availableHeight = ActualHeight - NeckHeight - BaseHeight - (2 * Bezel);
         var scale = Math.Min((ActualWidth - (2 * Bezel)) / worldWidth, availableHeight / worldHeight);
         if (scale <= 0)
@@ -230,7 +230,7 @@ public class PlacementPreview : FrameworkElement
 
         // Scale so that monitor AND window fit (an oversized window sticks out and stays visible)
         var worldWidth = Math.Max(g.MonitorWidth, g.X + g.Width);
-        var worldHeight = Math.Max(g.MonitorHeight, g.Height);
+        var worldHeight = Math.Max(g.MonitorHeight, g.Y + g.Height);
         var availableHeight = ActualHeight - NeckHeight - BaseHeight - (2 * Bezel);
         var scale = Math.Min((ActualWidth - (2 * Bezel)) / worldWidth, availableHeight / worldHeight);
         if (scale <= 0)
