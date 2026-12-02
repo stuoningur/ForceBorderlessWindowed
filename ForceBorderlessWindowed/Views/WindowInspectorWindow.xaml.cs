@@ -16,10 +16,19 @@ public partial class WindowInspectorWindow : Window
     private readonly IReadOnlyList<GameProfile> _games;
     private IReadOnlyList<InspectorRow> _rows = [];
 
-    public WindowInspectorWindow(IReadOnlyList<GameProfile> games)
+    public WindowInspectorWindow(IReadOnlyList<GameProfile> games, Window owner)
     {
         _games = games;
+        Owner = owner;
         InitializeComponent();
+
+        // Wide on purpose (many columns), but never wider than the monitor it opens on, whatever its scaling
+        if (OwnerWorkArea.Of(owner) is { } room)
+        {
+            Width = OwnerWorkArea.Fit(Width, room.Width);
+            Height = OwnerWorkArea.Fit(Height, room.Height);
+        }
+
         AccessKeyCues.ShowOnlyWhileAltHeld(this);
         TitleBarIcon.Attach(this);
         Loaded += async (_, _) => await RefreshAsync();

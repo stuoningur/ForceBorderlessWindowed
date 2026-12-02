@@ -502,16 +502,33 @@
 
                         <!-- Submenu: same flyout look as Fluent's, lined up with the header row -->
                         <Popup x:Name="PART_Popup" Placement="Right" HorizontalOffset="-8" VerticalOffset="-4"
-                               AllowsTransparency="True" Focusable="False" PopupAnimation="Fade"
+                               AllowsTransparency="True" Focusable="False"
+                               PopupAnimation="{DynamicResource {x:Static SystemParameters.MenuPopupAnimationKey}}"
                                IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}">
                             <Border Margin="12,10,12,18" Padding="0,4" CornerRadius="8" BorderThickness="1"
                                     BorderBrush="{DynamicResource FlyoutBorderBrush}"
                                     Background="{DynamicResource FlyoutBackground}">
-                                <Border.Effect>
-                                    <DropShadowEffect ShadowDepth="6" Direction="270" Opacity="0.3" BlurRadius="20" />
-                                </Border.Effect>
-                                <ItemsPresenter KeyboardNavigation.TabNavigation="Cycle"
-                                                KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                <!-- A style, not a local value: the contrast theme takes the shadow away (a flat, outlined menu) -->
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Effect">
+                                            <Setter.Value>
+                                                <DropShadowEffect ShadowDepth="6" Direction="270" Opacity="0.3" BlurRadius="20" />
+                                            </Setter.Value>
+                                        </Setter>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True">
+                                                <Setter Property="Effect" Value="{x:Null}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <!-- Many games: scrolls instead of running off the screen -->
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                              MaxHeight="{Binding Source={x:Static SystemParameters.PrimaryScreenHeight}, Converter={x:Static views:ScaleConverter.Instance}, ConverterParameter=0.75}">
+                                    <ItemsPresenter KeyboardNavigation.TabNavigation="Cycle"
+                                                    KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                </ScrollViewer>
                             </Border>
                         </Popup>
                     </Grid>

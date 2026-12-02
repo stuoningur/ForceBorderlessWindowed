@@ -111,23 +111,32 @@ public partial class TrayIconViewModel : ObservableObject
                 (a, b) => a.Running != b.Running
                     ? b.Running.CompareTo(a.Running)
                     : GameOrder.Compare(a.Title, a.Filter, a.Game.Id, b.Title, b.Filter, b.Game.Id)))
-            .Select(entry => new TrayGameItem(
-                entry.Game.Id,
-                entry.Title,
-                entry.Filter,
-                GameMatcher.NormalizeClass(entry.Game.WindowClassName),
-                _icons.GetIcon(entry.Game.ExecutableName.Trim(), entry.Game.ExecutablePath),
-                ItemText(entry.Game.Enabled, entry.Running, paused, entry.Status),
-                Badge(entry.Game.Enabled, entry.Running, paused, entry.Status),
-                entry.Game.Enabled,
-                OnGameToggled,
-                _shell.ShowGameSettings))
+            .Select(entry => (entry.Game, entry.Title, entry.Filter, Class: GameMatcher.NormalizeClass(entry.Game.WindowClassName),
+                Icon: _icons.GetIcon(entry.Game.ExecutableName.Trim(), entry.Game.ExecutablePath),
+                Text: ItemText(entry.Game.Enabled, entry.Running, paused, entry.Status),
+                Badge: Badge(entry.Game.Enabled, entry.Running, paused, entry.Status)))
             .ToList();
 
-        Games.Clear();
-        foreach (var item in items)
+        // The same games in the same order: the items stay, only their state changes. The menu may be open and
+        // the mouse on one of them; a rebuilt item would vanish under it.
+        if (items.Count > 0 && items.Count == Games.Count && items.Zip(Games).All(pair =>
+                !pair.Second.IsPlaceholder && pair.Second.Id == pair.First.Game.Id && pair.Second.Title == pair.First.Title
+                && pair.Second.TitleFilter == pair.First.Filter && pair.Second.WindowClass == pair.First.Class))
         {
-            Games.Add(item);
+            foreach (var (entry, item) in items.Zip(Games))
+            {
+                item.Update(entry.Icon, entry.Text, entry.Badge, entry.Game.Enabled);
+            }
+
+            return;
+        }
+
+        Games.Clear();
+        foreach (var entry in items)
+        {
+            Games.Add(new TrayGameItem(
+                entry.Game.Id, entry.Title, entry.Filter, entry.Class, entry.Icon, entry.Text, entry.Badge, entry.Game.Enabled,
+                OnGameToggled, _shell.ShowGameSettings));
         }
 
         if (Games.Count == 0)

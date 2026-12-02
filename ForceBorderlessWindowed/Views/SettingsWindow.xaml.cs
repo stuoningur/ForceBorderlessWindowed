@@ -399,7 +399,7 @@ public partial class SettingsWindow : Window
 
     /// <summary>Opens the Window Inspector: the open windows and which game takes each, as the games list is now (edits included).</summary>
     private void OnInspectWindowsClick(object sender, RoutedEventArgs e) =>
-        new WindowInspectorWindow(_viewModel.Games.ToProfiles()) { Owner = this }.Show();
+        new WindowInspectorWindow(_viewModel.Games.ToProfiles(), this).Show();
 
     /// <summary>Puts the diagnostic summary on the clipboard, and says so on the button for a moment.</summary>
     private async void OnCopyDiagnosticsClick(object sender, RoutedEventArgs e)
@@ -414,11 +414,24 @@ public partial class SettingsWindow : Window
             return;   // another program holds the clipboard right now: nothing was copied, the button stays as it is
         }
 
-        var text = button.Content;
+        // Clicked again while it says "Copied": copied again, and the text goes back once, to the real one (not to "Copied")
+        if (_diagnosticsCopiedShown)
+        {
+            return;
+        }
+
+        _diagnosticsCopiedShown = true;
         button.Content = Strings.Settings_Diagnostics_Copied;
+        System.Windows.Automation.Peers.UIElementAutomationPeer.FromElement(button)?.RaiseNotificationEvent(
+            System.Windows.Automation.AutomationNotificationKind.ActionCompleted,
+            System.Windows.Automation.AutomationNotificationProcessing.ImportantMostRecent,
+            Strings.Settings_Diagnostics_Copied, "DiagnosticsCopied");
         await Task.Delay(2000);
-        button.Content = text;
+        button.Content = Strings.Settings_Diagnostics_Copy;
+        _diagnosticsCopiedShown = false;
     }
+
+    private bool _diagnosticsCopiedShown;
 
     /// <summary>The General tab, where the default placement is edited ("Edit the default placement" in a game's editor).</summary>
     public void ShowDefaultPlacement() => Tabs.SelectedIndex = (int)SettingsTab.General;

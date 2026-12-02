@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Input;
 
 using ForceBorderlessWindowed.Models;
@@ -51,10 +53,30 @@ public class HotkeyBox : TextBox
 
     private void OnIsRecordingChanged()
     {
-        if (!_focusLeaving)
+        if (_focusLeaving)
         {
-            RaiseEvent(new RoutedEventArgs(RecordingChangedEvent, this));
+            return;
         }
+
+        RaiseEvent(new RoutedEventArgs(RecordingChangedEvent, this));
+
+        // The visible description of what the field expects (and which keys still navigate) is not part of the field
+        if (IsRecording)
+        {
+            RaiseAnnouncement(Strings.Hotkeys_Box_Recording);
+        }
+    }
+
+    /// <summary>Tells a screen reader something that happened in the field, without moving its focus.</summary>
+    internal virtual void RaiseAnnouncement(string text)
+    {
+        if (!IsLoaded || string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
+        (UIElementAutomationPeer.FromElement(this) ?? UIElementAutomationPeer.CreatePeerForElement(this))?.RaiseNotificationEvent(
+            AutomationNotificationKind.Other, AutomationNotificationProcessing.ImportantMostRecent, text, "HotkeyBox");
     }
 
     public HotkeyBox()
@@ -140,6 +162,7 @@ public class HotkeyBox : TextBox
     {
         Hotkey = hotkey;
         SelectAll();
+        RaiseAnnouncement(Text);   // the field's value changes while it keeps the focus: not read out by itself
     }
 
     /// <summary>

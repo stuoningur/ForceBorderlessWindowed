@@ -15,7 +15,8 @@
         <TextBlock Margin="0,0,0,12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                    Text="{x:Static res:Strings.Inspector_Intro}" />
 
-        <ListView x:Name="Rows" Grid.Row="1" AutomationProperties.Name="{x:Static res:Strings.Inspector_Title}">
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="0">
+        <ListView x:Name="Rows" BorderThickness="0" Background="Transparent" AutomationProperties.Name="{x:Static res:Strings.Inspector_Title}">
             <ListView.View>
                 <GridView>
                     <GridViewColumn Header="{x:Static res:Strings.Inspector_Column_Program}" Width="150" DisplayMemberBinding="{Binding Program}" />
@@ -27,6 +28,7 @@
                 </GridView>
             </ListView.View>
         </ListView>
+        </Border>
 
         <StackPanel Grid.Row="2" Margin="0,12,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Margin="0,0,8,0" MinWidth="96" Click="OnRefreshClick" Content="{x:Static res:Strings.Inspector_Refresh}"

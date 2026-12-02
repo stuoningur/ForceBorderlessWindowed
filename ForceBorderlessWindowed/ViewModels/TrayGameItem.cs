@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows.Input;
 using System.Windows.Media;
 
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using ForceBorderlessWindowed.Resources;
@@ -29,7 +30,7 @@ public enum TrayBadge
 /// One game in the tray's "Games" submenu: icon with a status badge, name, a short status at the right, and a
 /// checkmark that turns it on or off right away (saved like the Pause item). A placeholder says there are no games.
 /// </summary>
-public sealed class TrayGameItem
+public sealed class TrayGameItem : ObservableObject
 {
     private readonly Action<TrayGameItem, bool>? _toggle;
 
@@ -42,11 +43,11 @@ public sealed class TrayGameItem
         Title = title;
         TitleFilter = titleFilter;
         WindowClass = windowClass;
-        Icon = icon;
-        StatusText = statusText;
-        Badge = badge;
+        _icon = icon;
+        _statusText = statusText;
+        _badge = badge;
         _enabled = enabled;
-        IsOn = enabled;
+        _isOn = enabled;
         _toggle = toggle;
     }
 
@@ -101,18 +102,44 @@ public sealed class TrayGameItem
         StatusText,
     }.Where(part => !string.IsNullOrEmpty(part)));
 
+    private ImageSource? _icon;
+    private string? _statusText;
+    private TrayBadge _badge;
+    private bool _isOn;
+
     /// <summary>The program's icon; null = the generic game glyph (not seen this session).</summary>
-    public ImageSource? Icon { get; }
+    public ImageSource? Icon => _icon;
 
     /// <summary>Shown at the right of the item, like a shortcut, e.g. "Borderless", "Off"; null = nothing to say.</summary>
-    public string? StatusText { get; }
+    public string? StatusText => _statusText;
 
-    public TrayBadge Badge { get; }
+    public TrayBadge Badge => _badge;
 
     public bool IsPlaceholder { get; }
 
-    /// <summary>As saved when the menu was built: the icon of a game that is off is faded.</summary>
-    public bool IsOn { get; }
+    /// <summary>As saved: the icon of a game that is off is faded.</summary>
+    public bool IsOn => _isOn;
+
+    /// <summary>
+    /// The same game with new state. The menu keeps its items while it is open (replacing them would pull the item
+    /// under the mouse away), so a status that changed is told to the item instead. Not a toggle: nothing is saved.
+    /// </summary>
+    internal void Update(ImageSource? icon, string? statusText, TrayBadge badge, bool enabled)
+    {
+        SetProperty(ref _icon, icon, nameof(Icon));
+        if (SetProperty(ref _statusText, statusText, nameof(StatusText)))
+        {
+            OnPropertyChanged(nameof(AccessibleName));
+        }
+
+        SetProperty(ref _badge, badge, nameof(Badge));
+        SetProperty(ref _isOn, enabled, nameof(IsOn));
+        if (_enabled != enabled)
+        {
+            _enabled = enabled;
+            OnPropertyChanged(nameof(Enabled));
+        }
+    }
 
     private bool _enabled;
 

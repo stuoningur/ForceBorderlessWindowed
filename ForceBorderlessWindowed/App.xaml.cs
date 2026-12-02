@@ -325,7 +325,8 @@ public partial class App : Application, IAppShell
         // A contrast theme is the same variant for every contrast theme, but its brushes hold the system colors from
         // load time: switching to another contrast theme (Aquatic to Desert) has to reload them too
         var signature = variant == "HighContrast"
-            ? $"{variant}:{SystemColors.WindowColor}:{SystemColors.WindowTextColor}"
+            ? $"{variant}:{SystemColors.WindowColor}:{SystemColors.WindowTextColor}:{SystemColors.HighlightColor}:{SystemColors.HighlightTextColor}"
+                + $":{SystemColors.GrayTextColor}:{SystemColors.HotTrackColor}:{SystemColors.ControlColor}:{SystemColors.ControlTextColor}"
             : variant;
         if (_appColors is not null && signature == _shownVariant)
         {

@@ -12,7 +12,7 @@
         d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}"
         d:Title="{x:Static res:Strings.SettingsWindow_Title}"
         Width="860" Height="660"
-        MinWidth="680" MinHeight="560"
+        MinWidth="680" MinHeight="440"
         WindowStartupLocation="CenterScreen">
     <!-- Keyboard shortcuts (Save, remove game) are set up in code: they come from the settings (Hotkeys tab) -->
 
@@ -756,7 +756,14 @@
                                                                     <ContextMenu ItemsSource="{Binding CurrentWindows}">
                                                                         <ContextMenu.ItemContainerStyle>
                                                                             <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                                                                                <Setter Property="Header" Value="{Binding Label}" />
+                                                                                <!-- A TextBlock, not the plain string: a "_" in a window title or class must not become an access key -->
+                                                                                <Setter Property="HeaderTemplate">
+                                                                                    <Setter.Value>
+                                                                                        <DataTemplate>
+                                                                                            <TextBlock Text="{Binding Label}" />
+                                                                                        </DataTemplate>
+                                                                                    </Setter.Value>
+                                                                                </Setter>
                                                                                 <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
                                                                                 <Setter Property="Command" Value="{Binding PlacementTarget.DataContext.UseWindowTitleCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                                                                 <Setter Property="CommandParameter" Value="{Binding}" />
@@ -817,7 +824,14 @@
                                                                     <ContextMenu ItemsSource="{Binding CurrentWindows}">
                                                                         <ContextMenu.ItemContainerStyle>
                                                                             <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                                                                                <Setter Property="Header" Value="{Binding Label}" />
+                                                                                <!-- A TextBlock, not the plain string: a "_" in a window title or class must not become an access key -->
+                                                                                <Setter Property="HeaderTemplate">
+                                                                                    <Setter.Value>
+                                                                                        <DataTemplate>
+                                                                                            <TextBlock Text="{Binding Label}" />
+                                                                                        </DataTemplate>
+                                                                                    </Setter.Value>
+                                                                                </Setter>
                                                                                 <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
                                                                                 <Setter Property="Command" Value="{Binding PlacementTarget.DataContext.UseWindowClassCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                                                                 <Setter Property="CommandParameter" Value="{Binding}" />

@@ -315,6 +315,59 @@ public class TrayIconViewModelTests
     }
 
     [Fact]
+    public async Task Refresh_WithTheSameGames_UpdatesTheMenuItemsInPlace()
+    {
+        var game = Game("a.exe", "Alpha");
+        var vm = Create(new FakeSettingsService(new AppSettings { Games = [game] }));
+        var item = Assert.Single(vm.Games);
+        var changed = new List<string?>();
+        item.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        _programs.Programs.Add(new RunningProgram(1, "a.exe", "Alpha window", @"C:\Games.exe", WindowHandle: 1));
+
+        await vm.RefreshRunningAsync();   // the open menu must not lose the item under the mouse
+
+        Assert.Same(item, Assert.Single(vm.Games));
+        Assert.Equal(TrayBadge.Neutral, item.Badge);
+        Assert.Contains(nameof(TrayGameItem.Badge), changed);
+        Assert.Contains(nameof(TrayGameItem.AccessibleName), changed);
+    }
+
+    [Fact]
+    public void Refresh_WhenAGameIsAddedRenamedOrRemoved_BuildsTheItemsAgain()
+    {
+        var game = Game("a.exe", "Alpha");
+        var settings = new FakeSettingsService(new AppSettings { Games = [game] });
+        var vm = Create(settings);
+        var before = Assert.Single(vm.Games);
+
+        settings.Save(settings.Current with { Games = [game with { DisplayName = "Alpha 2" }] });
+
+        var renamed = Assert.Single(vm.Games);
+        Assert.NotSame(before, renamed);
+        Assert.Equal("Alpha 2", renamed.Title);
+
+        settings.Save(settings.Current with { Games = [] });
+        Assert.True(Assert.Single(vm.Games).IsPlaceholder);
+    }
+
+    [Fact]
+    public void Refresh_AGameTurnedOffElsewhere_UpdatesItsCheckmarkInPlace()
+    {
+        var game = Game("a.exe", "Alpha");
+        var settings = new FakeSettingsService(new AppSettings { Games = [game] });
+        var vm = Create(settings);
+        var item = Assert.Single(vm.Games);
+        Assert.True(item.Enabled);
+
+        settings.Save(settings.Current with { Games = [game with { Enabled = false }] });
+
+        Assert.Same(item, Assert.Single(vm.Games));
+        Assert.False(item.Enabled);
+        Assert.False(item.IsOn);
+        Assert.Equal(Strings.Tray_GameStatus_Off, item.StatusText);
+    }
+
+    [Fact]
     public async Task RefreshRunning_MarksAGameRunningThatHasNoStatus()
     {
         var game = Game("a.exe", "Alpha");

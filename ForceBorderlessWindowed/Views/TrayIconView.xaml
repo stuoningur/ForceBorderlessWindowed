@@ -92,7 +92,8 @@
                                                 </StackPanel>
                                             </Grid>
                                         </Grid>
-                                        <TextBlock VerticalAlignment="Center" Text="{Binding Title}" />
+                                        <TextBlock VerticalAlignment="Center" MaxWidth="240" TextTrimming="CharacterEllipsis"
+                                                   Text="{Binding Title}" ToolTip="{Binding Title}" />
                                         <!-- The class and title filter, which tell games with the same exe and name apart.
                                              Width-limited like the Add menu: a window title can be long. -->
                                         <TextBlock x:Name="TitleFilterText" Margin="6,0,0,0" MaxWidth="180"
@@ -161,7 +162,31 @@
                 </MenuItem.Icon>
                 <MenuItem.ItemContainerStyle>
                     <Style TargetType="MenuItem" BasedOn="{StaticResource AlignedMenuItemStyle}">
-                        <Setter Property="Header" Value="{Binding Title}" />
+                        <!-- A TextBlock, not the plain string: a "_" in a game's name must not become an access key -->
+                        <Setter Property="HeaderTemplate">
+                            <Setter.Value>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock VerticalAlignment="Center" MaxWidth="240" TextTrimming="CharacterEllipsis"
+                                                   Text="{Binding Title}" ToolTip="{Binding Title}" />
+                                        <!-- The same filters as in the Games submenu: tells games with the same exe and name apart -->
+                                        <TextBlock Margin="6,0,0,0" MaxWidth="180" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                   Text="{Binding FilterText}" ToolTip="{Binding FilterText}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding FilterText}" Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </Setter.Value>
+                        </Setter>
                         <Setter Property="Command" Value="{Binding OpenSettingsCommand}" />
                         <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
                         <Style.Triggers>
