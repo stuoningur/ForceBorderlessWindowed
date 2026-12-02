@@ -4,6 +4,36 @@ Every release gets a section here before its tag is pushed: the release workflow
 and stops if the section is missing. Newest first; the heading is `## [version] - date`, with the version exactly as
 in `<Version>` of `ForceBorderlessWindowed.csproj`.
 
+## [0.12.0-beta] - 2026-12-02
+
+### Added
+
+- Command line control of the running app, for launchers and scripts: `--pause`, `--resume`, `--toggle-pause`, `--reapply`, `--open-settings` and `--exit`. The exit code says whether it was sent (0), nothing is running (1) or the running copy can't be reached (2).
+- Portable mode: start with `--data-dir <folder>` or put a file called `portable.flag` next to the exe, and settings, window positions, the recovery file and logs go into one folder instead of your profile.
+- Per game: mute the game while another window is in the foreground (its entry in the Windows volume mixer, given back on return, on pause, on exit and after a crash), keep the window on top, wait a number of seconds before changing a new window, keep the display awake, take the menu bar off, give the window the popup style, make the black background lighter or cover the other displays too, skip windows by title or class, and handle every window of the game instead of the largest one.
+- Games tab: search and filter above the list, a right-click menu (turn on or off, duplicate, open file location, use the default placement, remove), export and import of the games list with or without exe paths, a "Reapply now" and "Restore window" button for a running game, and a button that goes to the problem named in the error bar. The Add game dialog can hide programs already in the list, shows window classes, and adds a program again with a window class or title filter when a game takes it already. "Use current title" and "Use current class" offer a choice when the program has several windows.
+- Placement: aspect ratios 32:9, 3:2 and 9:16, and "Fill the display" that follows the display. A vertical offset, an option to stay out of the taskbar, "Use the game's current size", a lock for the width-to-height ratio, "Identify displays", a link from "Use default" to the default placement, and clicking the drawing of the display to pick a side.
+- Hotkeys for the previous display, for opening the settings, and for turning the mouse lock, the taskbar hiding and the black background on or off for now.
+- Tray menu: running games come first, a "Reapply now" item, and a "Game settings" submenu that opens the settings on a game.
+- Settings window: "Discard changes", "Try the feedback" on the Hotkeys tab, and on the General tab troubleshooting buttons (log and settings folders, a summary to copy for a bug report, a window inspector that shows the open windows and which game takes each or why none does) and effects for windows made borderless with the one-off hotkey.
+- Microsoft Store apps are found and placed through their frame window. Their own title strip stays inside the window.
+- Borderless windows get square corners on Windows 11; the corners come back with the window.
+
+### Changed
+
+- "Next display" goes through the displays from left to right, not by Windows' display number, and forgets a display that was unplugged.
+- A game that keeps undoing the change and then resizes itself to the whole monitor is left in its own mode instead of being fought every 30 seconds.
+- The black background is a plain Windows window and is put back below the game when another window slips in between.
+- Settings are saved one at a time, small changes from the tray and hotkeys no longer overwrite each other, and a copy of the last settings file that loaded cleanly is kept as `settings.last-good.json`. As administrator the file is written to a new file and renamed, so a crash never leaves a broken one.
+- Title changes are only watched while a game with a title filter exists, and the poll asks for the displays once a minute.
+- A hotkey that finds no usable program says why (administrator, own window, Windows program). A game that is turned off says so when added again. A silenced Windows notification sound stays silent.
+- A task switched off in Task Scheduler no longer counts as registered for "With administrator rights", and the error text of `schtasks` goes to the log.
+- Names from engines such as "UnityPlayer" no longer replace the window title as the game's name, and icons are looked up by file and tried again after a failure.
+
+### Fixed
+
+- A display change in progress no longer makes placing a window fail when Windows can't tell its monitor for a moment.
+
 ## [0.11.5-beta] - 2026-12-01
 
 ### Added
