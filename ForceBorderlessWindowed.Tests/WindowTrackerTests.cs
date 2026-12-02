@@ -707,6 +707,26 @@ public class WindowTrackerTests
     }
 
     [Fact]
+    public void ForcedPopupStyle_IsWrittenToTheRecoveryRecord_AndTakenBackAfterARecovery()
+    {
+        _settings = _settings with { Games = [_settings.Games[0] with { ForcePopup = true }] };
+        _desktop.AddWindow(1, 100, GameExe);
+        Check();
+        _tracker.PersistChangedWindows();
+        Assert.True(Assert.Single(_store.Records).PopupForced);
+
+        // A new run takes the window over from the record and puts it back
+        var record = _store.Records[0];
+        _store.Records = [record];
+        var second = new WindowTracker(_desktop, _desktop, _desktop, _desktop, _store, _time, NullLogger<WindowTracker>.Instance);
+        second.RecoverFromLastRun();
+        second.Reconcile(_settings);
+        second.Reconcile(_settings with { IsPaused = true });
+
+        Assert.True(_desktop.LastRestoreOptions.RemovePopup);
+    }
+
+    [Fact]
     public void WindowFromTheLastRun_OfAnotherRunOfTheGame_IsIgnored()
     {
         _desktop.AddWindow(1, 100, GameExe, hasFrame: false);

@@ -585,7 +585,8 @@ internal sealed partial class WindowTracker(
         tracked.CompetingArea,
         tracked.LastAppliedLook is { } look
             ? new ChangedWindowLook(look.Style, look.Bounds.Left, look.Bounds.Top, look.Bounds.Right, look.Bounds.Bottom)
-            : null);
+            : null,
+        tracked.PopupForced);
 
     /// <summary>
     /// Takes over the windows an earlier run changed and couldn't put back: only those that are still the same

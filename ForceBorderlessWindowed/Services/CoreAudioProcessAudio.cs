@@ -124,8 +124,22 @@ internal sealed class CoreAudioProcessAudio : IProcessAudio
                 continue;
             }
 
+            // The string is allocated for us (CoTaskMemAlloc): the caller frees it
             control.GetSessionInstanceIdentifier(out var id);
-            yield return (control, volume, id.ToString() ?? "");
+            yield return (control, volume, TakeString(id));
+        }
+    }
+
+    /// <summary>The text of a string Windows allocated for us, which is freed here (an iterator can't hold pointers itself).</summary>
+    private static unsafe string TakeString(PWSTR native)
+    {
+        try
+        {
+            return native.ToString() ?? "";
+        }
+        finally
+        {
+            Marshal.FreeCoTaskMem((nint)native.Value);
         }
     }
 }
