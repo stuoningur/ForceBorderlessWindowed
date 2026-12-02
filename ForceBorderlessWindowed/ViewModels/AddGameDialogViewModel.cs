@@ -56,7 +56,9 @@ public sealed partial class AddGameDialogViewModel : ObservableObject, IDisposab
     public string EmptyText =>
         _games.RunningPrograms.Count == 0
             ? Strings.Games_NoRunningPrograms
-            : string.Format(CultureInfo.CurrentCulture, Formats.Games_Add_NoMatch, SearchText.Trim());
+            : SearchText.Trim().Length == 0
+                ? Strings.Games_Add_AllAlreadyAdded   // nothing was searched for: "hide already added" took everything
+                : string.Format(CultureInfo.CurrentCulture, Formats.Games_Add_NoMatch, SearchText.Trim());
 
     partial void OnSearchTextChanged(string value) => UpdateItems();
 

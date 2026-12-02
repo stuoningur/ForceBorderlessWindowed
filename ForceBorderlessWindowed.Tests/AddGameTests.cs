@@ -104,6 +104,19 @@ public class AddGameTests
     }
 
     [Fact]
+    public async Task Dialog_HidingAlreadyAdded_LeavesNothing_SaysThat_NotThatNothingMatchesAnEmptySearch()
+    {
+        var desktop = DesktopWith(Program(1, "game.exe", "Game"));
+        var games = await GamesWith(desktop, new GameProfile { ExecutableName = "game.exe" });
+        using var dialog = new AddGameDialogViewModel(games);
+
+        dialog.HideAlreadyAdded = true;
+
+        Assert.False(dialog.HasItems);
+        Assert.Equal(Resources.Strings.Games_Add_AllAlreadyAdded, dialog.EmptyText);
+    }
+
+    [Fact]
     public async Task Dialog_OpensWithNothingSelected_SoAddWaitsForAChoice()
     {
         var desktop = DesktopWith(Program(1, "discord.exe", "Discord"), Program(2, "game.exe", "Game"));

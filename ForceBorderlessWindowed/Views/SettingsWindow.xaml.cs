@@ -529,7 +529,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
         {
-            MessageDialog.Show(this, Strings.Games_Export, Strings.Games_Exchange_WriteFailed, Strings.Common_Close, details: ex.Message);
+            MessageDialog.Show(this, Strings.Games_Export_Title, Strings.Games_Exchange_WriteFailed, Strings.Common_Close, details: ex.Message);
         }
     }
 
@@ -550,13 +550,13 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
         {
-            MessageDialog.Show(this, Strings.Games_Import, Strings.Games_Exchange_ReadFailed, Strings.Common_Close, details: ex.Message);
+            MessageDialog.Show(this, Strings.Games_Import_Title, Strings.Games_Exchange_ReadFailed, Strings.Common_Close, details: ex.Message);
             return;
         }
 
         if (games is null)
         {
-            MessageDialog.Show(this, Strings.Games_Import, Strings.Games_Import_NotAGamesFile, Strings.Common_Close);
+            MessageDialog.Show(this, Strings.Games_Import_Title, Strings.Games_Import_NotAGamesFile, Strings.Common_Close);
             return;
         }
 
@@ -566,7 +566,7 @@ public partial class SettingsWindow : Window
         var replace = false;
         if (conflicts > 0)
         {
-            var answer = MessageDialog.Show(this, Strings.Games_Import,
+            var answer = MessageDialog.Show(this, Strings.Games_Import_Title,
                 string.Format(System.Globalization.CultureInfo.CurrentCulture, Formats.Games_Import_Conflicts, conflicts, games.Count),
                 Strings.Games_Import_Replace, Strings.Games_Import_Skip, Strings.Common_Cancel);
             if (answer == MessageDialogResult.Close)
@@ -578,7 +578,7 @@ public partial class SettingsWindow : Window
         }
 
         var result = _viewModel.Games.ImportGames(games, replace);
-        MessageDialog.Show(this, Strings.Games_Import,
+        MessageDialog.Show(this, Strings.Games_Import_Title,
             string.Format(System.Globalization.CultureInfo.CurrentCulture, Formats.Games_Import_Done, result.Added, result.Replaced, result.Skipped),
             Strings.Common_Close);
     }

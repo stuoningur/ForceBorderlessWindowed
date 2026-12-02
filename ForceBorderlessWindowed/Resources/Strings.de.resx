@@ -983,6 +983,9 @@
   <data name="Games_Add_UsedBy" xml:space="preserve">
     <value>Bereits hinzugefügt: {0}</value>
   </data>
+  <data name="Games_Add_AllAlreadyAdded" xml:space="preserve">
+    <value>Alle laufenden Programme stehen schon in deiner Spieleliste.</value>
+  </data>
   <data name="Games_Add_NoMatch" xml:space="preserve">
     <value>Kein laufendes Fenster passt zu „{0}“.</value>
   </data>
@@ -1158,7 +1161,7 @@
     <value>Dateispeicherort öffnen</value>
   </data>
   <data name="Games_Menu_OpenLocation_Unknown" xml:space="preserve">
-    <value>Die Exe-Datei dieses Spiels ist noch nicht bekannt. Sie wird gefunden, während das Spiel läuft, oder über „Programmdatei wählen…“.</value>
+    <value>Die Exe-Datei dieses Spiels ist noch nicht bekannt. Sie wird gefunden, während das Spiel läuft, oder über „Durchsuchen…“ neben dem Exe-Namen.</value>
   </data>
   <data name="Games_Menu_ResetPlacement" xml:space="preserve">
     <value>Standard-Platzierung verwenden</value>
@@ -1267,6 +1270,12 @@
   </data>
   <data name="Games_Export" xml:space="preserve">
     <value>Spiele exportieren…</value>
+  </data>
+  <data name="Games_Export_Title" xml:space="preserve">
+    <value>Spiele exportieren</value>
+  </data>
+  <data name="Games_Import_Title" xml:space="preserve">
+    <value>Spiele importieren</value>
   </data>
   <data name="Games_Import" xml:space="preserve">
     <value>Spiele importieren…</value>
