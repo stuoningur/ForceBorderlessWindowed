@@ -138,6 +138,24 @@ internal static class Formats
     public static CompositeFormat Games_StartupDelay_Error =>
         field ??= CompositeFormat.Parse(Strings.Games_StartupDelay_Error);
 
+    public static CompositeFormat Inspector_Matched =>
+        field ??= CompositeFormat.Parse(Strings.Inspector_Matched);
+
+    public static CompositeFormat Inspector_GameIsOff =>
+        field ??= CompositeFormat.Parse(Strings.Inspector_GameIsOff);
+
+    public static CompositeFormat Inspector_WrongFile =>
+        field ??= CompositeFormat.Parse(Strings.Inspector_WrongFile);
+
+    public static CompositeFormat Inspector_WrongClass =>
+        field ??= CompositeFormat.Parse(Strings.Inspector_WrongClass);
+
+    public static CompositeFormat Inspector_WrongTitle =>
+        field ??= CompositeFormat.Parse(Strings.Inspector_WrongTitle);
+
+    public static CompositeFormat Inspector_Excluded =>
+        field ??= CompositeFormat.Parse(Strings.Inspector_Excluded);
+
     public static CompositeFormat Overlay_AlreadyAddedOff =>
         field ??= CompositeFormat.Parse(Strings.Overlay_AlreadyAddedOff);
 

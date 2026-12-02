@@ -23,7 +23,20 @@ public partial class GeneralSettingsViewModel : ObservableObject
         }
 
         DefaultPlacement = new PlacementEditorViewModel(settings.DefaultPlacement, defaultEditor: null);
+        OneOffLockCursor = settings.OneOffLockCursor;
+        OneOffHideTaskbar = settings.OneOffHideTaskbar;
+        OneOffBlackBackground = settings.OneOffBlackBackground;
     }
+
+    /// <summary>Effects for windows made borderless with the one-off hotkey, see <see cref="AppSettings.OneOffLockCursor"/>.</summary>
+    [ObservableProperty]
+    public partial bool OneOffLockCursor { get; set; }
+
+    [ObservableProperty]
+    public partial bool OneOffHideTaskbar { get; set; }
+
+    [ObservableProperty]
+    public partial bool OneOffBlackBackground { get; set; }
 
     public IReadOnlyList<LanguageOption> Languages { get; } =
     [
@@ -109,6 +122,9 @@ public partial class GeneralSettingsViewModel : ObservableObject
         SelectedLanguage = Languages.FirstOrDefault(l => l.CultureName == defaults.Language) ?? Languages[0];
         SelectedTheme = Themes.FirstOrDefault(t => t.Theme == defaults.Theme) ?? Themes[0];
         DefaultPlacement.ResetTo(defaults.DefaultPlacement);
+        OneOffLockCursor = defaults.OneOffLockCursor;
+        OneOffHideTaskbar = defaults.OneOffHideTaskbar;
+        OneOffBlackBackground = defaults.OneOffBlackBackground;
     }
 
     /// <summary>About: "Version 0.9.0-beta · © 2026 …", what a bug report needs.</summary>

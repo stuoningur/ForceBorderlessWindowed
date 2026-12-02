@@ -81,6 +81,7 @@ internal sealed class WindowManipulator : IWindowManipulator
             // A minimized window is never "zoomed", even one that comes back maximized: the placement knows that
             WasMaximized = PInvoke.IsZoomed(hwnd)
                 || (PInvoke.IsIconic(hwnd) && (placement.flags & WINDOWPLACEMENT_FLAGS.WPF_RESTORETOMAXIMIZED) != 0),
+            Menu = (nint)PInvoke.GetMenu(hwnd),
         };
     }
 
@@ -196,6 +197,12 @@ internal sealed class WindowManipulator : IWindowManipulator
         var newStyle = style & ~FrameStyles;
         var newExStyle = exStyle & ~EdgeExStyles;
 
+        // The popup style on top (not for a child window: that would be a different kind of window)
+        if (options.ForcePopup && (style & WINDOW_STYLE.WS_CHILD) == 0)
+        {
+            newStyle |= WINDOW_STYLE.WS_POPUP;
+        }
+
         // Physical pixels: this app is PerMonitorV2 DPI aware, like MonitorBounds and WindowPlacement
         if (ScreenBounds(placement, monitor) is not { } bounds)
         {
@@ -209,7 +216,8 @@ internal sealed class WindowManipulator : IWindowManipulator
         // Idempotent: our own SetWindowPos below triggers a "location changed" event too. Ending up here
         // with nothing to do is what stops that from becoming a loop.
         var needsTopmost = options.AlwaysOnTop && (exStyle & WINDOW_EX_STYLE.WS_EX_TOPMOST) == 0;
-        if (!isMaximized && style == newStyle && exStyle == newExStyle && !needsTopmost
+        var needsMenuOff = options.HideMenuBar && !PInvoke.GetMenu(hwnd).IsNull;
+        if (!isMaximized && style == newStyle && exStyle == newExStyle && !needsTopmost && !needsMenuOff
             && PInvoke.GetWindowRect(hwnd, out var rect)
             && rect.left == x && rect.top == y
             && rect.right - rect.left == placement.Width && rect.bottom - rect.top == placement.Height)
@@ -275,6 +283,14 @@ internal sealed class WindowManipulator : IWindowManipulator
             modified = true;   // moved: its old place is part of what a restore puts back
         }
 
+        // The menu bar off: it takes room inside the window that the game would otherwise get as its own area
+        if (needsMenuOff)
+        {
+            PInvoke.SetMenu(hwnd, HMENU.Null);
+            stylesChanged = true;   // the frame is recalculated below
+            modified = true;
+        }
+
         // The frame is recalculated once, with the final size (not on the first move above, not when only moving)
         var finalFlags = stylesChanged ? PositionFlags | SET_WINDOW_POS_FLAGS.SWP_FRAMECHANGED : PositionFlags;
         if (!PInvoke.SetWindowPos(hwnd, HWND.Null, x, y, placement.Width, placement.Height, finalFlags))
@@ -318,7 +334,7 @@ internal sealed class WindowManipulator : IWindowManipulator
         PInvoke.DwmSetWindowAttribute(hwnd, DWMWINDOWATTRIBUTE.DWMWA_WINDOW_CORNER_PREFERENCE, &value, sizeof(int));
     }
 
-    public WindowChangeResult Restore(nint windowHandle, WindowSnapshot snapshot, out WindowChangeError? error)
+    public WindowChangeResult Restore(nint windowHandle, WindowSnapshot snapshot, out WindowChangeError? error, RestoreOptions options = default)
     {
         error = null;
         var hwnd = new HWND(windowHandle);
@@ -339,6 +355,18 @@ internal sealed class WindowManipulator : IWindowManipulator
         var currentStyle = (uint)PInvoke.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_STYLE);
         var currentExStyle = (uint)PInvoke.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
         var style = (currentStyle & ~(uint)FrameStyles) | (snapshot.Style & (uint)FrameStyles);
+
+        // The popup style we added: gone again, unless the window had it before
+        if (options.RemovePopup && (snapshot.Style & (uint)WINDOW_STYLE.WS_POPUP) == 0)
+        {
+            style &= ~(uint)WINDOW_STYLE.WS_POPUP;
+        }
+
+        // The menu bar we took off: back, if the window hasn't a menu of its own again meanwhile
+        if (options.RestoreMenu && snapshot.Menu != 0 && PInvoke.GetMenu(hwnd).IsNull)
+        {
+            PInvoke.SetMenu(hwnd, new HMENU(snapshot.Menu));
+        }
         var exStyle = (currentExStyle & ~(uint)EdgeExStyles) | (snapshot.ExStyle & (uint)EdgeExStyles);
 
         var restoredAny = false;   // not needed here: a failed restore is simply retried as a whole

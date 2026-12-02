@@ -136,6 +136,19 @@ public sealed record GameProfile
     public bool DimOtherDisplays { get; init; }
 
     /// <summary>
+    /// Take the classic menu bar (File, Edit...) off the window while it is borderless, and put it back with the window:
+    /// for emulators and older programs that keep one. If the app is closed unexpectedly the menu is not put back until the
+    /// program is started again.
+    /// </summary>
+    public bool HideMenuBar { get; init; }
+
+    /// <summary>
+    /// Give the window the popup style (no title bar by its nature) on top of removing the frame: for older games and
+    /// programs that keep a border artifact otherwise. Taken back with the window.
+    /// </summary>
+    public bool ForcePopup { get; init; }
+
+    /// <summary>
     /// Mute the game's audio (its entry in the Windows volume mixer) while it is not the window in the foreground, and give it
     /// back when it is. Always given back on pause, exit and, after a crash, at the next start.
     /// </summary>

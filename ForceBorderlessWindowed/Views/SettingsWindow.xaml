@@ -220,6 +220,18 @@
                             </controls:SettingsCard>
 
                             <TextBlock Style="{StaticResource SectionHeaderTextStyle}"
+                                       Text="{x:Static res:Strings.Settings_Section_OneOff}" />
+                            <controls:SettingsCard Glyph="&#xE740;"
+                                                   Header="{x:Static res:Strings.Settings_OneOff_Header}"
+                                                   Description="{x:Static res:Strings.Settings_OneOff_Description}">
+                                <StackPanel>
+                                    <CheckBox Margin="0,0,0,4" IsChecked="{Binding OneOffLockCursor}" Content="{x:Static res:Strings.Games_LockCursor}" />
+                                    <CheckBox Margin="0,0,0,4" IsChecked="{Binding OneOffHideTaskbar}" Content="{x:Static res:Strings.Games_HideTaskbar}" />
+                                    <CheckBox IsChecked="{Binding OneOffBlackBackground}" Content="{x:Static res:Strings.Games_BlackBackground}" />
+                                </StackPanel>
+                            </controls:SettingsCard>
+
+                            <TextBlock Style="{StaticResource SectionHeaderTextStyle}"
                                        Text="{x:Static res:Strings.Settings_Section_Troubleshooting}" />
                             <controls:SettingsCard Glyph="&#xE9F9;"
                                                    Header="{x:Static res:Strings.Settings_Diagnostics_Header}"
@@ -231,6 +243,9 @@
                                     <Button Margin="0,0,8,0" Command="{Binding OpenSettingsFolderCommand}"
                                             Content="{x:Static res:Strings.Settings_Diagnostics_SettingsFolder}"
                                             AutomationProperties.Name="{x:Static res:Strings.Settings_Diagnostics_SettingsFolder}" />
+                                    <Button Margin="0,0,8,0" Click="OnInspectWindowsClick"
+                                            Content="{x:Static res:Strings.Inspector_Open}"
+                                            AutomationProperties.Name="{x:Static res:Strings.Inspector_Open}" />
                                     <Button Click="OnCopyDiagnosticsClick"
                                             Content="{x:Static res:Strings.Settings_Diagnostics_Copy}"
                                             AutomationProperties.Name="{x:Static res:Strings.Settings_Diagnostics_Copy}" />
@@ -883,6 +898,16 @@
                                                                        Header="{x:Static res:Strings.Games_ApplyToAll}"
                                                                        Description="{x:Static res:Strings.Games_ApplyToAll_Hint}">
                                                     <CheckBox MinWidth="0" Padding="0" IsChecked="{Binding ApplyToAllWindows}" />
+                                                </controls:SettingsCard>
+                                                <controls:SettingsCard Glyph="&#xE700;"
+                                                                       Header="{x:Static res:Strings.Games_HideMenuBar}"
+                                                                       Description="{x:Static res:Strings.Games_HideMenuBar_Hint}">
+                                                    <CheckBox MinWidth="0" Padding="0" IsChecked="{Binding HideMenuBar}" />
+                                                </controls:SettingsCard>
+                                                <controls:SettingsCard Glyph="&#xE7C3;"
+                                                                       Header="{x:Static res:Strings.Games_ForcePopup}"
+                                                                       Description="{x:Static res:Strings.Games_ForcePopup_Hint}">
+                                                    <CheckBox MinWidth="0" Padding="0" IsChecked="{Binding ForcePopup}" />
                                                 </controls:SettingsCard>
                                                 <controls:SettingsCard Glyph="&#xE74F;"
                                                                        Header="{x:Static res:Strings.Games_MuteInBackground}"

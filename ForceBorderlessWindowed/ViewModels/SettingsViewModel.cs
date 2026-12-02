@@ -437,6 +437,9 @@ public partial class SettingsViewModel : ObservableObject
     {
         Language = General.SelectedLanguage.CultureName,
         Theme = General.SelectedTheme.Theme,
+        OneOffLockCursor = General.OneOffLockCursor,
+        OneOffHideTaskbar = General.OneOffHideTaskbar,
+        OneOffBlackBackground = General.OneOffBlackBackground,
         DefaultPlacement = General.DefaultPlacement.ToSettings() ?? new PlacementSettings(),
         Games = Games.ToProfiles(),
         Hotkeys = Hotkeys.ToSettings(),

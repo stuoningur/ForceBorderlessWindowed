@@ -1414,4 +1414,97 @@
   <data name="Games_MuteInBackground_Hint" xml:space="preserve">
     <value>Mutes the game’s entry in the Windows volume mixer while another window is in the foreground, and gives the sound back when you return. Also given back on pause and exit, and at the next start after a crash.</value>
   </data>
+  <data name="Settings_Section_OneOff" xml:space="preserve">
+    <value>One-off windows</value>
+  </data>
+  <data name="Settings_OneOff_Header" xml:space="preserve">
+    <value>Effects for windows made borderless with the hotkey</value>
+  </data>
+  <data name="Settings_OneOff_Description" xml:space="preserve">
+    <value>Such a window is no game of the list, so no game setting applies. These effects apply while it is in the foreground.</value>
+  </data>
+  <data name="Games_HideMenuBar" xml:space="preserve">
+    <value>Hide the menu bar</value>
+  </data>
+  <data name="Games_HideMenuBar_Hint" xml:space="preserve">
+    <value>Takes the classic menu bar (File, Edit…) off the window while it is borderless, as emulators and older programs have one. Put back with the window.</value>
+  </data>
+  <data name="Games_ForcePopup" xml:space="preserve">
+    <value>Give the window the popup style</value>
+  </data>
+  <data name="Games_ForcePopup_Hint" xml:space="preserve">
+    <value>For older games and programs that keep a border artifact after the frame is removed. Taken back with the window.</value>
+  </data>
+  <data name="Inspector_Open" xml:space="preserve">
+    <value>Inspect windows…</value>
+  </data>
+  <data name="Inspector_Title" xml:space="preserve">
+    <value>Window inspector</value>
+  </data>
+  <data name="Inspector_Intro" xml:space="preserve">
+    <value>The windows that are open now and what this app makes of them: whether a window has a frame, its class and size, and which game takes it or why none does.</value>
+  </data>
+  <data name="Inspector_Column_Program" xml:space="preserve">
+    <value>Program</value>
+  </data>
+  <data name="Inspector_Column_Title" xml:space="preserve">
+    <value>Window title</value>
+  </data>
+  <data name="Inspector_Column_Class" xml:space="preserve">
+    <value>Window class</value>
+  </data>
+  <data name="Inspector_Column_Size" xml:space="preserve">
+    <value>Size and position</value>
+  </data>
+  <data name="Inspector_Column_Style" xml:space="preserve">
+    <value>Look</value>
+  </data>
+  <data name="Inspector_Column_Result" xml:space="preserve">
+    <value>What the app makes of it</value>
+  </data>
+  <data name="Inspector_Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Inspector_Copy" xml:space="preserve">
+    <value>Copy list</value>
+  </data>
+  <data name="Inspector_Frame" xml:space="preserve">
+    <value>has a frame</value>
+  </data>
+  <data name="Inspector_NoFrame" xml:space="preserve">
+    <value>no frame</value>
+  </data>
+  <data name="Inspector_Popup" xml:space="preserve">
+    <value>popup style</value>
+  </data>
+  <data name="Inspector_Minimized" xml:space="preserve">
+    <value>minimized</value>
+  </data>
+  <data name="Inspector_Maximized" xml:space="preserve">
+    <value>maximized</value>
+  </data>
+  <data name="Inspector_NoGame" xml:space="preserve">
+    <value>Not a game in the list</value>
+  </data>
+  <data name="Inspector_UnknownProgram" xml:space="preserve">
+    <value>Program not readable (runs as administrator or is protected)</value>
+  </data>
+  <data name="Inspector_Matched" xml:space="preserve">
+    <value>Taken by “{0}”</value>
+  </data>
+  <data name="Inspector_GameIsOff" xml:space="preserve">
+    <value>“{0}” would take it, but is turned off</value>
+  </data>
+  <data name="Inspector_WrongFile" xml:space="preserve">
+    <value>“{0}” wants another exe file</value>
+  </data>
+  <data name="Inspector_WrongClass" xml:space="preserve">
+    <value>“{0}” wants another window class</value>
+  </data>
+  <data name="Inspector_WrongTitle" xml:space="preserve">
+    <value>“{0}” wants another window title</value>
+  </data>
+  <data name="Inspector_Excluded" xml:space="preserve">
+    <value>“{0}” skips this window (an exclude filter)</value>
+  </data>
 </root>

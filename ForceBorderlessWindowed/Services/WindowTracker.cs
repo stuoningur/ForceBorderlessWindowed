@@ -518,6 +518,19 @@ internal sealed partial class WindowTracker(
             && tracked.LastResult is WindowChangeResult.Applied or WindowChangeResult.NoChange
             && !queries.IsMinimized(foreground))
         {
+            // A one-off window is no game: the effects set for those windows apply
+            if (tracked.ProfileId == OneOffId)
+            {
+                return current is { OneOffLockCursor: false, OneOffHideTaskbar: false, OneOffBlackBackground: false }
+                    ? null
+                    : WithOverrides(new GameProfile
+                    {
+                        Id = OneOffId, ExecutableName = tracked.ExecutableName,
+                        LockCursor = current.OneOffLockCursor, HideTaskbar = current.OneOffHideTaskbar,
+                        BlackBackground = current.OneOffBlackBackground,
+                    }, tracked);
+            }
+
             return GetEnabledGames(current).ById.GetValueOrDefault(tracked.ProfileId) is { } game ? WithOverrides(game, tracked) : null;
         }
 
@@ -655,6 +668,7 @@ internal sealed partial class WindowTracker(
         _tracked[handle] = new TrackedWindow(handle, record.ExecutableName, record.ProcessId, record.ProcessStartTime, snapshot)
         {
             WasChanged = true,
+            PopupForced = record.PopupForced,
             CompetingArea = record.Area > 0 ? record.Area : NormalArea(snapshot),
 
             // Our look too, so the first check notices a game that switched to its own fullscreen or borderless
@@ -1067,8 +1081,11 @@ internal sealed partial class WindowTracker(
             return false;
         };
 
+        // What the restore has to take away again later; set before the change, which may fail half way
+        tracked.MenuHidden |= game.HideMenuBar;
+        tracked.PopupForced |= game.ForcePopup;
         var result = manipulator.MakeBorderless(window.Handle, placement, monitor, out var modified, out var error, beforeModify,
-            new WindowOptions(game.AlwaysOnTop));
+            new WindowOptions(game.AlwaysOnTop, game.HideMenuBar, game.ForcePopup));
         tracked.ChangeStarting = false;   // nothing changed after all: the check's last write drops it again
 
         if (recordFailed)
@@ -1171,7 +1188,7 @@ internal sealed partial class WindowTracker(
             WindowChangeError? error;
             try
             {
-                result = manipulator.Restore(handle, tracked.Original, out error);
+                result = manipulator.Restore(handle, tracked.Original, out error, new RestoreOptions(tracked.MenuHidden, tracked.PopupForced));
             }
             catch (Exception ex)
             {
@@ -1389,6 +1406,11 @@ internal sealed partial class WindowTracker(
         public DateTime PausedUntil { get; set; }
 
         // Effects turned the other way for this window by a hotkey (see ToggleEffect)
+        // What the change added that the restore has to take away again (see RestoreOptions)
+        public bool MenuHidden { get; set; }
+
+        public bool PopupForced { get; set; }
+
         public bool FlipLockCursor { get; set; }
 
         public bool FlipHideTaskbar { get; set; }

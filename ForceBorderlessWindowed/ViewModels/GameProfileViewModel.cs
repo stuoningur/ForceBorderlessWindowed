@@ -21,7 +21,7 @@ public partial class GameProfileViewModel : ObservableObject
     /// </summary>
     public static bool IsEdit(string? propertyName) => propertyName is
         nameof(ExecutableName) or nameof(DisplayName) or nameof(ExecutablePath) or nameof(Enabled)
-        or nameof(LockCursor) or nameof(HideTaskbar) or nameof(BlackBackground) or nameof(PreventDisplaySleep) or nameof(ApplyToAllWindows) or nameof(AlwaysOnTop) or nameof(MuteInBackground) or nameof(StartupDelayText) or nameof(BackdropOpacityPercent) or nameof(DimOtherDisplays) or nameof(MatchExecutablePath)
+        or nameof(LockCursor) or nameof(HideTaskbar) or nameof(BlackBackground) or nameof(PreventDisplaySleep) or nameof(ApplyToAllWindows) or nameof(AlwaysOnTop) or nameof(MuteInBackground) or nameof(HideMenuBar) or nameof(ForcePopup) or nameof(StartupDelayText) or nameof(BackdropOpacityPercent) or nameof(DimOtherDisplays) or nameof(MatchExecutablePath)
         or nameof(WindowTitleContains) or nameof(WindowClassName) or nameof(WindowTitleExcludes) or nameof(WindowClassExcludes);
 
     /// <param name="defaultPlacement">The editor of the global default, for "Use default (currently: ...)".</param>
@@ -44,6 +44,8 @@ public partial class GameProfileViewModel : ObservableObject
         ApplyToAllWindows = profile.ApplyToAllWindows;
         AlwaysOnTop = profile.AlwaysOnTop;
         MuteInBackground = profile.MuteInBackground;
+        HideMenuBar = profile.HideMenuBar;
+        ForcePopup = profile.ForcePopup;
         BackdropOpacityPercent = profile.BackdropOpacityPercent;
         DimOtherDisplays = profile.DimOtherDisplays;
         StartupDelayText = profile.StartupDelaySeconds.ToString(CultureInfo.CurrentCulture);
@@ -205,6 +207,12 @@ public partial class GameProfileViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool MuteInBackground { get; set; }
+
+    [ObservableProperty]
+    public partial bool HideMenuBar { get; set; }
+
+    [ObservableProperty]
+    public partial bool ForcePopup { get; set; }
 
     /// <summary>How dark the black background is (a slider, 30 to 100 percent).</summary>
     [ObservableProperty]
@@ -426,6 +434,8 @@ public partial class GameProfileViewModel : ObservableObject
         ApplyToAllWindows = ApplyToAllWindows,
         AlwaysOnTop = AlwaysOnTop,
         MuteInBackground = MuteInBackground,
+        HideMenuBar = HideMenuBar,
+        ForcePopup = ForcePopup,
         BackdropOpacityPercent = Math.Clamp(BackdropOpacityPercent, GameProfile.MinBackdropOpacity, 100),
         DimOtherDisplays = DimOtherDisplays,
         StartupDelaySeconds = StartupDelaySeconds,

@@ -1406,4 +1406,97 @@
   <data name="Games_MuteInBackground_Hint" xml:space="preserve">
     <value>Schaltet den Eintrag des Spiels im Windows-Lautstärkemixer stumm, solange ein anderes Fenster im Vordergrund ist, und gibt den Ton zurück, wenn du wiederkommst. Wird auch beim Pausieren und Beenden zurückgegeben, nach einem Absturz beim nächsten Start.</value>
   </data>
+  <data name="Settings_Section_OneOff" xml:space="preserve">
+    <value>Einmalige Fenster</value>
+  </data>
+  <data name="Settings_OneOff_Header" xml:space="preserve">
+    <value>Effekte für Fenster, die per Tastenkombination randlos wurden</value>
+  </data>
+  <data name="Settings_OneOff_Description" xml:space="preserve">
+    <value>Ein solches Fenster gehört zu keinem Spiel der Liste, also gilt keine Spieleinstellung. Diese Effekte gelten, solange es im Vordergrund ist.</value>
+  </data>
+  <data name="Games_HideMenuBar" xml:space="preserve">
+    <value>Menüleiste ausblenden</value>
+  </data>
+  <data name="Games_HideMenuBar_Hint" xml:space="preserve">
+    <value>Nimmt die klassische Menüleiste (Datei, Bearbeiten …) vom Fenster, solange es randlos ist, wie sie Emulatoren und ältere Programme haben. Wird mit dem Fenster zurückgesetzt.</value>
+  </data>
+  <data name="Games_ForcePopup" xml:space="preserve">
+    <value>Dem Fenster den Popup-Stil geben</value>
+  </data>
+  <data name="Games_ForcePopup_Hint" xml:space="preserve">
+    <value>Für ältere Spiele und Programme, die nach dem Entfernen des Rahmens einen Randrest behalten. Wird mit dem Fenster zurückgesetzt.</value>
+  </data>
+  <data name="Inspector_Open" xml:space="preserve">
+    <value>Fenster untersuchen…</value>
+  </data>
+  <data name="Inspector_Title" xml:space="preserve">
+    <value>Fensterprüfung</value>
+  </data>
+  <data name="Inspector_Intro" xml:space="preserve">
+    <value>Die Fenster, die jetzt offen sind, und was diese App daraus macht: ob ein Fenster einen Rahmen hat, seine Klasse und Größe, und welches Spiel es erfasst oder warum keines.</value>
+  </data>
+  <data name="Inspector_Column_Program" xml:space="preserve">
+    <value>Programm</value>
+  </data>
+  <data name="Inspector_Column_Title" xml:space="preserve">
+    <value>Fenstertitel</value>
+  </data>
+  <data name="Inspector_Column_Class" xml:space="preserve">
+    <value>Fensterklasse</value>
+  </data>
+  <data name="Inspector_Column_Size" xml:space="preserve">
+    <value>Größe und Position</value>
+  </data>
+  <data name="Inspector_Column_Style" xml:space="preserve">
+    <value>Aussehen</value>
+  </data>
+  <data name="Inspector_Column_Result" xml:space="preserve">
+    <value>Was die App daraus macht</value>
+  </data>
+  <data name="Inspector_Refresh" xml:space="preserve">
+    <value>Aktualisieren</value>
+  </data>
+  <data name="Inspector_Copy" xml:space="preserve">
+    <value>Liste kopieren</value>
+  </data>
+  <data name="Inspector_Frame" xml:space="preserve">
+    <value>mit Rahmen</value>
+  </data>
+  <data name="Inspector_NoFrame" xml:space="preserve">
+    <value>ohne Rahmen</value>
+  </data>
+  <data name="Inspector_Popup" xml:space="preserve">
+    <value>Popup-Stil</value>
+  </data>
+  <data name="Inspector_Minimized" xml:space="preserve">
+    <value>minimiert</value>
+  </data>
+  <data name="Inspector_Maximized" xml:space="preserve">
+    <value>maximiert</value>
+  </data>
+  <data name="Inspector_NoGame" xml:space="preserve">
+    <value>Kein Spiel der Liste</value>
+  </data>
+  <data name="Inspector_UnknownProgram" xml:space="preserve">
+    <value>Programm nicht lesbar (läuft als Administrator oder ist geschützt)</value>
+  </data>
+  <data name="Inspector_Matched" xml:space="preserve">
+    <value>Erfasst von „{0}“</value>
+  </data>
+  <data name="Inspector_GameIsOff" xml:space="preserve">
+    <value>„{0}“ würde es erfassen, ist aber ausgeschaltet</value>
+  </data>
+  <data name="Inspector_WrongFile" xml:space="preserve">
+    <value>„{0}“ will eine andere Exe-Datei</value>
+  </data>
+  <data name="Inspector_WrongClass" xml:space="preserve">
+    <value>„{0}“ will eine andere Fensterklasse</value>
+  </data>
+  <data name="Inspector_WrongTitle" xml:space="preserve">
+    <value>„{0}“ will einen anderen Fenstertitel</value>
+  </data>
+  <data name="Inspector_Excluded" xml:space="preserve">
+    <value>„{0}“ lässt dieses Fenster aus (Ausschlussfilter)</value>
+  </data>
 </root>

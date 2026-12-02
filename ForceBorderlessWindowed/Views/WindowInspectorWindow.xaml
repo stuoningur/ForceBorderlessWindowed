@@ -1,0 +1,39 @@
+<Window x:Class="ForceBorderlessWindowed.Views.WindowInspectorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="clr-namespace:ForceBorderlessWindowed.Resources"
+        Title="{x:Static res:Strings.Inspector_Title}"
+        Width="1300" Height="620" MinWidth="700" MinHeight="300"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Margin="0,0,0,12" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                   Text="{x:Static res:Strings.Inspector_Intro}" />
+
+        <ListView x:Name="Rows" Grid.Row="1" AutomationProperties.Name="{x:Static res:Strings.Inspector_Title}">
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Header="{x:Static res:Strings.Inspector_Column_Program}" Width="150" DisplayMemberBinding="{Binding Program}" />
+                    <GridViewColumn Header="{x:Static res:Strings.Inspector_Column_Title}" Width="230" DisplayMemberBinding="{Binding Title}" />
+                    <GridViewColumn Header="{x:Static res:Strings.Inspector_Column_Class}" Width="170" DisplayMemberBinding="{Binding WindowClass}" />
+                    <GridViewColumn Header="{x:Static res:Strings.Inspector_Column_Size}" Width="170" DisplayMemberBinding="{Binding Size}" />
+                    <GridViewColumn Header="{x:Static res:Strings.Inspector_Column_Style}" Width="130" DisplayMemberBinding="{Binding Style}" />
+                    <GridViewColumn Header="{x:Static res:Strings.Inspector_Column_Result}" Width="320" DisplayMemberBinding="{Binding Result}" />
+                </GridView>
+            </ListView.View>
+        </ListView>
+
+        <StackPanel Grid.Row="2" Margin="0,12,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Margin="0,0,8,0" MinWidth="96" Click="OnRefreshClick" Content="{x:Static res:Strings.Inspector_Refresh}"
+                    AutomationProperties.Name="{x:Static res:Strings.Inspector_Refresh}" />
+            <Button Margin="0,0,8,0" MinWidth="96" Click="OnCopyClick" Content="{x:Static res:Strings.Inspector_Copy}"
+                    AutomationProperties.Name="{x:Static res:Strings.Inspector_Copy}" />
+            <Button MinWidth="96" IsCancel="True" Content="{x:Static res:Strings.Common_Close}" />
+        </StackPanel>
+    </Grid>
+</Window>

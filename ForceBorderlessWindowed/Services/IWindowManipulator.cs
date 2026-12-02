@@ -34,7 +34,14 @@ public readonly record struct WindowChangeError(string Operation, int Win32Error
 
 /// <summary>What else to do to a window besides removing its frame (see <see cref="IWindowManipulator.MakeBorderless"/>).</summary>
 /// <param name="AlwaysOnTop">Put the window above all others; <see cref="IWindowManipulator.Restore"/> takes it back.</param>
-public readonly record struct WindowOptions(bool AlwaysOnTop = false);
+/// <param name="HideMenuBar">Take the window's menu bar off; <see cref="IWindowManipulator.Restore"/> puts it back.</param>
+/// <param name="ForcePopup">Give it the popup style as well.</param>
+public readonly record struct WindowOptions(bool AlwaysOnTop = false, bool HideMenuBar = false, bool ForcePopup = false);
+
+/// <summary>What <see cref="IWindowManipulator.Restore"/> has to undo besides the frame: what <see cref="WindowOptions"/> did.</summary>
+/// <param name="RestoreMenu">The menu bar was taken off: put it back.</param>
+/// <param name="RemovePopup">The popup style was added: take it off again (unless the window had it before).</param>
+public readonly record struct RestoreOptions(bool RestoreMenu = false, bool RemovePopup = false);
 
 /// <summary>
 /// The window's state before we changed it, for <see cref="IWindowManipulator.Restore"/>.
@@ -50,6 +57,9 @@ public sealed class WindowSnapshot
     internal (int Left, int Top, int Right, int Bottom) NormalRect { get; init; }
 
     internal bool WasMaximized { get; init; }
+
+    /// <summary>The window's menu bar (HMENU) before our change; 0 = none. Only in memory: not part of the recovery file.</summary>
+    internal nint Menu { get; init; }
 }
 
 /// <summary>
@@ -133,5 +143,5 @@ public interface IWindowManipulator
 
     /// <summary>Puts back styles, size, position and maximized state from <paramref name="snapshot"/>.</summary>
     /// <param name="failure">What failed, with AccessDenied or Failed; otherwise null.</param>
-    WindowChangeResult Restore(nint windowHandle, WindowSnapshot snapshot, out WindowChangeError? failure);
+    WindowChangeResult Restore(nint windowHandle, WindowSnapshot snapshot, out WindowChangeError? failure, RestoreOptions options = default);
 }

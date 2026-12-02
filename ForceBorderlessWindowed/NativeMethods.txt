@@ -107,3 +107,7 @@ IAudioSessionEnumerator
 IAudioSessionControl2
 ISimpleAudioVolume
 CoCreateInstance
+GetMenu
+SetMenu
+HMENU
+EnumChildWindows

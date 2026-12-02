@@ -301,6 +301,49 @@ public class WindowTrackerTests
     }
 
     [Fact]
+    public void OneOffWindow_GetsTheEffectsSetForOneOffWindows_NoneByDefault()
+    {
+        _desktop.AddWindow(1, 100, "tool.exe");
+        _tracker.ToggleOneOff(1, _settings);
+        Check();
+        Assert.Null(_tracker.GetForegroundGame(1, _settings));
+
+        var withEffects = _settings with { OneOffLockCursor = true, OneOffBlackBackground = true };
+
+        var game = _tracker.GetForegroundGame(1, withEffects);
+
+        Assert.NotNull(game);
+        Assert.True(game.LockCursor);
+        Assert.False(game.HideTaskbar);
+        Assert.True(game.BlackBackground);
+    }
+
+    [Fact]
+    public void MenuBarAndPopup_AreAskedForOnTheChange_AndTheRestoreIsToldToTakeThemBack()
+    {
+        _settings = _settings with { Games = [_settings.Games[0] with { HideMenuBar = true, ForcePopup = true }] };
+        _desktop.AddWindow(1, 100, GameExe);
+
+        Check();
+        Assert.Equal(new WindowOptions(false, true, true), _desktop.LastOptions);
+
+        _tracker.Reconcile(_settings with { IsPaused = true });
+
+        Assert.Equal(new RestoreOptions(true, true), _desktop.LastRestoreOptions);
+    }
+
+    [Fact]
+    public void WithoutMenuBarAndPopupOptions_TheRestoreLeavesBothAlone()
+    {
+        _desktop.AddWindow(1, 100, GameExe);
+        Check();
+
+        _tracker.Reconcile(_settings with { IsPaused = true });
+
+        Assert.Equal(default, _desktop.LastRestoreOptions);
+    }
+
+    [Fact]
     public void GameUndoingTheChange_HitsTheFightLimit_AndIsTriedAgainLater()
     {
         var window = _desktop.AddWindow(1, 100, GameExe);

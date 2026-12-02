@@ -15,6 +15,16 @@ public sealed record AppSettings
     // in the file (e.g. a settings.json from an older version). That would overwrite the "= ..." defaults,
     // so the setters turn null back into the default.
 
+    /// <summary>
+    /// Effects for windows made borderless with the one-off hotkey (they are no game, so no game setting applies): mouse
+    /// lock, taskbar hiding and the black background while such a window is in the foreground. Off by default.
+    /// </summary>
+    public bool OneOffLockCursor { get; init; }
+
+    public bool OneOffHideTaskbar { get; init; }
+
+    public bool OneOffBlackBackground { get; init; }
+
     /// <summary>Placement used by every game that doesn't have its own.</summary>
     public PlacementSettings DefaultPlacement { get; init => field = value ?? new(); } = new();
 

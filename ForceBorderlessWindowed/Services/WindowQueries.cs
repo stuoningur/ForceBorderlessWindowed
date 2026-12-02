@@ -93,11 +93,47 @@ internal static class WindowQueries
     /// <summary>True for top-level windows, false for child windows (controls inside a window).</summary>
     public static bool IsTopLevel(HWND hwnd) => PInvoke.GetAncestor(hwnd, GET_ANCESTOR_FLAGS.GA_ROOT) == hwnd;
 
-    public static unsafe uint GetProcessId(HWND hwnd)
+    /// <summary>
+    /// The process that owns the window. For the window of a Microsoft Store app (class ApplicationFrameWindow, owned by
+    /// ApplicationFrameHost.exe) that is the app itself, found through the "Windows.UI.Core.CoreWindow" inside it: the
+    /// frame host would be taken for a Windows program and skipped, and every Store app would look like the same program.
+    /// </summary>
+    public static uint GetProcessId(HWND hwnd)
+    {
+        var processId = GetOwnerProcessId(hwnd);
+        if (processId != 0 && GetWindowClass(hwnd) == StoreFrameClass && GetHostedProcessId(hwnd) is { } hosted and not 0)
+        {
+            return hosted;
+        }
+
+        return processId;
+    }
+
+    private const string StoreFrameClass = "ApplicationFrameWindow";
+    private const string StoreCoreWindowClass = "Windows.UI.Core.CoreWindow";
+
+    private static unsafe uint GetOwnerProcessId(HWND hwnd)
     {
         uint processId = 0;
         _ = PInvoke.GetWindowThreadProcessId(hwnd, &processId);
         return processId;
+    }
+
+    /// <summary>The process of the app inside a Store app's frame window; 0 if it has none (yet: the app is still starting).</summary>
+    private static uint GetHostedProcessId(HWND frame)
+    {
+        uint found = 0;
+        PInvoke.EnumChildWindows(frame, (child, _) =>
+        {
+            if (GetWindowClass(child) == StoreCoreWindowClass)
+            {
+                found = GetOwnerProcessId(child);
+                return false;
+            }
+
+            return true;
+        }, default);
+        return found;
     }
 
     public static unsafe string GetWindowTitle(HWND hwnd)

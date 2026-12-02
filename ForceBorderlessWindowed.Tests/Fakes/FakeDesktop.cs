@@ -79,6 +79,11 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
 
     public int MakeBorderlessCalls { get; private set; }
 
+    /// <summary>What the tracker asked for in the last change and the last restore.</summary>
+    public WindowOptions LastOptions { get; private set; }
+
+    public RestoreOptions LastRestoreOptions { get; private set; }
+
     /// <summary>Called right before a window is actually changed: lets a test look at the state at that moment.</summary>
     public Action<nint>? BeforeChange { get; set; }
     public int RestoreCalls { get; private set; }
@@ -154,6 +159,7 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
         w.Rect = target;
         w.FillsMonitor = false;
         w.OnTop = options.AlwaysOnTop;
+        LastOptions = options;
         modified = true;
         return WindowChangeResult.Applied;
     }
@@ -165,7 +171,7 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
 
     public bool GameSwitchedMode(nint windowHandle, WindowLook look) => Find(windowHandle) is { SwitchedOwnMode: true, HasFrame: false };
 
-    public WindowChangeResult Restore(nint windowHandle, WindowSnapshot snapshot, out WindowChangeError? error)
+    public WindowChangeResult Restore(nint windowHandle, WindowSnapshot snapshot, out WindowChangeError? error, RestoreOptions options = default)
     {
         error = null;
         if (Find(windowHandle) is not { } w)
@@ -179,6 +185,7 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
         }
 
         RestoreCalls++;
+        LastRestoreOptions = options;
         w.OnTop = false;
         w.HasFrame = true;
         w.Rect = snapshot.NormalRect;

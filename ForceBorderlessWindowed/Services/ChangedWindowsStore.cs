@@ -34,7 +34,8 @@ public sealed record ChangedWindowRecord(
     int Bottom,
     bool WasMaximized,
     long Area = 0,
-    ChangedWindowLook? Look = null);
+    ChangedWindowLook? Look = null,
+    bool PopupForced = false);
 
 /// <summary>See <see cref="WindowLook"/>: the style and the rectangle we put the window in (screen coordinates).</summary>
 public sealed record ChangedWindowLook(uint Style, int Left, int Top, int Right, int Bottom);
