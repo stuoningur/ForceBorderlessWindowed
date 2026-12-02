@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows.Data;
+using System.Windows.Media;
 
 using ForceBorderlessWindowed.Views;
 
@@ -23,5 +24,14 @@ public class WindowSizingTests
         Assert.Equal(750.0, ScaleConverter.Instance.Convert(1000.0, typeof(double), "0.75", german));
         Assert.Equal(Binding.DoNothing, ScaleConverter.Instance.Convert("x", typeof(double), "0.75", german));
         Assert.Equal(Binding.DoNothing, ScaleConverter.Instance.Convert(1000.0, typeof(double), null, german));
+    }
+
+    [Fact]
+    public void IsLightBackground_ContrastTheme_FollowsTheWindowColor()
+    {
+        Assert.True(TitleBarIcon.IsLightBackground(ShownTheme.HighContrast, Colors.White));
+        Assert.False(TitleBarIcon.IsLightBackground(ShownTheme.HighContrast, Colors.Black));
+        Assert.True(TitleBarIcon.IsLightBackground(ShownTheme.Light, Colors.Black));
+        Assert.False(TitleBarIcon.IsLightBackground(ShownTheme.Dark, Colors.White));
     }
 }

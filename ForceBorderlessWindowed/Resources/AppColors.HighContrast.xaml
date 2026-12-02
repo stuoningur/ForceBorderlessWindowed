@@ -7,4 +7,5 @@
     <SolidColorBrush x:Key="AppCardStrokeBrush" Color="{x:Static SystemColors.WindowTextColor}" />
     <SolidColorBrush x:Key="AppCardBackgroundBrush" Color="{x:Static SystemColors.WindowColor}" />
     <SolidColorBrush x:Key="AppCardBackgroundPointerOverBrush" Color="{x:Static SystemColors.WindowColor}" />
+    <SolidColorBrush x:Key="AppBadgeRingBrush" Color="{x:Static SystemColors.WindowColor}" />
 </ResourceDictionary>

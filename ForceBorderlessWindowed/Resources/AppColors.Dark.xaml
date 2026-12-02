@@ -4,4 +4,6 @@
     <SolidColorBrush x:Key="AppCardStrokeBrush" Color="#19000000" />
     <SolidColorBrush x:Key="AppCardBackgroundBrush" Color="#0DFFFFFF" />
     <SolidColorBrush x:Key="AppCardBackgroundPointerOverBrush" Color="#15FFFFFF" />
+    <!-- Opaque: the ring around a status badge must hide the icon behind it (the card brush above is translucent). Sampled: a card in the dark theme renders as #2B2B2B. -->
+    <SolidColorBrush x:Key="AppBadgeRingBrush" Color="#FF2B2B2B" />
 </ResourceDictionary>

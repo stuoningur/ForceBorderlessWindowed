@@ -17,17 +17,6 @@
     <!-- Keyboard shortcuts (Save, remove game) are set up in code: they come from the settings (Hotkeys tab) -->
 
     <Window.Resources>
-        <!-- Fluent's button only changes its background when disabled (barely visible), its text and icon kept the
-             normal color, so e.g. a disabled "Use current title" looked clickable. Content in the disabled text color.
-             Implicit, so the button styles below that are BasedOn the Button type get it too. -->
-        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Style.Triggers>
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
         <!-- Looks like the other text fields: implicit styles only apply to their exact type, so it needs its own -->
         <Style TargetType="controls:HotkeyBox" BasedOn="{StaticResource {x:Type TextBox}}">
             <Setter Property="Cursor" Value="Hand" />
@@ -395,7 +384,7 @@
                                                       ToolTip="{Binding StatusText}">
                                                     <controls:FontIcon Style="{StaticResource IconTextStyle}" HorizontalAlignment="Center"
                                                                FontSize="16" Text="&#xF136;"
-                                                               Foreground="{DynamicResource AppCardBackgroundBrush}" />
+                                                               Foreground="{DynamicResource AppBadgeRingBrush}" />
                                                     <controls:FontIcon x:Name="BadgeBackground" Style="{StaticResource BadgeGlyphStyle}"
                                                                Text="&#xF136;"
                                                                Foreground="{DynamicResource SystemFillColorNeutralBrush}" />

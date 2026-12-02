@@ -10,6 +10,7 @@
     <!-- Opaque white instead of 70 % white: a clearer step from the gray window background -->
     <SolidColorBrush x:Key="AppCardBackgroundBrush" Color="#FFFFFFFF" />
     <SolidColorBrush x:Key="AppCardBackgroundPointerOverBrush" Color="#FFF9F9F9" />
+    <SolidColorBrush x:Key="AppBadgeRingBrush" Color="#FFFFFFFF" />
 
     <!-- Replaces Fluent's secondary text color (62 % black) in light mode: WPF draws the 12 px descriptions,
          hints and inactive tab names so thinly that they measured only about 3.2:1 on screen (2026-11-24).

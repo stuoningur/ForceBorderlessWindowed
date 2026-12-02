@@ -13,6 +13,18 @@
 
     <FontFamily x:Key="IconFontFamily">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
+    <!-- Fluent's button only changes its background when disabled (barely visible), its text and icon kept the
+         normal color, so e.g. a disabled "Use current title" looked clickable. Content in the disabled text color.
+         Implicit and app-wide, so every window and dialog gets it, and the button styles that are BasedOn the
+         Button type too. -->
+    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Style.Triggers>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- A single Segoe Fluent Icons glyph -->
     <Style x:Key="IconTextStyle" TargetType="controls:FontIcon">
         <Setter Property="FontFamily" Value="{StaticResource IconFontFamily}" />

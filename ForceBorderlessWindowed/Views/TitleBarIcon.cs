@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
 
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -19,7 +20,7 @@ internal enum ShownTheme
 /// <summary>
 /// The small icon in a window's title bar: the tray glyph made for the title bar's color, instead of the app icon
 /// (a dark monitor that almost disappears on the dark title bar). Only the small icon (ICON_SMALL): the taskbar
-/// button and Alt+Tab keep the real app icon. In a contrast theme the window keeps the app icon.
+/// button and Alt+Tab keep the real app icon. In a contrast theme the artwork follows the window color of that theme.
 /// </summary>
 internal static class TitleBarIcon
 {
@@ -46,6 +47,14 @@ internal static class TitleBarIcon
         window.Closed += (_, _) => app.ShownThemeChanged -= onThemeChanged;
     }
 
+    /// <summary>Light and dark follow the theme; a contrast theme by the brightness of its window color, like the tray icon.</summary>
+    internal static bool IsLightBackground(ShownTheme theme, Color window) => theme switch
+    {
+        ShownTheme.Light => true,
+        ShownTheme.Dark => false,
+        _ => 0.299 * window.R + 0.587 * window.G + 0.114 * window.B > 127.5,
+    };
+
     private static void Apply(Window window, ShownTheme theme)
     {
         var handle = new WindowInteropHelper(window).Handle;
@@ -54,13 +63,10 @@ internal static class TitleBarIcon
             return;
         }
 
-        // 0 = no own small icon: Windows falls back to the window class icon, the app icon
-        nint icon = theme switch
-        {
-            ShownTheme.Light => (_forLight ??= TrayIconRenderer.CreatePlain(lightBackground: true)).Handle,
-            ShownTheme.Dark => (_forDark ??= TrayIconRenderer.CreatePlain(lightBackground: false)).Handle,
-            _ => 0,
-        };
+        var lightBackground = IsLightBackground(theme, SystemColors.WindowColor);
+        nint icon = lightBackground
+            ? (_forLight ??= TrayIconRenderer.CreatePlain(lightBackground: true)).Handle
+            : (_forDark ??= TrayIconRenderer.CreatePlain(lightBackground: false)).Handle;
         PInvoke.SendMessage(new HWND(handle), WM_SETICON, ICON_SMALL, icon);
     }
 }

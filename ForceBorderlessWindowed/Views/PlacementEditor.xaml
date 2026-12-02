@@ -58,7 +58,7 @@
                 </StackPanel>
             </Button>
 
-            <Button MinWidth="88" Margin="0,0,0,8" Command="{Binding ShowOnDisplayCommand}"
+            <Button MinWidth="88" Margin="0,0,8,8" Command="{Binding ShowOnDisplayCommand}"
                     Visibility="{Binding CanShowOnDisplay, Converter={StaticResource BoolToVisibility}}"
                     ToolTip="{x:Static res:Strings.Placement_ShowOnDisplay_Tooltip}"
                     AutomationProperties.Name="{x:Static res:Strings.Placement_ShowOnDisplay}"
@@ -68,7 +68,7 @@
                     <TextBlock Text="{x:Static res:Strings.Placement_ShowOnDisplay}" />
                 </StackPanel>
             </Button>
-            <Button MinWidth="88" Margin="8,0,0,8" Command="{Binding IdentifyDisplaysCommand}"
+            <Button MinWidth="88" Margin="0,0,12,8" Command="{Binding IdentifyDisplaysCommand}"
                     Visibility="{Binding CanIdentify, Converter={StaticResource BoolToVisibility}}"
                     ToolTip="{x:Static res:Strings.Placement_Identify_Tooltip}"
                     AutomationProperties.Name="{x:Static res:Strings.Placement_Identify}"
@@ -78,7 +78,7 @@
                     <TextBlock Text="{x:Static res:Strings.Placement_Identify}" />
                 </StackPanel>
             </Button>
-            <TextBlock Margin="12,0,0,8" VerticalAlignment="Center" Style="{StaticResource SecondaryTextStyle}"
+            <TextBlock Margin="0,0,0,8" VerticalAlignment="Center" Style="{StaticResource SecondaryTextStyle}"
                        Text="{x:Static res:Strings.Placement_ShowOnDisplay_NeedsGame}"
                        Visibility="{Binding ShowOnDisplayNeedsGame, Converter={StaticResource BoolToVisibility}}" />
         </WrapPanel>
