@@ -703,6 +703,9 @@
   <data name="Settings_AutostartNotChanged_OthersSaved" xml:space="preserve">
     <value>Your other settings were saved. “Start with Windows” wasn’t changed: administrator permission was declined, or the change didn’t finish.</value>
   </data>
+  <data name="Settings_SaveFailed" xml:space="preserve">
+    <value>Your settings weren’t saved. Your changes are still here, so you can save again. Reason: {0}</value>
+  </data>
   <data name="Settings_AutostartInUse" xml:space="preserve">
     <value>“Start with Windows” wasn’t changed: the app’s copy in Program Files is running for another Windows user on this PC, so it can’t be replaced. Try again once they’ve closed it.</value>
   </data>

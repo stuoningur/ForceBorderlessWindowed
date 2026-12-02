@@ -50,8 +50,16 @@ internal sealed class FakeSettingsService(AppSettings initial) : ISettingsServic
 
     public string SettingsFolder => @"C:\Settings";
 
+    /// <summary>Thrown by the next saves, like the real service does when the file can't be written.</summary>
+    public Exception? SaveFailure { get; set; }
+
     public void Save(AppSettings settings)
     {
+        if (SaveFailure is not null)
+        {
+            throw SaveFailure;
+        }
+
         Current = settings;
         SettingsChanged?.Invoke(this, EventArgs.Empty);
     }

@@ -1,3 +1,5 @@
+using System.IO;
+
 using Microsoft.Extensions.Logging.Abstractions;
 
 using ForceBorderlessWindowed.Models;
@@ -73,6 +75,32 @@ public class SettingsViewModelSaveTests
 
         Assert.False(_vm.HasUnsavedChanges);
         Assert.Equal(AppTheme.Dark, _settings.Current.Theme);
+    }
+
+    [Theory]
+    [InlineData(typeof(IOException))]
+    [InlineData(typeof(UnauthorizedAccessException))]
+    public async Task Save_WhenTheFileCantBeWritten_SaysSoInTheWindow_AndKeepsTheEdits(Type failure)
+    {
+        _settings.SaveFailure = (Exception)Activator.CreateInstance(failure, "disk is full")!;
+        _vm.General.StartWithWindows = true;
+        _vm.General.SelectedTheme = _vm.General.Themes.First(t => t.Theme == AppTheme.Dark);
+
+        var saved = await _vm.SaveChangesAsync();
+
+        Assert.False(saved);
+        Assert.Contains("disk is full", _vm.SaveProblem);
+        Assert.True(_vm.HasSaveProblem);
+        Assert.True(_vm.HasUnsavedChanges);
+        Assert.Equal(AppTheme.System, _settings.Current.Theme);
+        Assert.Empty(_autostart.Requested);   // nothing else is changed while the settings file can't be written
+
+        // Edited again: the message is outdated, and a save that works now goes through
+        _settings.SaveFailure = null;
+        _vm.General.SelectedTheme = _vm.General.Themes.First(t => t.Theme == AppTheme.Light);
+        Assert.Null(_vm.SaveProblem);
+        Assert.True(await _vm.SaveChangesAsync());
+        Assert.Equal(AppTheme.Light, _settings.Current.Theme);
     }
 
     [Fact]

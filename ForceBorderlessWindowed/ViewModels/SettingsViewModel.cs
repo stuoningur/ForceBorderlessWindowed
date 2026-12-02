@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel;
 using System.Globalization;
+using System.IO;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -387,7 +388,19 @@ public partial class SettingsViewModel : ObservableObject
         {
             var themeChanged = newSettings.Theme != _settings.Current.Theme;
             LogSaving(newSettings.Language, newSettings.DefaultPlacement.Mode, newSettings.Games.Count);
-            _settings.Save(newSettings);
+            try
+            {
+                _settings.Save(newSettings);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // The file (or its folder) can't be written: said in the window instead of the "unexpected error"
+                // dialog, with the reason. Nothing else is changed (autostart), and the edits stay for another try.
+                LogSaveFailed(ex);
+                SaveProblem = string.Format(CultureInfo.CurrentCulture, Formats.Settings_SaveFailed, ex.Message);
+                return false;
+            }
+
             Hotkeys.MarkSaved(newSettings.Hotkeys);
             General.DefaultPlacement.MarkSaved();
             foreach (var profile in Games.Profiles)
@@ -564,6 +577,9 @@ public partial class SettingsViewModel : ObservableObject
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The settings window's display couldn't be found out, previews not updated")]
     private partial void LogMonitorUnknown(Exception ex);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The settings couldn't be saved")]
+    private partial void LogSaveFailed(Exception ex);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Saving settings: language {Language}, default placement {Mode}, {GameCount} games")]
     private partial void LogSaving(string? language, PlacementMode mode, int gameCount);
