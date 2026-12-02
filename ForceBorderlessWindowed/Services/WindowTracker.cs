@@ -450,9 +450,9 @@ internal sealed partial class WindowTracker(
         return OneOffResult.Added;
     }
 
-    /// <summary>An enabled game takes only windows with a certain title: window title events are worth listening to.</summary>
+    /// <summary>An enabled game takes only windows with a certain title (or skips some): window title events are worth listening to.</summary>
     public bool HasTitleFilteredGames(AppSettings current) =>
-        !current.IsPaused && GetEnabledGames(current).InOrder.Any(g => !string.IsNullOrWhiteSpace(g.WindowTitleContains));
+        !current.IsPaused && GetEnabledGames(current).InOrder.Any(g => !string.IsNullOrWhiteSpace(g.WindowTitleContains) || !string.IsNullOrWhiteSpace(g.WindowTitleExcludes));
 
     /// <summary>Top-level window of a process whose exe is an enabled game. Called for window events: must stay cheap.</summary>
     public bool IsGameWindow(nint handle, AppSettings current)

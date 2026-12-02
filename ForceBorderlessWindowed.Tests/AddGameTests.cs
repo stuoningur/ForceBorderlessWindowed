@@ -227,4 +227,17 @@ public class AddGameTests
         a.Enabled = false;
         Assert.Null(b.MatchConflictText);
     }
+
+    [Fact]
+    public void ExcludeFields_WhenEdited_RecheckTheDuplicatesRightAway()
+    {
+        var games = SyncGames(
+            new GameProfile { ExecutableName = "game.exe", DisplayName = "A", WindowTitleExcludes = "Launcher" },
+            new GameProfile { ExecutableName = "game.exe", DisplayName = "B" });
+        Assert.False(games.HasValidationMessage);   // the exclude makes them different games
+
+        games.Profiles.Single(p => p.Title == "A").WindowTitleExcludes = null;
+
+        Assert.True(games.HasValidationMessage);   // now the same: no need for another edit to see it
+    }
 }

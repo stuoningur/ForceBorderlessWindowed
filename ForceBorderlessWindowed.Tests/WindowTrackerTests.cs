@@ -361,6 +361,16 @@ public class WindowTrackerTests
     }
 
     [Fact]
+    public void HasTitleFilteredGames_AlsoForAGameThatOnlySkipsTitles()
+    {
+        Assert.False(_tracker.HasTitleFilteredGames(_settings));
+
+        _settings = _settings with { Games = [_settings.Games[0] with { WindowTitleExcludes = "Launcher" }] };
+
+        Assert.True(_tracker.HasTitleFilteredGames(_settings));   // the title can change to or from one that is skipped
+    }
+
+    [Fact]
     public void ForcePopup_TurnedOff_TakesThePopupStyleBackWithoutNewCapture()
     {
         _settings = _settings with { Games = [_settings.Games[0] with { ForcePopup = true }] };

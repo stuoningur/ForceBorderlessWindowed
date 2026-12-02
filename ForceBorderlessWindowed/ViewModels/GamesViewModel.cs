@@ -738,7 +738,8 @@ public partial class GamesViewModel : ObservableObject
 
         // Other filters can change whether the game counts as running
         if (e.PropertyName is nameof(GameProfileViewModel.MatchExecutablePath) or nameof(GameProfileViewModel.WindowTitleContains)
-            or nameof(GameProfileViewModel.WindowClassName)
+            or nameof(GameProfileViewModel.WindowClassName) or nameof(GameProfileViewModel.WindowTitleExcludes)
+            or nameof(GameProfileViewModel.WindowClassExcludes)
             && sender is GameProfileViewModel filtered)
         {
             UpdateIsRunning(filtered);
@@ -769,7 +770,8 @@ public partial class GamesViewModel : ObservableObject
             && e.PropertyName is nameof(GameProfileViewModel.ExecutableName) or nameof(GameProfileViewModel.DisplayName)
                 or nameof(GameProfileViewModel.ExecutablePath) or nameof(GameProfileViewModel.Enabled)
                 or nameof(GameProfileViewModel.MatchExecutablePath) or nameof(GameProfileViewModel.WindowTitleContains)
-                or nameof(GameProfileViewModel.WindowClassName));
+                or nameof(GameProfileViewModel.WindowClassName) or nameof(GameProfileViewModel.WindowTitleExcludes)
+                or nameof(GameProfileViewModel.WindowClassExcludes));
     }
 
     /// <summary>The warning below a game's filters when another game wins its running window, see <see cref="MatchConflicts"/>.</summary>
