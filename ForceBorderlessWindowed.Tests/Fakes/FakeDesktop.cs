@@ -44,6 +44,12 @@ internal sealed class FakeWindow
     /// <summary>The window was put above all others by <see cref="WindowOptions.AlwaysOnTop"/>.</summary>
     public bool OnTop { get; set; }
 
+    /// <summary>The menu bar was taken off by <see cref="WindowOptions.HideMenuBar"/>.</summary>
+    public bool MenuOff { get; set; }
+
+    /// <summary>The popup style was added by <see cref="WindowOptions.ForcePopup"/>.</summary>
+    public bool Popup { get; set; }
+
     /// <summary>The game made its window as large as its monitor, without restyling it.</summary>
     public bool FillsMonitor { get; set; }
 
@@ -117,7 +123,7 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
         : null;
 
     public WindowSnapshot? Capture(nint windowHandle) => Find(windowHandle) is { } w
-        ? new WindowSnapshot { Style = w.HasFrame ? 0x00CF0000u : 0, NormalRect = w.Rect }
+        ? new WindowSnapshot { Style = w.HasFrame ? 0x00CF0000u : 0, ExStyle = w.OnTop ? 0x8u : 0, Menu = 1, NormalRect = w.Rect }
         : null;
 
     public WindowChangeResult MakeBorderless(nint windowHandle, WindowRect placement, MonitorBounds monitor, out bool modified, out WindowChangeError? error,
@@ -132,7 +138,10 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
 
         // Same order as the real one: "nothing to do" only reads, so it works on a hung window too
         var target = Target(placement, monitor);
-        if (!w.HasFrame && w.Rect == target)
+        var topmostWork = (options.AlwaysOnTop && !w.OnTop) || (options.ReleaseTopmost && !options.AlwaysOnTop && w.OnTop)
+            || (options.HideMenuBar && !w.MenuOff) || (!options.HideMenuBar && options.RestoreMenu != 0 && w.MenuOff)
+            || (options.ForcePopup && !w.Popup) || (options.RemovePopup && !options.ForcePopup && w.Popup);
+        if (!w.HasFrame && w.Rect == target && !topmostWork)
         {
             return WindowChangeResult.NoChange;
         }
@@ -158,7 +167,9 @@ internal sealed class FakeDesktop : IWindowManipulator, IWindowQueries, IProcess
         w.HasFrame = false;
         w.Rect = target;
         w.FillsMonitor = false;
-        w.OnTop = options.AlwaysOnTop;
+        w.MenuOff = options.HideMenuBar || (w.MenuOff && options.RestoreMenu == 0);
+        w.Popup = options.ForcePopup || (w.Popup && !options.RemovePopup);
+        w.OnTop = options.AlwaysOnTop || (w.OnTop && !options.ReleaseTopmost);
         LastOptions = options;
         modified = true;
         return WindowChangeResult.Applied;

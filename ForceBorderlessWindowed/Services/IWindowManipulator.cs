@@ -36,7 +36,11 @@ public readonly record struct WindowChangeError(string Operation, int Win32Error
 /// <param name="AlwaysOnTop">Put the window above all others; <see cref="IWindowManipulator.Restore"/> takes it back.</param>
 /// <param name="HideMenuBar">Take the window's menu bar off; <see cref="IWindowManipulator.Restore"/> puts it back.</param>
 /// <param name="ForcePopup">Give it the popup style as well.</param>
-public readonly record struct WindowOptions(bool AlwaysOnTop = false, bool HideMenuBar = false, bool ForcePopup = false);
+/// <param name="ReleaseTopmost">We put the window above all others earlier and the option is off now: back to the normal order.</param>
+/// <param name="RestoreMenu">We took the menu bar off earlier and the option is off now: this menu (the original handle) goes back. 0 = nothing to put back.</param>
+/// <param name="RemovePopup">We added the popup style earlier and the option is off now: take it off again.</param>
+public readonly record struct WindowOptions(bool AlwaysOnTop = false, bool HideMenuBar = false, bool ForcePopup = false, bool ReleaseTopmost = false, nint RestoreMenu = 0,
+    bool RemovePopup = false);
 
 /// <summary>What <see cref="IWindowManipulator.Restore"/> has to undo besides the frame: what <see cref="WindowOptions"/> did.</summary>
 /// <param name="RestoreMenu">The menu bar was taken off: put it back.</param>

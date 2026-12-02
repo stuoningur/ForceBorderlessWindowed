@@ -1084,9 +1084,31 @@ internal sealed partial class WindowTracker(
         // What the restore has to take away again later; set before the change, which may fail half way
         tracked.MenuHidden |= game.HideMenuBar;
         tracked.PopupForced |= game.ForcePopup;
+        tracked.TopmostForced |= game.AlwaysOnTop && (tracked.Original.ExStyle & 0x8 /* WS_EX_TOPMOST */) == 0;   // a window that was topmost before stays so
+        var releaseTopmost = tracked.TopmostForced && !game.AlwaysOnTop;
+        var restoreMenu = tracked.MenuHidden && !game.HideMenuBar ? tracked.Original.Menu : 0;
+        // A window that had the popup style itself keeps it
+        var removePopup = tracked.PopupForced && !game.ForcePopup && (tracked.Original.Style & 0x80000000u /* WS_POPUP */) == 0;
         var result = manipulator.MakeBorderless(window.Handle, placement, monitor, out var modified, out var error, beforeModify,
-            new WindowOptions(game.AlwaysOnTop, game.HideMenuBar, game.ForcePopup));
+            new WindowOptions(game.AlwaysOnTop, game.HideMenuBar, game.ForcePopup, releaseTopmost, restoreMenu, removePopup));
         tracked.ChangeStarting = false;   // nothing changed after all: the check's last write drops it again
+        if (releaseTopmost && result is WindowChangeResult.Applied or WindowChangeResult.NoChange)
+        {
+            tracked.TopmostForced = false;
+        }
+
+        if (result is WindowChangeResult.Applied or WindowChangeResult.NoChange)
+        {
+            if (!game.HideMenuBar)
+            {
+                tracked.MenuHidden = false;
+            }
+
+            if (!game.ForcePopup)
+            {
+                tracked.PopupForced = false;
+            }
+        }
 
         if (recordFailed)
         {
@@ -1410,6 +1432,9 @@ internal sealed partial class WindowTracker(
         public bool MenuHidden { get; set; }
 
         public bool PopupForced { get; set; }
+
+        /// <summary>We put the window above all others: when the option goes off, it is taken back (see WindowOptions.ReleaseTopmost).</summary>
+        public bool TopmostForced { get; set; }
 
         public bool FlipLockCursor { get; set; }
 

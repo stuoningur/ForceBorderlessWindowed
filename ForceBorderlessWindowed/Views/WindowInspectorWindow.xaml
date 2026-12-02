@@ -33,7 +33,8 @@
                     AutomationProperties.Name="{x:Static res:Strings.Inspector_Refresh}" />
             <Button Margin="0,0,8,0" MinWidth="96" Click="OnCopyClick" Content="{x:Static res:Strings.Inspector_Copy}"
                     AutomationProperties.Name="{x:Static res:Strings.Inspector_Copy}" />
-            <Button MinWidth="96" IsCancel="True" Content="{x:Static res:Strings.Common_Close}" />
+            <Button MinWidth="96" IsCancel="True" Click="OnCloseClick" Content="{x:Static res:Strings.Common_Close}"
+                    AutomationProperties.Name="{x:Static res:Strings.Common_Close}" />
         </StackPanel>
     </Grid>
 </Window>

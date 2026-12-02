@@ -33,6 +33,8 @@ public partial class WindowInspectorWindow : Window
         Rows.ItemsSource = _rows;
     }
 
+    private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
+
     private async void OnRefreshClick(object sender, RoutedEventArgs e) => await RefreshAsync();
 
     private void OnCopyClick(object sender, RoutedEventArgs e)

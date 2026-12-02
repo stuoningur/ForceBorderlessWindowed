@@ -202,6 +202,10 @@ internal sealed class WindowManipulator : IWindowManipulator
         {
             newStyle |= WINDOW_STYLE.WS_POPUP;
         }
+        else if (options.RemovePopup && !options.ForcePopup)
+        {
+            newStyle &= ~WINDOW_STYLE.WS_POPUP;   // the option was turned off: our popup style goes again
+        }
 
         // Physical pixels: this app is PerMonitorV2 DPI aware, like MonitorBounds and WindowPlacement
         if (ScreenBounds(placement, monitor) is not { } bounds)
@@ -216,8 +220,10 @@ internal sealed class WindowManipulator : IWindowManipulator
         // Idempotent: our own SetWindowPos below triggers a "location changed" event too. Ending up here
         // with nothing to do is what stops that from becoming a loop.
         var needsTopmost = options.AlwaysOnTop && (exStyle & WINDOW_EX_STYLE.WS_EX_TOPMOST) == 0;
+        var needsNotTopmost = options.ReleaseTopmost && !options.AlwaysOnTop && (exStyle & WINDOW_EX_STYLE.WS_EX_TOPMOST) != 0;
         var needsMenuOff = options.HideMenuBar && !PInvoke.GetMenu(hwnd).IsNull;
-        if (!isMaximized && style == newStyle && exStyle == newExStyle && !needsTopmost && !needsMenuOff
+        var needsMenuOn = !options.HideMenuBar && options.RestoreMenu != 0 && PInvoke.GetMenu(hwnd).IsNull;
+        if (!isMaximized && style == newStyle && exStyle == newExStyle && !needsTopmost && !needsNotTopmost && !needsMenuOff && !needsMenuOn
             && PInvoke.GetWindowRect(hwnd, out var rect)
             && rect.left == x && rect.top == y
             && rect.right - rect.left == placement.Width && rect.bottom - rect.top == placement.Height)
@@ -290,6 +296,13 @@ internal sealed class WindowManipulator : IWindowManipulator
             stylesChanged = true;   // the frame is recalculated below
             modified = true;
         }
+        else if (needsMenuOn)
+        {
+            // The option was turned off: the menu bar we took off comes back
+            PInvoke.SetMenu(hwnd, new HMENU(options.RestoreMenu));
+            stylesChanged = true;
+            modified = true;
+        }
 
         // The frame is recalculated once, with the final size (not on the first move above, not when only moving)
         var finalFlags = stylesChanged ? PositionFlags | SET_WINDOW_POS_FLAGS.SWP_FRAMECHANGED : PositionFlags;
@@ -305,6 +318,13 @@ internal sealed class WindowManipulator : IWindowManipulator
         if (needsTopmost)
         {
             PInvoke.SetWindowPos(hwnd, new HWND(-1), 0, 0, 0, 0,
+                SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE
+                | SET_WINDOW_POS_FLAGS.SWP_NOOWNERZORDER | SET_WINDOW_POS_FLAGS.SWP_ASYNCWINDOWPOS);
+        }
+        else if (needsNotTopmost)
+        {
+            // The option was turned off: take our own topmost back
+            PInvoke.SetWindowPos(hwnd, new HWND(-2), 0, 0, 0, 0,
                 SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE
                 | SET_WINDOW_POS_FLAGS.SWP_NOOWNERZORDER | SET_WINDOW_POS_FLAGS.SWP_ASYNCWINDOWPOS);
         }

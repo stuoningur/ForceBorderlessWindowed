@@ -237,10 +237,10 @@
                                                    Header="{x:Static res:Strings.Settings_Diagnostics_Header}"
                                                    Description="{x:Static res:Strings.Settings_Diagnostics_Description}">
                                 <StackPanel Orientation="Horizontal">
-                                    <Button Margin="0,0,8,0" Command="{Binding OpenLogFolderCommand}"
+                                    <Button Margin="0,0,8,0" Command="{Binding DataContext.OpenLogFolderCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                             Content="{x:Static res:Strings.Settings_Diagnostics_LogFolder}"
                                             AutomationProperties.Name="{x:Static res:Strings.Settings_Diagnostics_LogFolder}" />
-                                    <Button Margin="0,0,8,0" Command="{Binding OpenSettingsFolderCommand}"
+                                    <Button Margin="0,0,8,0" Command="{Binding DataContext.OpenSettingsFolderCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                             Content="{x:Static res:Strings.Settings_Diagnostics_SettingsFolder}"
                                             AutomationProperties.Name="{x:Static res:Strings.Settings_Diagnostics_SettingsFolder}" />
                                     <Button Margin="0,0,8,0" Click="OnInspectWindowsClick"

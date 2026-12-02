@@ -319,6 +319,62 @@ public class WindowTrackerTests
     }
 
     [Fact]
+    public void AlwaysOnTop_TurnedOff_TakesTheTopmostStateBackWithoutNewCapture()
+    {
+        _settings = _settings with { Games = [_settings.Games[0] with { AlwaysOnTop = true }] };
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        Check();
+        Assert.True(window.OnTop);
+
+        _settings = _settings with { Games = [_settings.Games[0] with { AlwaysOnTop = false }] };
+        Check();
+
+        Assert.False(window.OnTop);
+    }
+
+    [Fact]
+    public void AlwaysOnTop_TurnedOff_LeavesAWindowThatWasTopmostOnItsOwn()
+    {
+        _settings = _settings with { Games = [_settings.Games[0] with { AlwaysOnTop = true }] };
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        window.OnTop = true;
+        Check();
+
+        _settings = _settings with { Games = [_settings.Games[0] with { AlwaysOnTop = false }] };
+        Check();
+
+        Assert.True(window.OnTop);
+    }
+
+    [Fact]
+    public void HideMenuBar_TurnedOff_PutsTheMenuBarBackWithoutNewCapture()
+    {
+        _settings = _settings with { Games = [_settings.Games[0] with { HideMenuBar = true }] };
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        Check();
+        Assert.True(window.MenuOff);
+
+        _settings = _settings with { Games = [_settings.Games[0] with { HideMenuBar = false }] };
+        Check();
+
+        Assert.False(window.MenuOff);
+    }
+
+    [Fact]
+    public void ForcePopup_TurnedOff_TakesThePopupStyleBackWithoutNewCapture()
+    {
+        _settings = _settings with { Games = [_settings.Games[0] with { ForcePopup = true }] };
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        Check();
+        Assert.True(window.Popup);
+
+        _settings = _settings with { Games = [_settings.Games[0] with { ForcePopup = false }] };
+        Check();
+
+        Assert.False(window.Popup);
+    }
+
+    [Fact]
     public void MenuBarAndPopup_AreAskedForOnTheChange_AndTheRestoreIsToldToTakeThemBack()
     {
         _settings = _settings with { Games = [_settings.Games[0] with { HideMenuBar = true, ForcePopup = true }] };
