@@ -4,6 +4,14 @@ Every release gets a section here before its tag is pushed: the release workflow
 and stops if the section is missing. Newest first; the heading is `## [version] - date`, with the version exactly as
 in `<Version>` of `ForceBorderlessWindowed.csproj`.
 
+## [0.12.1-beta] - 2026-12-02
+
+### Fixed
+
+- The log folder and settings folder buttons on the General tab open the folders again.
+- The Close button of the window inspector closes it.
+- Turning off "Keep the window on top", "Hide the menu bar" or "Give the window the popup style" for a game takes the effect back as soon as the settings are saved, without capturing the window again. A window that was on top or had the popup style before the app touched it keeps it.
+
 ## [0.12.0-beta] - 2026-12-02
 
 ### Added
