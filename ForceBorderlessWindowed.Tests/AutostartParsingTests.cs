@@ -15,6 +15,32 @@ public class AutostartParsingTests
     public void GetCommandPath_TakesTheQuotedPart_OrUpToTheFirstSpace(string command, string expected) =>
         Assert.Equal(expected, AutostartService.GetCommandPath(command));
 
+    [Fact]
+    public void BuildRunKeyCommand_NormalMode_QuotesTheExe_AndAddsTheSignInArgument() =>
+        Assert.Equal(@"""C:\Apps\app.exe"" --autostart", AutostartService.BuildRunKeyCommand(@"C:\Apps\app.exe", []));
+
+    [Fact]
+    public void BuildRunKeyCommand_PortableFolderFromTheCommandLine_IsKeptForTheNextSignIn()
+    {
+        var command = AutostartService.BuildRunKeyCommand(@"C:\Apps\app.exe", ["--data-dir", @"E:\My Data"]);
+
+        Assert.Equal(@"""C:\Apps\app.exe"" --autostart --data-dir ""E:\My Data""", command);
+        Assert.Equal(@"C:\Apps\app.exe", AutostartService.GetCommandPath(command));   // still found as this app's entry
+    }
+
+    [Theory]
+    [InlineData(@"""C:\Apps\app.exe"" --autostart", false, false)]
+    [InlineData(@"""C:\Apps\app.exe""", false, true)]   // an older version's entry
+    [InlineData(@"""C:\Apps\app.exe"" --autostart", true, true)]   // portable folder asked for, the entry doesn't carry it
+    [InlineData(@"""C:\Apps\app.exe"" --autostart --data-dir ""E:\Data""", true, false)]
+    [InlineData(@"""C:\Apps\app.exe"" --autostart --data-dir ""E:\Data""", false, false)]   // hand-edited: left alone
+    public void NeedsRunKeyUpgrade_OnlyWhenTheSignInArgumentOrThePortableFolderIsMissing(string command, bool portableFolder, bool expected)
+    {
+        IReadOnlyList<string> portable = portableFolder ? ["--data-dir", @"E:\Data"] : [];
+
+        Assert.Equal(expected, AutostartService.NeedsRunKeyUpgrade(command, portable));
+    }
+
     [Theory]
     [InlineData(new byte[] { 0x02, 0, 0, 0 }, false)]
     [InlineData(new byte[] { 0x06, 0, 0, 0 }, false)]

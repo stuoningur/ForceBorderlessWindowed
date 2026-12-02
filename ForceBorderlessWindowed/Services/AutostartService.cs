@@ -168,7 +168,22 @@ internal sealed partial class AutostartService : IAutostartService
             && !IsDisabledInTaskManager();
     }
 
-    private static string RunKeyCommand => $"\"{ExePath}\" {StartedAtSignInArgument}";
+    private static string RunKeyCommand => BuildRunKeyCommand(ExePath, AppInfo.PortableArguments);
+
+    /// <summary>
+    /// The exe, the sign-in argument, and the portable folder if it was asked for with "--data-dir": a plain
+    /// portable.flag is found next to the exe, but the folder from the command line would be lost at the next sign-in.
+    /// </summary>
+    internal static string BuildRunKeyCommand(string exePath, IReadOnlyList<string> portableArguments)
+    {
+        var command = $"\"{exePath}\" {StartedAtSignInArgument}";
+        return portableArguments is [var option, var folder] ? $"{command} {option} \"{folder}\"" : command;
+    }
+
+    /// <summary>Whether an entry for this exe needs rewriting: the sign-in argument or the portable folder is missing.</summary>
+    internal static bool NeedsRunKeyUpgrade(string command, IReadOnlyList<string> portableArguments) =>
+        !command.Contains(StartedAtSignInArgument, StringComparison.OrdinalIgnoreCase)
+        || (portableArguments.Count > 0 && !command.Contains(portableArguments[0], StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The exe path of a command line: the quoted part, or everything up to the first space.</summary>
     internal static string GetCommandPath(string command)
@@ -206,7 +221,7 @@ internal sealed partial class AutostartService : IAutostartService
             var path = GetCommandPath(command);
             if (string.Equals(path, ExePath, StringComparison.OrdinalIgnoreCase))
             {
-                if (!command.Contains(StartedAtSignInArgument, StringComparison.OrdinalIgnoreCase))
+                if (NeedsRunKeyUpgrade(command, AppInfo.PortableArguments))
                 {
                     runKey.SetValue(ValueName, RunKeyCommand);
                     LogRunKeyUpgraded();
