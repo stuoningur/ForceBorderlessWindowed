@@ -181,6 +181,53 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public void GameValues_OutOfRange_AreRepaired()
+    {
+        var game = Assert.Single(Load("""
+            {
+              "games": [
+                { "executableName": "game.exe", "startupDelaySeconds": 9999,
+                  "windowTitleExcludes": "  Launcher ; Crash  ", "windowClassExcludes": "   " }
+              ]
+            }
+            """).Current.Games);
+
+        Assert.Equal(GameProfile.MaxStartupDelaySeconds, game.StartupDelaySeconds);
+        Assert.Equal("Launcher ; Crash", game.WindowTitleExcludes);   // trimmed, the way the window saves it
+        Assert.Null(game.WindowClassExcludes);                         // an empty list is no list
+    }
+
+    [Fact]
+    public void NegativeStartupDelay_IsRepairedToNone()
+    {
+        var game = Assert.Single(Load("""{ "games": [ { "executableName": "game.exe", "startupDelaySeconds": -5 } ] }""").Current.Games);
+
+        Assert.Equal(0, game.StartupDelaySeconds);
+    }
+
+    [Theory]
+    [InlineData("fr", null)]       // no translation of that language: the Windows language is followed
+    [InlineData("en", "en")]
+    [InlineData("de-DE", "de")]
+    [InlineData(null, null)]
+    public void Language_OnlyTheOffered_AreKept(string? stored, string? expected)
+    {
+        var json = stored is null ? "{}" : $$"""{ "language": "{{stored}}" }""";
+
+        Assert.Equal(expected, Load(json).Current.Language);
+    }
+
+    [Fact]
+    public void ExactVerticalOffset_ThatOnlyCustomHas_IsStoredAsCentered()
+    {
+        var game = Assert.Single(Load("""
+            { "games": [ { "executableName": "game.exe", "placement": { "mode": "Automatic", "vertical": "Offset" } } ] }
+            """).Current.Games);
+
+        Assert.Equal(VerticalAnchor.Center, game.Placement!.Vertical);
+    }
+
+    [Fact]
     public void Positions_AreReadAndWrittenAsNames_UnknownOnesAreRepaired()
     {
         var service = Load("""

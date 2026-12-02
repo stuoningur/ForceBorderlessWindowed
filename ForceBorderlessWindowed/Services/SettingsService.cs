@@ -221,6 +221,11 @@ internal sealed partial class SettingsService : ISettingsService
     /// </summary>
     public AppSettings Sanitize(AppSettings settings) => Repair(settings);
 
+    /// <summary>The languages of the settings window's list (and of the translations).</summary>
+    private static readonly string[] OfferedLanguages = ["en", "de"];
+
+    private static string? TrimList(string? list) => string.IsNullOrWhiteSpace(list) ? null : list.Trim();
+
     private AppSettings Repair(AppSettings settings)
     {
         var games = new List<GameProfile>();
@@ -274,6 +279,24 @@ internal sealed partial class SettingsService : ISettingsService
                 repaired = repaired with { WindowClassName = GameMatcher.NormalizeClass(repaired.WindowClassName) };
             }
 
+            // The delay counts up to its limit (the watcher caps it too); lists of skipped titles or classes is stored
+            // trimmed, an empty one as none: the way the window saves them
+            if (repaired.StartupDelaySeconds is < 0 or > GameProfile.MaxStartupDelaySeconds)
+            {
+                LogRepaired($"{game.ExecutableName}: startup delay {repaired.StartupDelaySeconds} s", "limited to 0-30 s");
+                repaired = repaired with { StartupDelaySeconds = Math.Clamp(repaired.StartupDelaySeconds, 0, GameProfile.MaxStartupDelaySeconds) };
+            }
+
+            if (TrimList(repaired.WindowTitleExcludes) != repaired.WindowTitleExcludes)
+            {
+                repaired = repaired with { WindowTitleExcludes = TrimList(repaired.WindowTitleExcludes) };
+            }
+
+            if (TrimList(repaired.WindowClassExcludes) != repaired.WindowClassExcludes)
+            {
+                repaired = repaired with { WindowClassExcludes = TrimList(repaired.WindowClassExcludes) };
+            }
+
             // Takes exactly the same windows as an earlier entry: the watcher would only ever use the first one
             if (!seen.Add(GameMatcher.Key(repaired)))
             {
@@ -300,6 +323,12 @@ internal sealed partial class SettingsService : ISettingsService
         {
             LogRepaired($"regional language {language}", $"{language[..dash]} used");
             language = language[..dash];
+        }
+
+        if (language is not null && !OfferedLanguages.Contains(language))
+        {
+            LogRepaired($"unknown language {language}", "Windows language used");
+            language = null;
         }
 
         return settings with
@@ -394,6 +423,12 @@ internal sealed partial class SettingsService : ISettingsService
         {
             LogRepaired($"{owner}: unknown vertical position {result.Vertical}", "centered");
             result = result with { Vertical = VerticalAnchor.Center };
+        }
+
+        // Like the horizontal one: an exact offset only exists for Custom, the editor saves what applies
+        if (result.Vertical != result.EffectiveVertical())
+        {
+            result = result with { Vertical = result.EffectiveVertical() };
         }
 
         if (!Enum.IsDefined(result.Display)
