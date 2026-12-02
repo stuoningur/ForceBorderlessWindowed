@@ -25,6 +25,21 @@
         </Style.Triggers>
     </Style>
 
+    <!-- The Fluent accent button's text color when disabled doesn't follow the contrast theme ("Save & apply" was invisible
+         in High Contrast White): the label of a disabled button in the theme's gray text color. Labels of the accent
+         buttons are AccessText (see the Add dialog); plain buttons already get it from the style above. -->
+    <Style TargetType="AccessText">
+        <Style.Triggers>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True" />
+                    <Condition Binding="{Binding IsEnabled, RelativeSource={RelativeSource AncestorType=Button}}" Value="False" />
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+            </MultiDataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- A single Segoe Fluent Icons glyph -->
     <Style x:Key="IconTextStyle" TargetType="controls:FontIcon">
         <Setter Property="FontFamily" Value="{StaticResource IconFontFamily}" />
