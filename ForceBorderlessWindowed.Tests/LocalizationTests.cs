@@ -99,6 +99,57 @@ public partial class LocalizationTests
     }
 
     [Fact]
+    public void German_UsesTypographicQuotes()
+    {
+        var offenders = Load(German).Where(e => e.Value.Contains('\'') || e.Value.Contains('"')).Select(e => e.Key);
+
+        Assert.Empty(offenders);
+    }
+
+    [Fact]
+    public void Texts_WithBraces_ParseAsFormatStrings_InBothLanguages()
+    {
+        // A stray brace or a broken placeholder would throw when the text is formatted, in front of the user
+        var broken = new List<string>();
+        foreach (var (language, texts) in new[] { ("en", English()), ("de", Load(German)) })
+        {
+            foreach (var (key, value) in texts.Where(e => e.Value.Contains('{') || e.Value.Contains('}')))
+            {
+                try
+                {
+                    _ = System.Text.CompositeFormat.Parse(value);
+                }
+                catch (FormatException)
+                {
+                    broken.Add($"{language}:{key}");
+                }
+            }
+        }
+
+        Assert.Empty(broken);
+    }
+
+    [Fact]
+    public void German_HasAnAccessKey_ExactlyWhereEnglishHasOne()
+    {
+        var german = Load(German);
+        var offenders = English()
+            .Where(e => german.TryGetValue(e.Key, out var translated) && AccessKey().IsMatch(e.Value) != AccessKey().IsMatch(translated))
+            .Select(e => e.Key);
+
+        Assert.Empty(offenders);
+    }
+
+    [Fact]
+    public void AccessKeyGroups_NameOnlyKeysThatExist()
+    {
+        var english = English();
+        var missing = AccessKeyGroups.SelectMany(row => row.Data.Item2).Where(key => !english.ContainsKey(key)).Distinct().ToList();
+
+        Assert.Empty(missing);
+    }
+
+    [Fact]
     public void ToolTip_DropsTheFirstStatusLinesFirst_AndKeepsTheLastOnes()
     {
         var text = "Force Borderless Windowed (administrator)\n"
