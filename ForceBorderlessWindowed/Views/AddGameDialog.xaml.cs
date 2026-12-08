@@ -29,7 +29,31 @@ public enum AddGameChoice
 /// </summary>
 public partial class AddGameDialog : Window
 {
+    private const double NormalListHeight = 320;
+    private const double LeastListHeight = 120;
+
     private readonly AddGameDialogViewModel _viewModel;
+
+    /// <summary>The list's height when the work area is <paramref name="workAreaHeight"/> tall and the rest of the dialog needs <paramref name="restOfTheDialog"/>.</summary>
+    internal static double ListHeightFor(double workAreaHeight, double restOfTheDialog) =>
+        Math.Clamp(OwnerWorkArea.Fit(workAreaHeight, workAreaHeight) - restOfTheDialog, LeastListHeight, NormalListHeight);
+
+    /// <summary>
+    /// The dialog is as tall as its content, so on a small or strongly scaled screen the buttons at the bottom would
+    /// end up below the edge: the list, the one part that can be shorter, gives way.
+    /// </summary>
+    private void FitToRoom(Window owner)
+    {
+        if (OwnerWorkArea.Of(owner) is not { } room)
+        {
+            return;
+        }
+
+        var content = (FrameworkElement)Content;
+        content.Measure(new Size(Width, double.PositiveInfinity));
+        var rest = content.DesiredSize.Height - ListCard.Height + SystemParameters.WindowCaptionHeight + 16;   // + title bar and frame
+        ListCard.Height = ListHeightFor(room.Height, rest);
+    }
 
     private AddGameDialog(AddGameDialogViewModel viewModel)
     {
@@ -69,6 +93,7 @@ public partial class AddGameDialog : Window
     public static (AddGameChoice Choice, RunningProgramItem? Item) Show(Window owner, GamesViewModel games)
     {
         var dialog = new AddGameDialog(new AddGameDialogViewModel(games)) { Owner = owner };
+        dialog.FitToRoom(owner);
         dialog.ShowDialog();
         return (dialog.Choice, dialog.SelectedItem);
     }

@@ -37,8 +37,8 @@
 
             <CheckBox Margin="0,8,0,0" IsChecked="{Binding HideAlreadyAdded}" Content="{x:Static res:Strings.Games_Add_HideAdded}" />
 
-            <!-- The running windows. Fixed height: the dialog doesn't jump while filtering. -->
-            <Border Style="{StaticResource CardStyle}" Height="320" Margin="0,12,0,0" Padding="0">
+            <!-- The running windows. Fixed height: the dialog doesn't jump while filtering (shorter only on a small screen, see FitToRoom). -->
+            <Border x:Name="ListCard" Style="{StaticResource CardStyle}" Height="320" Margin="0,12,0,0" Padding="0">
               <Grid>
                 <ListBox x:Name="ProgramList"
                          ItemsSource="{Binding Items}"
