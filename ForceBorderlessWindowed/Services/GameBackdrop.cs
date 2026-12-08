@@ -57,7 +57,8 @@ internal sealed unsafe class GameBackdrop : IBackdrop
 
     public GameBackdrop()
     {
-        using var ready = new ManualResetEventSlim();
+        // Not disposed: after the timeout below, the thread may still signal, and that must stay harmless
+        var ready = new TaskCompletionSource();
 
         var thread = new Thread(() =>
         {
@@ -72,7 +73,7 @@ internal sealed unsafe class GameBackdrop : IBackdrop
             }
             finally
             {
-                ready.Set();   // the constructor must never wait for good
+                ready.TrySetResult();   // the constructor must never wait for good
             }
 
             if (_window.IsNull)
@@ -92,7 +93,7 @@ internal sealed unsafe class GameBackdrop : IBackdrop
             IsBackground = true,
         };
         thread.Start();
-        ready.Wait(StartTimeout);
+        ready.Task.Wait(StartTimeout);
     }
 
     private HWND CreateBackdropWindow()
