@@ -47,6 +47,8 @@ public class ProfileExchangeTests
     [InlineData("not json at all")]
     [InlineData("{ \"games\": [] }")]
     [InlineData("[1, 2]")]
+    [InlineData("{ \"games\": [null] }")]
+    [InlineData("{ \"games\": [null, null] }")]
     public void TryRead_OfAFileWithoutGames_IsNull(string content)
     {
         using var file = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(content));

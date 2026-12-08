@@ -37,7 +37,8 @@ internal static class ProfileExchange
         try
         {
             var settings = JsonSerializer.Deserialize(file, SettingsJsonContext.Default.AppSettings);
-            return settings?.Games is { Count: > 0 } games ? [.. games.Where(g => g is not null)] : null;
+            // A null entry in the list is no game: a file of only those is not a games file
+            return settings?.Games is { } games && games.Where(g => g is not null).ToList() is { Count: > 0 } found ? found : null;
         }
         catch (JsonException)
         {
