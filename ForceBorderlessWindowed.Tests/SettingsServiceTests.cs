@@ -223,6 +223,9 @@ public sealed class SettingsServiceTests : IDisposable
     [InlineData("fr", null)]       // no translation of that language: the Windows language is followed
     [InlineData("en", "en")]
     [InlineData("de-DE", "de")]
+    [InlineData("DE", "de")]
+    [InlineData("En", "en")]
+    [InlineData("DE-at", "de")]
     [InlineData(null, null)]
     public void Language_OnlyTheOffered_AreKept(string? stored, string? expected)
     {

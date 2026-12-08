@@ -326,6 +326,12 @@ internal sealed partial class SettingsService : ISettingsService
         // German, but match no entry there: the window would show "Windows default" and write that back with
         // the next save of anything else. Translations are per language anyway, not per region.
         var language = settings.Language;
+        if (language is not null && language.Any(char.IsUpper))
+        {
+            LogRepaired($"language {language} in capitals", $"{language.ToLowerInvariant()} used");
+            language = language.ToLowerInvariant();
+        }
+
         if (language?.IndexOf('-') is > 0 and var dash)
         {
             LogRepaired($"regional language {language}", $"{language[..dash]} used");
