@@ -103,6 +103,28 @@ public class SettingsViewModelSaveTests
         Assert.Equal(AppTheme.Light, _settings.Current.Theme);
     }
 
+    [Theory]
+    [InlineData("99999")]
+    [InlineData("abc")]
+    [InlineData("-1")]
+    public async Task Save_WithAnInvalidStartupDelay_SavesNothing_AndSaysWhereTheProblemIs(string text)
+    {
+        var profile = _vm.Games.Profiles.Single();
+        profile.StartupDelayText = text;
+        InputErrorLocation? error = null;
+        _vm.InputErrorFound += (_, location) => error = location;
+
+        var saved = await _vm.SaveChangesAsync();
+
+        Assert.False(saved);
+        Assert.NotNull(error);
+        Assert.Equal(SettingsTab.Games, error.Tab);
+        Assert.Same(profile, error.Profile);
+        Assert.Equal(SettingsField.StartupDelay, error.Field);
+        Assert.Equal(0, _settings.Current.Games.Single().StartupDelaySeconds);
+        Assert.True(_vm.HasUnsavedChanges);
+    }
+
     [Fact]
     public async Task Save_WithAnInvalidField_SavesNothing_AndSaysWhereTheProblemIs()
     {

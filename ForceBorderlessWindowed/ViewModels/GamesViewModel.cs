@@ -265,6 +265,12 @@ public partial class GamesViewModel : ObservableObject
             {
                 return new InputErrorLocation(SettingsTab.Games, profile, field);
             }
+
+            // Saved as 0 otherwise, whatever was typed
+            if (profile.StartupDelayError is not null)
+            {
+                return new InputErrorLocation(SettingsTab.Games, profile, SettingsField.StartupDelay);
+            }
         }
 
         return null;

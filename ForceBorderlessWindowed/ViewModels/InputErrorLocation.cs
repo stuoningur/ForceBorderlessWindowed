@@ -17,6 +17,7 @@ public enum SettingsField
     OffsetX,
     OffsetY,
     Hotkey,
+    StartupDelay,
 }
 
 /// <summary>

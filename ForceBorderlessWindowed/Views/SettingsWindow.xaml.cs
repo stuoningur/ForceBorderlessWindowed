@@ -744,6 +744,7 @@ public partial class SettingsWindow : Window
             SettingsField.Width => box => box.Name == "WidthBox",
             SettingsField.Height => box => box.Name == "HeightBox",
             SettingsField.OffsetY => box => box.Name == "OffsetYBox",
+            SettingsField.StartupDelay => box => box.Name == "StartupDelayBox",
             _ => box => box.Name == "OffsetBox",
         };
 
