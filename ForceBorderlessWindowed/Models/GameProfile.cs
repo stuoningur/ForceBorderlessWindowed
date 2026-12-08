@@ -137,8 +137,8 @@ public sealed record GameProfile
 
     /// <summary>
     /// Take the classic menu bar (File, Edit...) off the window while it is borderless, and put it back with the window:
-    /// for emulators and older programs that keep one. If the app is closed unexpectedly the menu is not put back until the
-    /// program is started again.
+    /// for emulators and older programs that keep one. If the app is closed unexpectedly, the menu is put back at the next start
+    /// (the recovery file keeps it), as long as the program is still running.
     /// </summary>
     public bool HideMenuBar { get; init; }
 

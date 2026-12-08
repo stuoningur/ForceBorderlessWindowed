@@ -106,7 +106,6 @@ IAudioSessionManager2
 IAudioSessionEnumerator
 IAudioSessionControl2
 ISimpleAudioVolume
-CoCreateInstance
 GetMenu
 SetMenu
 HMENU

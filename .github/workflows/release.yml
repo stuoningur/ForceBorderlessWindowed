@@ -2,8 +2,8 @@ name: Release
 
 # First add the version's section to CHANGELOG.md (the release notes come from it), then push a tag that matches
 # <Version> in ForceBorderlessWindowed.csproj, e.g.:
-#   git tag v0.10.0-beta
-#   git push origin v0.10.0-beta
+#   git tag v1.0.0
+#   git push origin v1.0.0
 # The result is a draft release: check the notes on GitHub, then publish it.
 on:
   push:
