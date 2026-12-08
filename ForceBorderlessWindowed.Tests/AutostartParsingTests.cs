@@ -28,6 +28,23 @@ public class AutostartParsingTests
         Assert.Equal(@"C:\Apps\app.exe", AutostartService.GetCommandPath(command));   // still found as this app's entry
     }
 
+    [Fact]
+    public void BuildRunKeyCommand_PortableDriveRoot_EscapesTheBackslashBeforeTheClosingQuote()
+    {
+        var command = AutostartService.BuildRunKeyCommand(@"C:\Apps\app.exe", ["--data-dir", @"D:\"]);
+
+        // Windows reads two backslashes and a quote as one backslash and a closing quote; one backslash and a quote would be a quote character in the folder
+        Assert.Equal(@"""C:\Apps\app.exe"" --autostart --data-dir ""D:\\""", command);
+    }
+
+    [Fact]
+    public void NeedsRunKeyUpgrade_WhenTheEntryHasAnotherPortableFolder_IsTrue() =>
+        Assert.True(AutostartService.NeedsRunKeyUpgrade(@"""C:\Apps\app.exe"" --autostart --data-dir ""E:\Old""", ["--data-dir", @"E:\Data"]));
+
+    [Fact]
+    public void NeedsRunKeyUpgrade_WhenTheEntryHasThePortableFolderInOtherCase_IsFalse() =>
+        Assert.False(AutostartService.NeedsRunKeyUpgrade(@"""C:\Apps\app.exe"" --autostart --data-dir ""e:\data""", ["--data-dir", @"E:\Data"]));
+
     [Theory]
     [InlineData(@"""C:\Apps\app.exe"" --autostart", false, false)]
     [InlineData(@"""C:\Apps\app.exe""", false, true)]   // an older version's entry

@@ -18,6 +18,14 @@ public class PortableModeTests
         Assert.Equal(@"E:\Games\fbw-data",
             AppInfo.ResolvePortableFolder(["--autostart", "--data-dir", @"E:\Games\fbw-data"], ExeFolder, _ => true));
 
+    [Theory]
+    [InlineData(@"D:\Data\", @"D:\Data")]       // a trailing backslash before a closing quote would swallow the quote
+    [InlineData(@"D:\Data\\", @"D:\Data")]
+    [InlineData(@"D:\Data/", @"D:\Data")]
+    [InlineData(@"D:\", @"D:\")]                 // a drive root keeps its backslash
+    public void DataDirArgument_HasNoTrailingSeparator_ExceptOnADriveRoot(string argument, string expected) =>
+        Assert.Equal(expected, AppInfo.ResolvePortableFolder(["--data-dir", argument], ExeFolder, _ => false));
+
     [Fact]
     public void RestartArguments_KeepADataDirFolder_AndNothingElse() =>
         Assert.Equal(["--data-dir", @"E:\Data"],

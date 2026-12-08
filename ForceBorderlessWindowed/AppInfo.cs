@@ -42,7 +42,7 @@ internal static class AppInfo
         {
             try
             {
-                return Path.GetFullPath(list[index + 1]);
+                return TrimTrailingSeparators(Path.GetFullPath(list[index + 1]));
             }
             catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
             {
@@ -51,6 +51,17 @@ internal static class AppInfo
         }
 
         return fileExists(Path.Combine(exeFolder, "portable.flag")) ? Path.Combine(exeFolder, "data") : null;
+    }
+
+    /// <summary>
+    /// "D:\Data\" becomes "D:\Data": a folder in quotes on a command line (the Run key entry) must not end with a
+    /// backslash, which Windows reads as an escaped quote. A drive root ("D:\") keeps its one; the Run key entry
+    /// escapes it (see AutostartService.QuoteFolder).
+    /// </summary>
+    private static string TrimTrailingSeparators(string fullPath)
+    {
+        var trimmed = fullPath.TrimEnd('\\', '/');
+        return trimmed.Length < (Path.GetPathRoot(fullPath)?.Length ?? 0) ? fullPath : trimmed;
     }
 
     /// <summary>%APPDATA%\ForceBorderlessWindowed, or the portable folder: settings.json.</summary>

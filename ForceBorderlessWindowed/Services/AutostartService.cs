@@ -177,13 +177,16 @@ internal sealed partial class AutostartService : IAutostartService
     internal static string BuildRunKeyCommand(string exePath, IReadOnlyList<string> portableArguments)
     {
         var command = $"\"{exePath}\" {StartedAtSignInArgument}";
-        return portableArguments is [var option, var folder] ? $"{command} {option} \"{folder}\"" : command;
+        return portableArguments is [var option, var folder] ? $"{command} {option} {QuoteFolder(folder)}" : command;
     }
 
-    /// <summary>Whether an entry for this exe needs rewriting: the sign-in argument or the portable folder is missing.</summary>
+    /// <summary>The folder in quotes. A backslash before the closing quote (a drive root) is doubled: a single one would escape the quote.</summary>
+    private static string QuoteFolder(string folder) => folder.EndsWith('\\') ? $"\"{folder}\\\"" : $"\"{folder}\"";
+
+    /// <summary>Whether an entry for this exe needs rewriting: the sign-in argument is missing, or the portable folder is missing or another one.</summary>
     internal static bool NeedsRunKeyUpgrade(string command, IReadOnlyList<string> portableArguments) =>
         !command.Contains(StartedAtSignInArgument, StringComparison.OrdinalIgnoreCase)
-        || (portableArguments.Count > 0 && !command.Contains(portableArguments[0], StringComparison.OrdinalIgnoreCase));
+        || (portableArguments is [var option, var folder] && !command.Contains($"{option} {QuoteFolder(folder)}", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The exe path of a command line: the quoted part, or everything up to the first space.</summary>
     internal static string GetCommandPath(string command)
