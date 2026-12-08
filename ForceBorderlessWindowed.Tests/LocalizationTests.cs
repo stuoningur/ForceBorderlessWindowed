@@ -131,7 +131,7 @@ public partial class LocalizationTests
         { "General tab", [.. GeneralOwnKeys, .. PlacementKeys, .. FooterKeys] },
         { "Games tab", [.. GamesOwnKeys, .. PlacementKeys, .. FooterKeys] },
         { "Hotkeys tab", [.. FooterKeys] },
-        { "Add game dialog", ["Games_Add_Search", "Games_Add_Confirm", "Games_AddFromFile", "Common_Cancel"] },
+        { "Add game dialog", ["Games_Add_Search", "Games_Add_Confirm", "Games_AddFromFile", "Games_AddManually", "Common_Cancel"] },
         { "Unsaved changes dialog", ["Common_Save", "Common_DontSave", "Common_Cancel"] },
         { "Reset dialog", ["Settings_Reset_Confirm_Primary", "Common_Cancel"] },
         { "Remove all dialog", ["Games_RemoveAll_Confirm_Primary", "Common_Cancel"] },

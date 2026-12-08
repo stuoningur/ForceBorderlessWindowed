@@ -365,7 +365,7 @@
     <value>_Add</value>
   </data>
   <data name="Games_AddManually" xml:space="preserve">
-    <value>Enter manually</value>
+    <value>Enter _manually</value>
   </data>
   <data name="Games_NoRunningPrograms" xml:space="preserve">
     <value>No running programs found</value>
@@ -632,7 +632,7 @@
     <value>Preview</value>
   </data>
   <data name="Games_AddFromFile" xml:space="preserve">
-    <value>Choose program file…</value>
+    <value>Choose _program file…</value>
   </data>
   <data name="Games_Browse" xml:space="preserve">
     <value>_Browse…</value>
@@ -1007,7 +1007,7 @@
     <value>Reset to defaults</value>
   </data>
   <data name="Settings_Reset_Description" xml:space="preserve">
-    <value>Language, theme, default window placement, and hotkeys go back to their defaults. Your games and “Start with Windows” stay as they are.</value>
+    <value>Language, theme, default window placement, the effects for windows made borderless with the hotkey, and hotkeys go back to their defaults. Your games and “Start with Windows” stay as they are.</value>
   </data>
   <data name="Settings_Reset_Button" xml:space="preserve">
     <value>Reset…</value>
@@ -1016,7 +1016,7 @@
     <value>Reset to defaults?</value>
   </data>
   <data name="Settings_Reset_Confirm_Message" xml:space="preserve">
-    <value>Language, theme, the default window placement, and all hotkeys go back to their defaults. Nothing changes until you save, and closing without saving undoes it.</value>
+    <value>Language, theme, the default window placement, the effects for windows made borderless with the hotkey, and all hotkeys go back to their defaults. Nothing changes until you save, and closing without saving undoes it.</value>
   </data>
   <data name="Settings_Reset_Confirm_Primary" xml:space="preserve">
     <value>_Reset</value>
@@ -1327,6 +1327,10 @@
   <data name="Games_Import_Skip" xml:space="preserve">
     <value>Skip</value>
   </data>
+  <data name="Games_Import_Nothing" xml:space="preserve">
+    <value>Nothing was added or replaced; {0} skipped.</value>
+    <comment>{0} = number of games skipped. Shown instead of Games_Import_Done when the file changed nothing.</comment>
+  </data>
   <data name="Games_Import_Done" xml:space="preserve">
     <value>Added {0}, replaced {1}, skipped {2}. Select “Save &amp; apply” to use them.</value>
   </data>
@@ -1355,7 +1359,7 @@
     <value>Turn the mouse lock on or off for now</value>
   </data>
   <data name="Hotkeys_ToggleLockCursor_Description" xml:space="preserve">
-    <value>For the game in the foreground, to reach another monitor without leaving the game. Nothing is saved.</value>
+    <value>For the game in the foreground, to reach another display without leaving the game. Nothing is saved.</value>
   </data>
   <data name="Hotkeys_ToggleHideTaskbar" xml:space="preserve">
     <value>Hide or show the taskbar for now</value>

@@ -609,9 +609,11 @@ public partial class SettingsWindow : Window
         }
 
         var result = _viewModel.Games.ImportGames(games, replace);
-        MessageDialog.Show(this, Strings.Games_Import_Title,
-            string.Format(System.Globalization.CultureInfo.CurrentCulture, Formats.Games_Import_Done, result.Added, result.Replaced, result.Skipped),
-            Strings.Common_Close);
+        // Nothing to save when nothing changed: the "Save & apply" hint would point at a button that stays off
+        var message = result.Added + result.Replaced == 0
+            ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Formats.Games_Import_Nothing, result.Skipped)
+            : string.Format(System.Globalization.CultureInfo.CurrentCulture, Formats.Games_Import_Done, result.Added, result.Replaced, result.Skipped);
+        MessageDialog.Show(this, Strings.Games_Import_Title, message, Strings.Common_Close);
     }
 
     /// <summary>Asks, then empties the games list (applied with Save, like Remove).</summary>

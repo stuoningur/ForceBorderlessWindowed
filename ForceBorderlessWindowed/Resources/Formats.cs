@@ -9,6 +9,9 @@ namespace ForceBorderlessWindowed.Resources;
 /// </summary>
 internal static class Formats
 {
+    public static CompositeFormat Games_Import_Nothing =>
+        field ??= CompositeFormat.Parse(Strings.Games_Import_Nothing);
+
     public static CompositeFormat Placement_CurrentDefault =>
         field ??= CompositeFormat.Parse(Strings.Placement_CurrentDefault);
 

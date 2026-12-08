@@ -234,7 +234,7 @@
     <value>Nicht festgelegt</value>
   </data>
   <data name="Hotkeys_Box_Hint" xml:space="preserve">
-    <value>Klicke hier und drücke eine Tastenkombination.</value>
+    <value>Klicke hier und drücke ein Tastenkürzel.</value>
   </data>
   <data name="Hotkeys_Clear" xml:space="preserve">
     <value>Ausschalten</value>
@@ -362,7 +362,7 @@
     <value>Hin_zufügen</value>
   </data>
   <data name="Games_AddManually" xml:space="preserve">
-    <value>Manuell eingeben</value>
+    <value>Manuell _eingeben</value>
   </data>
   <data name="Games_NoRunningPrograms" xml:space="preserve">
     <value>Keine laufenden Programme gefunden</value>
@@ -627,7 +627,7 @@
     <value>Vorschau</value>
   </data>
   <data name="Games_AddFromFile" xml:space="preserve">
-    <value>Programmdatei auswählen…</value>
+    <value>Programmdatei _auswählen…</value>
   </data>
   <data name="Games_Browse" xml:space="preserve">
     <value>_Durchsuchen…</value>
@@ -675,7 +675,7 @@
     <value>{0}: Gib nur den Namen der Programmdatei ein, keinen Pfad.</value>
   </data>
   <data name="Hotkeys_Box_Recording" xml:space="preserve">
-    <value>Drücke jetzt die Tastenkombination. Esc beendet die Aufnahme. Tab springt weiter, Strg⁠+⁠Tab wechselt die Registerkarte: Diese lassen sich nicht aufnehmen.</value>
+    <value>Drücke jetzt das Tastenkürzel. Esc beendet die Aufnahme. Tab springt weiter, Strg⁠+⁠Tab wechselt die Registerkarte: Diese lassen sich nicht aufnehmen.</value>
   </data>
   <data name="Games_Add_RunningHeader" xml:space="preserve">
     <value>Laufende Programme</value>
@@ -1002,7 +1002,7 @@
     <value>Auf Standard zurücksetzen</value>
   </data>
   <data name="Settings_Reset_Description" xml:space="preserve">
-    <value>Sprache, Design, Standard-Fensterplatzierung und Tastenkürzel gehen auf ihre Standardwerte zurück. Deine Spiele und „Mit Windows starten“ bleiben, wie sie sind.</value>
+    <value>Sprache, Design, Standard-Fensterplatzierung, die Effekte für Fenster, die per Tastenkürzel randlos wurden, und Tastenkürzel gehen auf ihre Standardwerte zurück. Deine Spiele und „Mit Windows starten“ bleiben, wie sie sind.</value>
   </data>
   <data name="Settings_Reset_Button" xml:space="preserve">
     <value>Zurücksetzen…</value>
@@ -1011,7 +1011,7 @@
     <value>Auf Standard zurücksetzen?</value>
   </data>
   <data name="Settings_Reset_Confirm_Message" xml:space="preserve">
-    <value>Sprache, Design, die Standard-Fensterplatzierung und alle Tastenkürzel gehen auf ihre Standardwerte zurück. Erst Speichern übernimmt das; Schließen ohne Speichern macht es rückgängig.</value>
+    <value>Sprache, Design, die Standard-Fensterplatzierung, die Effekte für Fenster, die per Tastenkürzel randlos wurden, und alle Tastenkürzel gehen auf ihre Standardwerte zurück. Erst Speichern übernimmt das; Schließen ohne Speichern macht es rückgängig.</value>
   </data>
   <data name="Settings_Reset_Confirm_Primary" xml:space="preserve">
     <value>_Zurücksetzen</value>
@@ -1206,13 +1206,13 @@
     <value>Rückmeldung ausprobieren</value>
   </data>
   <data name="Hotkeys_Test_Description" xml:space="preserve">
-    <value>Spielt den Ton ab und zeigt eine Meldung, wie es die Tastenkombinationen tun. Ob die Meldung erscheint, richtet sich nach der gespeicherten Einstellung.</value>
+    <value>Spielt den Ton ab und zeigt eine Meldung, wie es die Tastenkürzel tun. Ob die Meldung erscheint, richtet sich nach der gespeicherten Einstellung.</value>
   </data>
   <data name="Hotkeys_Test_Button" xml:space="preserve">
     <value>Ausprobieren</value>
   </data>
   <data name="Overlay_Test" xml:space="preserve">
-    <value>So sehen Meldungen der Tastenkombinationen aus</value>
+    <value>So sehen Meldungen der Tastenkürzel aus</value>
   </data>
   <data name="Placement_Identify" xml:space="preserve">
     <value>Bildschirme erkennen</value>
@@ -1319,6 +1319,9 @@
   <data name="Games_Import_Skip" xml:space="preserve">
     <value>Überspringen</value>
   </data>
+  <data name="Games_Import_Nothing" xml:space="preserve">
+    <value>Es wurde nichts hinzugefügt oder ersetzt; {0} übersprungen.</value>
+  </data>
   <data name="Games_Import_Done" xml:space="preserve">
     <value>{0} hinzugefügt, {1} ersetzt, {2} übersprungen. Wähle „Speichern &amp; übernehmen“, um sie zu verwenden.</value>
   </data>
@@ -1341,13 +1344,13 @@
     <value>Spielfenster auf den vorherigen Bildschirm verschieben</value>
   </data>
   <data name="Hotkeys_MoveToPreviousDisplay_Description" xml:space="preserve">
-    <value>Wie die Tastenkombination für den nächsten Bildschirm, nur in die andere Richtung. Nichts wird gespeichert.</value>
+    <value>Wie das Tastenkürzel für den nächsten Bildschirm, nur in die andere Richtung. Nichts wird gespeichert.</value>
   </data>
   <data name="Hotkeys_ToggleLockCursor" xml:space="preserve">
     <value>Mausbegrenzung vorübergehend ein- oder ausschalten</value>
   </data>
   <data name="Hotkeys_ToggleLockCursor_Description" xml:space="preserve">
-    <value>Für das Spiel im Vordergrund, um einen anderen Monitor zu erreichen, ohne das Spiel zu verlassen. Nichts wird gespeichert.</value>
+    <value>Für das Spiel im Vordergrund, um einen anderen Bildschirm zu erreichen, ohne das Spiel zu verlassen. Nichts wird gespeichert.</value>
   </data>
   <data name="Hotkeys_ToggleHideTaskbar" xml:space="preserve">
     <value>Taskleiste vorübergehend aus- oder einblenden</value>
@@ -1425,7 +1428,7 @@
     <value>Einmalige Fenster</value>
   </data>
   <data name="Settings_OneOff_Header" xml:space="preserve">
-    <value>Effekte für Fenster, die per Tastenkombination randlos wurden</value>
+    <value>Effekte für Fenster, die per Tastenkürzel randlos wurden</value>
   </data>
   <data name="Settings_OneOff_Description" xml:space="preserve">
     <value>Ein solches Fenster gehört zu keinem Spiel der Liste, also gilt keine Spieleinstellung. Diese Effekte gelten, solange es im Vordergrund ist.</value>
