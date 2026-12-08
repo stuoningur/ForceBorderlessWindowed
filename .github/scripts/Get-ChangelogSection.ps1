@@ -23,7 +23,8 @@ for ($i = $start; $i -lt $lines.Count; $i++) {
     if ($lines[$i] -match '^## ') { $end = $i; break }
 }
 
-$section = ($lines[$start..($end - 1)] -join "`n").Trim()
+# Nothing between the heading and the end: no range (a descending one would return the heading itself)
+$section = if ($start -lt $end) { ($lines[$start..($end - 1)] -join "`n").Trim() } else { '' }
 if ($section.Length -eq 0) {
     Write-Error "The CHANGELOG.md section for $Version is empty"
     exit 1
