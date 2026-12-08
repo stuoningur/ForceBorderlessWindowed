@@ -97,36 +97,106 @@ internal sealed class CoreAudioProcessAudio : IProcessAudio
         }
     }
 
-    /// <summary>The audio sessions of the default output device that belong to this process.</summary>
+    /// <summary>
+    /// The audio sessions of this process on every active output device, not only the default one: a game may play on
+    /// another device, and one muted before the default device changed would otherwise never be found again to give back.
+    /// The COM objects are released as the caller moves on, this runs every few seconds.
+    /// </summary>
     private static IEnumerable<(IAudioSessionControl2 Control, ISimpleAudioVolume Volume, string Id)> SessionsOf(uint processId)
     {
         var enumeratorType = Type.GetTypeFromCLSID(typeof(MMDeviceEnumerator).GUID)!;
         var devices = (IMMDeviceEnumerator)Activator.CreateInstance(enumeratorType)!;
-        devices.GetDefaultAudioEndpoint(EDataFlow.eRender, ERole.eMultimedia, out var device);
-
-        var managerId = typeof(IAudioSessionManager2).GUID;
-        device.Activate(in managerId, CLSCTX.CLSCTX_ALL, default, out var managerObject);
-        var manager = (IAudioSessionManager2)managerObject;
-
-        var sessions = manager.GetSessionEnumerator();
-        sessions.GetCount(out var count);
-        for (var index = 0; index < count; index++)
+        try
         {
-            sessions.GetSession(index, out var session);
-            if (session is not IAudioSessionControl2 control || session is not ISimpleAudioVolume volume)
+            devices.EnumAudioEndpoints(EDataFlow.eRender, DEVICE_STATE.DEVICE_STATE_ACTIVE, out var collection);
+            try
             {
-                continue;
-            }
+                collection.GetCount(out var deviceCount);
+                for (var deviceIndex = 0u; deviceIndex < deviceCount; deviceIndex++)
+                {
+                    // Not inside the loop over the sessions: a device that went away must not stop the others
+                    var sessions = TryGetSessions(collection, deviceIndex, out var device, out var manager);
+                    if (sessions is null)
+                    {
+                        continue;
+                    }
 
-            control.GetProcessId(out var owner);
-            if (owner != processId)
+                    try
+                    {
+                        sessions.GetCount(out var count);
+                        for (var index = 0; index < count; index++)
+                        {
+                            sessions.GetSession(index, out var session);
+                            try
+                            {
+                                if (session is not IAudioSessionControl2 control || session is not ISimpleAudioVolume volume)
+                                {
+                                    continue;
+                                }
+
+                                control.GetProcessId(out var owner);
+                                if (owner != processId)
+                                {
+                                    continue;
+                                }
+
+                                // The string is allocated for us (CoTaskMemAlloc): the caller frees it
+                                control.GetSessionInstanceIdentifier(out var id);
+                                yield return (control, volume, TakeString(id));
+                            }
+                            finally
+                            {
+                                Release(session);
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        Release(sessions);
+                        Release(manager);
+                        Release(device);
+                    }
+                }
+            }
+            finally
             {
-                continue;
+                Release(collection);
             }
+        }
+        finally
+        {
+            Release(devices);
+        }
+    }
 
-            // The string is allocated for us (CoTaskMemAlloc): the caller frees it
-            control.GetSessionInstanceIdentifier(out var id);
-            yield return (control, volume, TakeString(id));
+    /// <summary>The session list of one device; null if that device can't be asked (it was unplugged just now).</summary>
+    private static IAudioSessionEnumerator? TryGetSessions(IMMDeviceCollection collection, uint index, out IMMDevice? device, out IAudioSessionManager2? manager)
+    {
+        device = null;
+        manager = null;
+        try
+        {
+            collection.Item(index, out device);
+            var managerId = typeof(IAudioSessionManager2).GUID;
+            device.Activate(in managerId, CLSCTX.CLSCTX_ALL, default, out var managerObject);
+            manager = (IAudioSessionManager2)managerObject;
+            return manager.GetSessionEnumerator();
+        }
+        catch (Exception ex) when (ex is COMException or InvalidCastException or UnauthorizedAccessException)
+        {
+            Release(manager);
+            Release(device);
+            manager = null;
+            device = null;
+            return null;
+        }
+    }
+
+    private static void Release(object? comObject)
+    {
+        if (comObject is not null && Marshal.IsComObject(comObject))
+        {
+            Marshal.ReleaseComObject(comObject);
         }
     }
 
