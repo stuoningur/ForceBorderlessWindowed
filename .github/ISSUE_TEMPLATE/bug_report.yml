@@ -6,8 +6,8 @@ body:
     id: version
     attributes:
       label: Version
-      description: General tab, About. Or the version of the release you downloaded.
-      placeholder: 0.10.2-beta
+      description: General tab, About. Or the version of the release you downloaded. For a bug report, General tab, Troubleshooting, "Copy summary" has this and more.
+      placeholder: 1.0.0
     validations:
       required: true
   - type: input

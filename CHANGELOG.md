@@ -4,6 +4,37 @@ Every release gets a section here before its tag is pushed: the release workflow
 and stops if the section is missing. Newest first; the heading is `## [version] - date`, with the version exactly as
 in `<Version>` of `ForceBorderlessWindowed.csproj`.
 
+## [1.0.0] - 2026-12-08
+
+First stable release. It collects the fixes and text changes since 0.12.2-beta.
+
+### Added
+
+- A line under "With administrator rights" says why it can't be turned on in portable mode (the copy in Program Files wouldn't see the portable data folder). It can still be turned off if it was on.
+- A game's audio is muted on every active sound output, not only the default one.
+- The settings window says when an import of games changed nothing, instead of pointing at "Save & apply".
+- "Choose program file..." and "Enter manually" in the Add dialog have access keys.
+
+### Changed
+
+- "Inspect windows" opens one window inspector; clicking it again brings the open one forward. Its Refresh button uses the games list as it is now, including edits you haven't saved.
+- The list in the Add dialog gets shorter on a small or strongly scaled screen, so its buttons stay on screen.
+- The texts of "Reset to defaults" mention the effects for windows made borderless with the hotkey, which the reset also puts back. German says "Tastenkürzel" everywhere and "Bildschirm" for displays.
+- The third-party notices match the packages in the exe.
+- The README says that `--open-settings` starts the app when nothing is running and so never returns 1, and how to uninstall with "Save & apply". The release notes explain how to check the download with PowerShell and `gh attestation verify`.
+- Explorer shows the plain version (1.0.0) without a commit suffix.
+
+### Fixed
+
+- After a crash, the app takes back "always on top" it had set, if the option is off at the next start.
+- A failed settings write as administrator no longer leaves a temporary file next to the settings.
+- A slow start of the black backdrop can no longer end the app.
+- An invalid startup delay ("abc", more than 30) blocks "Save & apply" and takes you to the field, instead of being saved as 0.
+- A games file that holds only empty entries is reported as not a games file.
+- A language written in capitals in the settings file ("DE") is read instead of being reset.
+- A folder given with `--data-dir` that ends in a backslash no longer breaks the autostart entry, and an entry that carries another folder is rewritten.
+- An empty last section in CHANGELOG.md stops the release workflow instead of becoming the release notes.
+
 ## [0.12.2-beta] - 2026-12-02
 
 ### Added

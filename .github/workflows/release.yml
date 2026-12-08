@@ -93,7 +93,7 @@ jobs:
           $footer = Get-Content .github/release-notes-footer.md -Raw -Encoding utf8
           [IO.File]::WriteAllText("$PWD/release/notes.md", ($section -join "`n") + "`n" + $footer, [Text.UTF8Encoding]::new($false))
 
-      # A version with a suffix ("0.9.0-beta") is marked as a pre-release
+      # A version with a suffix ("1.1.0-beta") is marked as a pre-release
       - name: Create draft release
         shell: pwsh
         env:

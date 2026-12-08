@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest release gets fixes. Force Borderless Windowed is a beta; update to the newest version first.
+Only the latest release gets fixes. Update to the newest version first.
 
 ## Reporting a problem
 
