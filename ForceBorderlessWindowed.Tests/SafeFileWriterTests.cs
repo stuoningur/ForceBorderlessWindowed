@@ -58,6 +58,18 @@ public sealed class SafeFileWriterTests : IDisposable
     }
 
     [Fact]
+    public void TryWriteAtomic_WhenWritingFails_LeavesTheOldFileAndNoTempFile()
+    {
+        var path = Path.Combine(_folder, "settings.json");
+        SafeFileWriter.Write(path, "old"u8);
+
+        Assert.Throws<IOException>(() => ElevatedWriteGuard.TryWriteAtomic(path, "new"u8, afterOpen: () => throw new IOException("disk full")));
+
+        Assert.Equal(["settings.json"], Directory.GetFiles(_folder).Select(Path.GetFileName));
+        Assert.Equal("old", File.ReadAllText(path));
+    }
+
+    [Fact]
     public void Write_CreatesTheFolderAndTheFile()
     {
         var path = Path.Combine(_folder, "sub", "file.json");

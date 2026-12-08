@@ -135,7 +135,10 @@ internal static partial class ElevatedWriteGuard
     /// changed then, and the caller can write in place instead. The temporary file is gone in every case.
     /// </returns>
     /// <exception cref="IOException">Not safe (a junction or link on the way), or the new file can't be written.</exception>
-    public static bool TryWriteAtomic(string path, ReadOnlySpan<byte> content)
+    public static bool TryWriteAtomic(string path, ReadOnlySpan<byte> content) => TryWriteAtomic(path, content, afterOpen: null);
+
+    /// <param name="afterOpen">For tests: runs once the temporary file is open, to make the write fail.</param>
+    internal static bool TryWriteAtomic(string path, ReadOnlySpan<byte> content, Action? afterOpen)
     {
         var fullPath = Path.GetFullPath(path);
         var folder = Path.GetDirectoryName(fullPath) ?? throw new IOException($"Not written: {fullPath} has no folder.");
@@ -146,26 +149,39 @@ internal static partial class ElevatedWriteGuard
         using var folderHandle = OpenFolderNoLinks(folder);
         var handle = NtOpen(folderHandle, tempName, tempPath, FileGenericWrite | FileReadAttributes | DeleteAccess,
             0 /* nobody else opens it */, FileCreate, FileNonDirectoryFile, followLinks: false);
-        var renamed = false;
+        FileStream stream;
         try
         {
-            using (var stream = new FileStream(handle, FileAccess.Write))
-            {
-                stream.Write(content);
-                stream.Flush(flushToDisk: true);
-                renamed = RenameOver(handle, folderHandle, name);
-                if (!renamed)
-                {
-                    DeleteByHandle(handle);
-                }
-            }
-
-            return renamed;
+            stream = new FileStream(handle, FileAccess.Write);
         }
         catch
         {
             DeleteByHandle(handle);
+            handle.Dispose();
             throw;
+        }
+
+        // The mark for deletion has to be set while the stream still holds the handle: disposing the stream closes it
+        using (stream)
+        {
+            try
+            {
+                afterOpen?.Invoke();
+                stream.Write(content);
+                stream.Flush(flushToDisk: true);
+                var renamed = RenameOver(handle, folderHandle, name);
+                if (!renamed)
+                {
+                    DeleteByHandle(handle);
+                }
+
+                return renamed;
+            }
+            catch
+            {
+                DeleteByHandle(handle);
+                throw;
+            }
         }
     }
 
