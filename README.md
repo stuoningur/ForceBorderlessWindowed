@@ -50,7 +50,7 @@ There is also a global hotkey that adds whatever program you're using to the lis
 
 ## Command line
 
-A second start of the exe can control the running one, for a launcher, a script or a Stream Deck: `--pause`, `--resume`, `--toggle-pause`, `--reapply`, `--open-settings` and `--exit`. The exit code says what happened: 0 sent, 1 nothing is running, 2 the running copy can't be reached (an older version, or one running as administrator while this one doesn't).
+A second start of the exe can control the running one, for a launcher, a script or a Stream Deck: `--pause`, `--resume`, `--toggle-pause`, `--reapply` and `--exit`. The exit code says what happened: 0 sent, 1 nothing is running, 2 the running copy can't be reached (an older version, or one running as administrator while this one doesn't). `--open-settings` is the exception: it opens the settings window of the running copy, or starts the app if none is running, so it never returns 1.
 
 
 ## Games that run as administrator
