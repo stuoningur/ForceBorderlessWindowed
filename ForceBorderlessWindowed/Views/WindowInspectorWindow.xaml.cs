@@ -13,10 +13,11 @@ namespace ForceBorderlessWindowed.Views;
 /// </summary>
 public partial class WindowInspectorWindow : Window
 {
-    private readonly IReadOnlyList<GameProfile> _games;
+    private readonly Func<IReadOnlyList<GameProfile>> _games;
     private IReadOnlyList<InspectorRow> _rows = [];
 
-    public WindowInspectorWindow(IReadOnlyList<GameProfile> games, Window owner)
+    /// <param name="games">The games list as it is now: asked again at every refresh, so edits made meanwhile count.</param>
+    public WindowInspectorWindow(Func<IReadOnlyList<GameProfile>> games, Window owner)
     {
         _games = games;
         Owner = owner;
@@ -37,7 +38,7 @@ public partial class WindowInspectorWindow : Window
     /// <summary>Windows are asked on a background thread: a program that is busy must not freeze this window.</summary>
     private async Task RefreshAsync()
     {
-        var games = _games;
+        var games = _games();   // on this thread: the list belongs to the settings window
         _rows = await Task.Run(() => InspectorRow.Build(WindowInspector.Collect(), games));
         Rows.ItemsSource = _rows;
     }

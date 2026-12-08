@@ -398,8 +398,26 @@ public partial class SettingsWindow : Window
     }
 
     /// <summary>Opens the Window Inspector: the open windows and which game takes each, as the games list is now (edits included).</summary>
-    private void OnInspectWindowsClick(object sender, RoutedEventArgs e) =>
-        new WindowInspectorWindow(_viewModel.Games.ToProfiles(), this).Show();
+    private void OnInspectWindowsClick(object sender, RoutedEventArgs e)
+    {
+        // One inspector: a second click brings the open one forward (its Refresh button reads the list again)
+        if (_inspector is { } open)
+        {
+            if (open.WindowState == WindowState.Minimized)
+            {
+                open.WindowState = WindowState.Normal;
+            }
+
+            open.Activate();
+            return;
+        }
+
+        _inspector = new WindowInspectorWindow(_viewModel.Games.ToProfiles, this);
+        _inspector.Closed += (_, _) => _inspector = null;
+        _inspector.Show();
+    }
+
+    private WindowInspectorWindow? _inspector;
 
     /// <summary>Puts the diagnostic summary on the clipboard, and says so on the button for a moment.</summary>
     private async void OnCopyDiagnosticsClick(object sender, RoutedEventArgs e)
