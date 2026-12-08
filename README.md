@@ -52,7 +52,6 @@ There is also a global hotkey that adds whatever program you're using to the lis
 
 A second start of the exe can control the running one, for a launcher, a script or a Stream Deck: `--pause`, `--resume`, `--toggle-pause`, `--reapply` and `--exit`. The exit code says what happened: 0 sent, 1 nothing is running, 2 the running copy can't be reached (an older version, or one running as administrator while this one doesn't). `--open-settings` is the exception: it opens the settings window of the running copy, or starts the app if none is running, so it never returns 1.
 
-
 ## Games that run as administrator
 
 Windows doesn't let a normal program change the window of a program that runs as administrator. For those games, Force Borderless Windowed has to run as administrator too. You can restart it that way from the Games tab, or turn on "With administrator rights" under Start with Windows.
@@ -74,7 +73,7 @@ If the app is closed unexpectedly while a game is borderless, it puts that windo
 
 ## Uninstalling
 
-1. On the General tab, turn off "Start with Windows". This also removes the administrator copy and its scheduled task if you used that.
+1. On the General tab, turn off "Start with Windows" and click **Save & apply**. This also removes the administrator copy and its scheduled task if you used that.
 2. Exit the app from the tray menu and delete the exe.
 3. Delete `%APPDATA%\ForceBorderlessWindowed` and `%LOCALAPPDATA%\ForceBorderlessWindowed` if you don't want to keep your settings.
 
@@ -90,7 +89,9 @@ dotnet publish ForceBorderlessWindowed -p:PublishProfile=Portable
 
 The last command builds the release exe into `ForceBorderlessWindowed\bin\Publish\`.
 
-Releases are built by GitHub Actions: add the version's section to [CHANGELOG.md](CHANGELOG.md), then push a tag like `v0.10.0-beta` that matches `<Version>` in `ForceBorderlessWindowed.csproj`. That creates a draft release with the exe, its checksum and the changelog section as release notes.
+The app and its tests target .NET 10, so `dotnet test` also needs the .NET 10 Desktop Runtime next to the SDK.
+
+Releases are built by GitHub Actions: add the version's section to [CHANGELOG.md](CHANGELOG.md), then push a tag like `v1.0.0` that matches `<Version>` in `ForceBorderlessWindowed.csproj`. That creates a draft release with the exe, its checksum and the changelog section as release notes.
 
 ## License
 
