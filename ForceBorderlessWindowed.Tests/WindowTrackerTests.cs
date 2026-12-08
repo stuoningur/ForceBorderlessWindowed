@@ -759,6 +759,26 @@ public class WindowTrackerTests
     }
 
     [Fact]
+    public void ForcedTopmost_IsWrittenToTheRecoveryRecord_AndTakenBackWhenTheOptionIsOffAfterARecovery()
+    {
+        _settings = _settings with { Games = [_settings.Games[0] with { AlwaysOnTop = true }] };
+        var window = _desktop.AddWindow(1, 100, GameExe);
+        Check();
+        Assert.True(window.OnTop);
+        _tracker.PersistChangedWindows();
+        var record = Assert.Single(_store.Records);
+        Assert.True(record.TopmostForced);
+
+        // A new run takes the window over; the option is off by then: the topmost state we added goes away
+        _store.Records = [record];
+        var second = new WindowTracker(_desktop, _desktop, _desktop, _desktop, _store, _time, NullLogger<WindowTracker>.Instance);
+        second.RecoverFromLastRun();
+        second.Reconcile(_settings with { Games = [_settings.Games[0] with { AlwaysOnTop = false }] });
+
+        Assert.False(window.OnTop);
+    }
+
+    [Fact]
     public void WindowFromTheLastRun_OfAnotherRunOfTheGame_IsIgnored()
     {
         _desktop.AddWindow(1, 100, GameExe, hasFrame: false);

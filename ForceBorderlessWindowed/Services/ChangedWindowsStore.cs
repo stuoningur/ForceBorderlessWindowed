@@ -24,6 +24,10 @@ namespace ForceBorderlessWindowed.Services;
 /// The handle of that menu, which the game keeps while it runs: it is what goes back with <see cref="MenuHidden"/>.
 /// 0 in files of older versions.
 /// </param>
+/// <param name="TopmostForced">
+/// We put the window above all others (the option "always on top"). False in files of older versions: the topmost
+/// state is not taken back after a recovery then.
+/// </param>
 /// <param name="Look">
 /// How the window looked after our last change, to notice that the game switched to its own mode while the app
 /// wasn't running. null in files of older versions, or if the change didn't go through.
@@ -44,7 +48,8 @@ public sealed record ChangedWindowRecord(
     ChangedWindowLook? Look = null,
     bool PopupForced = false,
     bool MenuHidden = false,
-    long Menu = 0);
+    long Menu = 0,
+    bool TopmostForced = false);
 
 /// <summary>See <see cref="WindowLook"/>: the style and the rectangle we put the window in (screen coordinates).</summary>
 public sealed record ChangedWindowLook(uint Style, int Left, int Top, int Right, int Bottom);

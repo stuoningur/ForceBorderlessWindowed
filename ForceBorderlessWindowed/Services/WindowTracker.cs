@@ -588,7 +588,8 @@ internal sealed partial class WindowTracker(
             : null,
         tracked.PopupForced,
         tracked.MenuHidden,
-        tracked.Original.Menu);
+        tracked.Original.Menu,
+        tracked.TopmostForced);
 
     /// <summary>
     /// Takes over the windows an earlier run changed and couldn't put back: only those that are still the same
@@ -674,6 +675,7 @@ internal sealed partial class WindowTracker(
             WasChanged = true,
             PopupForced = record.PopupForced,
             MenuHidden = record.MenuHidden,
+            TopmostForced = record.TopmostForced,
             CompetingArea = record.Area > 0 ? record.Area : NormalArea(snapshot),
 
             // Our look too, so the first check notices a game that switched to its own fullscreen or borderless
