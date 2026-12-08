@@ -534,6 +534,9 @@
   <data name="Settings_StartAsAdmin_NotAdmin" xml:space="preserve">
     <value>Not available: your Windows account isn’t an administrator, so the app would start with normal rights anyway.</value>
   </data>
+  <data name="Settings_StartAsAdmin_Portable" xml:space="preserve">
+    <value>Not available in portable mode: the copy in the Program Files folder wouldn’t use the portable data folder.</value>
+  </data>
   <data name="Settings_Autostart_Loading" xml:space="preserve">
     <value>Checking the current setting…</value>
   </data>

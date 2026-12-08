@@ -529,6 +529,9 @@
   <data name="Settings_StartAsAdmin_NotAdmin" xml:space="preserve">
     <value>Nicht verfügbar: Dein Windows-Konto ist kein Administrator, die App würde also trotzdem mit normalen Rechten starten.</value>
   </data>
+  <data name="Settings_StartAsAdmin_Portable" xml:space="preserve">
+    <value>Im portablen Modus nicht verfügbar: Die Kopie im Programmordner würde den portablen Datenordner nicht verwenden.</value>
+  </data>
   <data name="Settings_Autostart_Loading" xml:space="preserve">
     <value>Aktuelle Einstellung wird geprüft…</value>
   </data>

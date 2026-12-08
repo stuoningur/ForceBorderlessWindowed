@@ -58,7 +58,7 @@ public partial class SettingsViewModel : ObservableObject
             _autostartMode = autostartMode.Result;
         }
 
-        General = new GeneralSettingsViewModel(settings.Current, _autostartMode, autostart.CanStartElevated);
+        General = new GeneralSettingsViewModel(settings.Current, _autostartMode, autostart.CanStartElevated, AppInfo.PortableFolder is not null);
         General.DefaultPlacement.ScreenPreview = screenPreview;
         Games = new GamesViewModel(settings.Current.Games, General.DefaultPlacement, processDiscovery, statusProvider, icons,
             screenPreview, game => processDiscovery.FindGameWindows([game]) is [var window, ..]

@@ -12,8 +12,13 @@ namespace ForceBorderlessWindowed.ViewModels;
 public partial class GeneralSettingsViewModel : ObservableObject
 {
     /// <param name="autostart">null while the autostart check is still running, see <see cref="SetAutostart"/>.</param>
-    public GeneralSettingsViewModel(AppSettings settings, AutostartMode? autostart, bool canStartElevated)
+    /// <param name="isPortable">
+    /// Portable mode: the administrator copy in the Program Files folder doesn't see the portable data folder, so
+    /// "with administrator rights" can't be turned on.
+    /// </param>
+    public GeneralSettingsViewModel(AppSettings settings, AutostartMode? autostart, bool canStartElevated, bool isPortable = false)
     {
+        IsPortable = isPortable;
         SelectedLanguage = Languages.FirstOrDefault(l => l.CultureName == settings.Language) ?? Languages[0];
         SelectedTheme = Themes.FirstOrDefault(t => t.Theme == settings.Theme) ?? Themes[0];
         CanStartElevated = canStartElevated;
@@ -64,7 +69,7 @@ public partial class GeneralSettingsViewModel : ObservableObject
 
     /// <summary>Sub-option of <see cref="StartWithWindows"/>; kept when that is unchecked, so re-checking restores it.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Autostart), nameof(CanEditStartAsAdmin))]
+    [NotifyPropertyChangedFor(nameof(Autostart), nameof(CanEditStartAsAdmin), nameof(StartAsAdminDescription))]
     public partial bool StartAsAdmin { get; set; }
 
     /// <summary>
@@ -78,11 +83,14 @@ public partial class GeneralSettingsViewModel : ObservableObject
     /// <summary>See <see cref="IAutostartService.CanStartElevated"/>.</summary>
     public bool CanStartElevated { get; }
 
+    /// <summary>See the constructor.</summary>
+    public bool IsPortable { get; }
+
     /// <summary>
-    /// Only while "start with Windows" is on. Without admin rights it can still be turned off
+    /// Only while "start with Windows" is on. Without admin rights, or in portable mode, it can still be turned off
     /// (e.g. set up by an earlier version), just not on.
     /// </summary>
-    public bool CanEditStartAsAdmin => IsAutostartKnown && StartWithWindows && (CanStartElevated || StartAsAdmin);
+    public bool CanEditStartAsAdmin => IsAutostartKnown && StartWithWindows && ((CanStartElevated && !IsPortable) || StartAsAdmin);
 
     public string StartWithWindowsDescription =>
         IsAutostartKnown ? Strings.Settings_StartWithWindows_Description : Strings.Settings_Autostart_Loading;
@@ -93,6 +101,7 @@ public partial class GeneralSettingsViewModel : ObservableObject
     /// </summary>
     public string StartAsAdminDescription =>
         !CanStartElevated ? Strings.Settings_StartAsAdmin_NotAdmin
+        : IsPortable && !StartAsAdmin ? Strings.Settings_StartAsAdmin_Portable
         : StartWithWindows ? Strings.Settings_StartAsAdmin_Hint
         : $"{Strings.Settings_StartAsAdmin_NeedsAutostart} {Strings.Settings_StartAsAdmin_Hint}";
 
